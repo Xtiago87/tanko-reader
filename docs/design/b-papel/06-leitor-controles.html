@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Source+Sans+3:ital,wght@0,400..900;1,700..900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="papel.css">
+<script src="papel.js"></script>
+<title>06 · Leitor — controles abertos · Papel</title>
+<style>
+  .stage { position: absolute; inset: 0; display: grid; place-items: center; }
+  .top { position: absolute; left: 0; right: 0; top: 0; z-index: 2;
+    background: linear-gradient(rgb(14 11 8 / .96) 0, rgb(14 11 8 / .9) 70%, rgb(14 11 8 / 0)); padding-bottom: 28px; }
+  .top .bar { display: flex; align-items: center; gap: 4px; padding: 2px 8px 0 4px; color: #F2EBDF; }
+  .top .bar .icon-btn { color: #F2EBDF; }
+  .top .ttl { flex: 1; min-width: 0; padding-left: 4px; }
+  .top .ttl b { display: block; font: 500 20px/24px var(--font-serif); }
+  .top .ttl span { font: 400 13px/18px var(--font-sans); color: #BFB2A0; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 12px 0;
+    background: linear-gradient(rgb(14 11 8 / 0), rgb(14 11 8 / .92) 22%, rgb(14 11 8 / .97)); padding-top: 34px; color: #F2EBDF; }
+  .next { display: flex; align-items: center; gap: 12px; margin: 0 4px 14px; padding: 10px 12px 10px 10px; border-radius: 16px;
+    background: #2A221B; box-shadow: inset 0 0 0 1px #3D332A; }
+  .next .mini { width: 34px; aspect-ratio: 2/3; border-radius: 2px 4px 4px 2px; background: linear-gradient(160deg,#C2452D,#2A1610); flex: none; }
+  .next .lab { flex: 1; }
+  .next .lab small { display: block; font: 700 10px/14px var(--font-sans); letter-spacing: 1.4px; text-transform: uppercase; color: #E57A5E; }
+  .next .lab b { font: 500 17px/22px var(--font-serif); }
+  .next .lab span { font: 400 12px/16px var(--font-sans); color: #A89B8A; }
+  .next .go { width: 40px; height: 40px; border-radius: 50%; background: #E57A5E; color: #2D0E05; display: grid; place-items: center; }
+  .slider { padding: 0 10px; }
+  .slider .nums { display: flex; justify-content: space-between; font: 600 12px/16px var(--font-sans); color: #A89B8A; margin-bottom: 8px; }
+  .slider .nums b { color: #F2EBDF; font: italic 500 15px/16px var(--font-serif); }
+  .track { position: relative; height: 4px; border-radius: 2px; background: #4A3F35; }
+  /* RTL: a barra cresce da direita para a esquerda, como a leitura */
+  .track .fill { position: absolute; right: 0; top: 0; bottom: 0; width: 55%; border-radius: 2px; background: #E57A5E; }
+  .track .thumb { position: absolute; right: 55%; top: 50%; width: 20px; height: 20px; margin-right: -10px; margin-top: -10px; border-radius: 50%;
+    background: #F2EBDF; box-shadow: 0 0 0 6px rgb(229 122 94 / .25); }
+  .track .tip { position: absolute; right: 55%; bottom: 22px; transform: translateX(50%); padding: 4px 8px; border-radius: 8px;
+    background: #F2EBDF; color: #17130F; font: 600 12px/1 var(--font-sans); white-space: nowrap; }
+  .dirhint { text-align: center; font: italic 400 12px/16px var(--font-serif); color: #8F8373; margin-top: 10px; }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); padding: 14px 0 4px; }
+  .quick div { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 600 11px/14px var(--font-sans); color: #C2B5A3; letter-spacing: .2px; }
+  .quick .ic { width: 48px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: #F2EBDF; }
+  .quick .on .ic { background: #4D261B; color: #FFDACD; }
+</style>
+</head>
+<body>
+<div class="device phone reader">
+  <div class="stage">
+      <div class="mpage" style="width:412px;height:586px">
+        <div class="panel a"><div class="bubble" style="left:6%;top:10%;width:30%;height:44%"><div style="width:100%"><i></i><i></i><i></i></div></div></div>
+        <div class="panel c"><span class="sfx" style="left:56%;top:58%">DOOM</span></div>
+        <div class="panel b"></div>
+        <div class="panel d"><div class="bubble" style="right:8%;top:8%;width:62%;height:36%;border-radius:12px"><div style="width:100%"><i></i><i></i></div></div></div>
+        <div class="panel e"><div class="bubble" style="right:6%;top:10%;width:36%;height:42%"><div style="width:100%"><i></i><i></i><i></i></div></div><div class="bubble" style="right:30%;top:56%;width:26%;height:30%"><div style="width:100%"><i></i><i></i></div></div></div>
+        <span class="pn">— 12 —</span>
+      </div>
+  </div>
+
+  <div class="top">
+    <div class="statusbar on-dark"><span>9:41</span><span class="sys"><span class="ms fill">signal_cellular_4_bar</span><span class="ms fill">wifi</span><span class="ms fill">battery_5_bar</span></span></div>
+    <div class="bar">
+      <button class="icon-btn"><span class="ms">arrow_back</span></button>
+      <div class="ttl"><b>Kaiju</b><span>cap 47 · pág. 12 de 21</span></div>
+      <button class="icon-btn"><span class="ms">list</span></button>
+      <button class="icon-btn"><span class="ms">tune</span></button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="next">
+      <div class="mini"></div>
+      <div class="lab"><small>Próximo</small><b>cap. 48</b> <span>· 23 págs</span></div>
+      <div class="go"><span class="ms">arrow_back</span></div>
+    </div>
+    <div class="slider">
+      <div class="nums"><span>21</span><span>1</span></div>
+      <div class="track"><div class="fill"></div><div class="tip">pág. 12</div><div class="thumb"></div></div>
+      <div class="dirhint">lendo da direita para a esquerda</div>
+    </div>
+    <div class="quick">
+      <div class="on"><span class="ic"><span class="ms">format_textdirection_r_to_l</span></span>Dir. → esq.</div>
+      <div class="on"><span class="ic"><span class="ms">height</span></span>Altura</div>
+      <div><span class="ic"><span class="ms">view_day</span></span>Vertical</div>
+      <div><span class="ic"><span class="ms">screen_lock_rotation</span></span>Travar</div>
+    </div>
+    <div class="navbar on-dark"></div>
+  </div>
+</div>
+</body>
+</html>

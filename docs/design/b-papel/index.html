@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TankoReader — Direção B · Papel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Source+Sans+3:ital,wght@0,400..900;1,700..900&display=block" rel="stylesheet">
+<link rel="stylesheet" href="papel.css">
+<script src="papel.js"></script>
+<style>
+  body { display: block; background: var(--paper); color: var(--ink); min-height: 100vh; }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 48px 40px 80px; position: relative; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px;
+    border-bottom: 1px solid var(--rule); padding-bottom: 24px; }
+  header h1 { font: 400 56px/60px var(--font-serif); letter-spacing: -1.2px; margin: 6px 0 10px; }
+  header h1 em { color: var(--accent); }
+  header p { max-width: 640px; font: 400 16px/24px var(--font-sans); color: var(--ink-2); margin: 0; }
+  .toggle { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--paper-dim); }
+  .toggle button { border: 0; background: transparent; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    font: 600 14px/1 var(--font-sans); color: var(--ink-2); }
+  .toggle button.on { background: var(--card); color: var(--ink); box-shadow: var(--e1); }
+  .links { margin-top: 12px; font: 400 14px/20px var(--font-sans); }
+  .links a { color: var(--accent); }
+  h2 { display: flex; align-items: baseline; gap: 12px; font: 500 28px/34px var(--font-serif); margin: 48px 0 20px; }
+  h2 span { font: italic 400 18px/1 var(--font-serif); color: var(--accent); }
+  .strip { display: flex; flex-wrap: wrap; gap: 36px 32px; align-items: flex-end; }
+  figure { margin: 0; }
+  .frame { position: relative; overflow: hidden; border-radius: 22px; background: #000;
+    box-shadow: 0 0 0 8px #231E19, 0 0 0 9px #3A3129, 0 24px 40px -16px rgb(var(--shadow-rgb) / .55); }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  figcaption { margin-top: 18px; font: 600 13px/18px var(--font-sans); }
+  figcaption small { display: block; font: 400 12px/16px var(--font-sans); color: var(--ink-3); }
+  figcaption a { color: inherit; text-decoration: none; }
+  figcaption a:hover { color: var(--accent); }
+</style>
+</head>
+<body class="grain">
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">TankoReader · Fase 1 · Issue #5</div>
+      <h1>Direção B — <em>Papel</em></h1>
+      <p>Editorial, tons quentes, títulos em serifa (Fraunces) e texto em Source Sans 3. A biblioteca é uma estante: capas pousadas em prateleiras, seções numeradas como num índice de revista. O leitor fica fora do caminho: preto, com controles em tinta quente.</p>
+      <div class="links"><a href="design-tokens.md">design-tokens.md</a> · <a href="README.md">notas da direção</a></div>
+    </div>
+    <div class="toggle" role="group" aria-label="Tema">
+      <button data-t="light" class="on">Claro · papel</button>
+      <button data-t="dark">Escuro · luz de leitura</button>
+    </div>
+  </header>
+
+  <h2><span>I.</span>Biblioteca</h2>
+  <div class="strip">
+    <figure data-src="01-biblioteca-celular.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="01-biblioteca-celular.html">01 · Biblioteca — celular</a><small>412 × 915 · compact</small></figcaption></figure>
+    <figure data-src="02a-biblioteca-tablet-retrato.html" data-w="800" data-h="1280" data-s=".43"><figcaption><a href="02a-biblioteca-tablet-retrato.html">02a · Tablet em pé</a><small>800 × 1280 · medium · 1 painel</small></figcaption></figure>
+    <figure data-src="02b-biblioteca-tablet-paisagem.html" data-w="1280" data-h="800" data-s=".55"><figcaption><a href="02b-biblioteca-tablet-paisagem.html">02b · Tablet deitado</a><small>1280 × 800 · expanded · séries | capítulos</small></figcaption></figure>
+  </div>
+
+  <h2><span>II.</span>Navegação</h2>
+  <div class="strip">
+    <figure data-src="03-serie.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="03-serie.html">03 · Série — capítulos</a><small>lido · lendo · novo + continuar</small></figcaption></figure>
+    <figure data-src="04-agrupador.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="04-agrupador.html">04 · Agrupador — Demolidor</a><small>pasta com subpastas = arcos</small></figcaption></figure>
+    <figure data-src="08-onboarding.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="08-onboarding.html">08 · Onboarding</a><small>escolher pastas raiz</small></figcaption></figure>
+  </div>
+
+  <h2><span>III.</span>Leitor</h2>
+  <div class="strip">
+    <figure data-src="05-leitor-limpo.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="05-leitor-limpo.html">05 · Leitor — página limpa</a><small>imersivo, sem UI</small></figcaption></figure>
+    <figure data-src="06-leitor-controles.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="06-leitor-controles.html">06 · Leitor — controles</a><small>slider RTL · próximo: cap. 48</small></figcaption></figure>
+    <figure data-src="07-config-leitura.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="07-config-leitura.html">07 · Ajustes de leitura</a><small>bottom sheet</small></figcaption></figure>
+  </div>
+
+  <h2><span>IV.</span>Estados</h2>
+  <div class="strip">
+    <figure data-src="09a-estado-vazio.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="09a-estado-vazio.html">09a · Biblioteca vazia</a><small>nenhum PDF encontrado</small></figcaption></figure>
+    <figure data-src="09b-estado-erro-pdf.html" data-w="412" data-h="915" data-s=".6"><figcaption><a href="09b-estado-erro-pdf.html">09b · Erro ao abrir PDF</a><small>corrompido · senha · grande demais</small></figcaption></figure>
+  </div>
+</div>
+
+<script>
+  // Monta cada tela num iframe em escala, lado a lado.
+  document.querySelectorAll('figure[data-src]').forEach(function (f) {
+    var w = +f.dataset.w, h = +f.dataset.h, s = +f.dataset.s;
+    var frame = document.createElement('div');
+    frame.className = 'frame';
+    frame.style.width = (w * s) + 'px';
+    frame.style.height = (h * s) + 'px';
+    var ifr = document.createElement('iframe');
+    ifr.src = f.dataset.src + location.hash;
+    ifr.width = w; ifr.height = h;
+    ifr.title = f.querySelector('a').textContent;
+    ifr.style.transform = 'scale(' + s + ')';
+    frame.appendChild(ifr);
+    f.insertBefore(frame, f.firstChild);
+  });
+  function setTheme(t) {
+    var hash = t === 'dark' ? '#dark' : '#light';
+    history.replaceState(null, '', hash);
+    document.documentElement.classList.toggle('dark', t === 'dark');
+    document.querySelectorAll('.toggle button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    document.querySelectorAll('figure iframe').forEach(function (i) { i.src = i.src.split('#')[0] + hash; });
+  }
+  document.querySelectorAll('.toggle button').forEach(function (b) { b.onclick = function () { setTheme(b.dataset.t); }; });
+  if (location.hash === '#dark') setTheme('dark');
+</script>
+</body>
+</html>

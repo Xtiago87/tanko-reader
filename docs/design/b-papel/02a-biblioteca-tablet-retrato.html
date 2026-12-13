@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02a · Biblioteca — tablet em pé · Papel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Source+Sans+3:ital,wght@0,400..900;1,700..900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="papel.css">
+<script src="papel.js"></script>
+<style>
+  /* Window size class: MEDIUM (600–839dp) → 1 painel, grade de 5 colunas */
+  .statusbar { padding: 0 28px 0 32px; }
+  .masthead { padding: 20px 32px 0; }
+  .masthead .top { display: flex; align-items: flex-end; justify-content: space-between; }
+  .masthead .display-s { font-size: 48px; line-height: 56px; letter-spacing: -1px; }
+  .masthead .date { font: italic 400 15px/20px var(--font-serif); color: var(--ink-3); }
+  .masthead .tabs { margin-top: 18px; }
+
+  .continue { padding: 26px 32px 4px; }
+  .continue .lbl { padding-bottom: 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  .resumes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .resume { display: flex; gap: 16px; padding: 14px; position: relative;
+    background: var(--card); border-radius: var(--r-lg); box-shadow: var(--e2); }
+  .resume .cover { width: 92px; flex: none; }
+  .resume .info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .resume .ribbon { position: absolute; top: 0; right: 18px; width: 14px; height: 26px; background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); }
+  .resume h3 { font: 500 22px/26px var(--font-serif); margin: 2px 0 2px; }
+  .resume .where { font: 400 13px/18px var(--font-sans); color: var(--ink-2); }
+  .resume .where b { font-weight: 600; color: var(--ink); }
+  .resume .prog { margin: 10px 0 12px; }
+  .resume .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; }
+  .resume .btn { height: 36px; padding: 0 16px; }
+
+  .section { padding: 30px 32px 0; }
+  .section .series-grid { grid-template-columns: repeat(5, 1fr); gap: 24px 18px; margin-top: 16px; }
+  .shelf::after { left: -32px; right: -32px; }
+  .scan { text-align: center; margin: 40px 0 0; font: italic 400 14px/20px var(--font-serif); color: var(--ink-3); }
+  .scan::before { content: "❦"; display: block; font-style: normal; color: var(--rule-2); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="device tablet-port grain">
+  <div class="statusbar"><span>9:41</span><span class="sys"><span class="ms fill">wifi</span><span class="ms fill">battery_5_bar</span></span></div>
+
+  <div class="screen">
+    <header class="masthead">
+      <div class="top">
+        <div>
+          <div class="eyebrow">TankoReader</div>
+          <h1 class="display-s">Estante</h1>
+          <div class="date">sábado, 13 de dezembro · 19 séries em 2 pastas</div>
+        </div>
+        <div class="row gap-1" style="margin-right:-8px">
+          <button class="icon-btn"><span class="ms">search</span></button>
+          <button class="icon-btn"><span class="ms">sort</span></button>
+          <button class="icon-btn"><span class="ms">tune</span></button>
+        </div>
+      </div>
+      <nav class="tabs"><a class="on">Tudo</a><a>Mangá<sup>12</sup></a><a>HQ<sup>7</sup></a></nav>
+    </header>
+
+    <section class="continue">
+      <div class="lbl"><span class="eyebrow" style="color:var(--accent)">Continuar lendo</span><span class="body-s faint">3 abertos</span></div>
+      <div class="resumes">
+        <article class="resume">
+          <span class="ribbon"></span>
+          <div class="cover p-dots" style="--a:#C2452D;--b:#2A1610"><span class="cv">47</span><span class="ct lg">Kaiju</span></div>
+          <div class="info">
+            <span class="eyebrow">Mangá</span>
+            <h3>Kaiju</h3>
+            <div class="where"><b>cap 47</b> · pág. 12 de 21</div>
+            <div class="prog thick"><i style="--p:57%"></i></div>
+            <div class="foot"><span class="body-s faint">há 2 horas</span><button class="btn filled"><span class="ms fill">play_arrow</span>Continuar</button></div>
+          </div>
+        </article>
+        <article class="resume">
+          <div class="cover p-stripe" style="--a:#3E4F66;--b:#111722"><span class="cv">VOL 3</span><span class="ct serif">Demolidor</span></div>
+          <div class="info">
+            <span class="eyebrow">HQ · Demolidor</span>
+            <h3 class="ellipsis">A Queda de Murdock</h3>
+            <div class="where"><b>vol 3</b> · pág. 30 de 48</div>
+            <div class="prog thick"><i style="--p:62%"></i></div>
+            <div class="foot"><span class="body-s faint">ontem</span><button class="btn tonal"><span class="ms fill">play_arrow</span>Continuar</button></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="roman">I.</span><h2>Mangá</h2><span class="meta">12 séries · direita → esquerda</span><a class="more">Ver tudo</a></div>
+      <div class="shelf">
+        <div class="series-grid">
+          <div class="tile"><div class="cover p-dots" style="--a:#C2452D;--b:#2A1610"><span class="ct">Kaiju</span></div>
+            <div class="tt ellipsis">Kaiju</div><div class="tm"><b>47</b> de 98</div><div class="prog"><i style="--p:48%"></i></div></div>
+          <div class="tile"><div class="cover p-sun" style="--a:#E08A2E;--b:#5A2410"><span class="ct">Naruto</span></div>
+            <div class="tt ellipsis">Naruto</div><div class="tm"><b>212</b> de 700</div><div class="prog"><i style="--p:30%"></i></div></div>
+          <div class="tile"><div class="cover p-moon" style="--a:#4B4F57;--b:#121316"><span class="ct serif">Vagabond</span></div>
+            <div class="tt ellipsis">Vagabond</div><div class="tm">Concluída · 327</div><div class="prog done"><i style="--p:100%"></i></div></div>
+          <div class="tile"><div class="cover p-grid" style="--a:#5B7D5A;--b:#18241A"><span class="ct sm">Dorohedoro</span></div>
+            <div class="tt ellipsis">Dorohedoro</div><div class="tm">Não iniciada · 167</div><div class="prog"><i style="--p:0%"></i></div></div>
+          <div class="tile"><div class="cover p-block" style="--a:#7B2D3B;--b:#1C0A10"><span class="ct serif">Monster</span></div>
+            <div class="tt ellipsis">Monster</div><div class="tm"><b>88</b> de 162</div><div class="prog"><i style="--p:54%"></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sec-head"><span class="roman">II.</span><h2>HQ</h2><span class="meta">7 séries · esquerda → direita</span><a class="more">Ver tudo</a></div>
+      <div class="shelf">
+        <div class="series-grid">
+          <div class="tile"><div class="cover stack p-stripe" style="--a:#3E4F66;--b:#111722"><span class="ct serif">Demolidor</span></div>
+            <div class="tt ellipsis">Demolidor</div><div class="tm"><span class="tag"><span class="ms">folder_copy</span>3 arcos</span></div><div class="prog"><i style="--p:34%"></i></div></div>
+          <div class="tile"><div class="cover p-moon" style="--a:#2D2A44;--b:#0C0B14"><span class="ct serif">Sandman</span></div>
+            <div class="tt ellipsis">Sandman</div><div class="tm"><b>21</b> de 75</div><div class="prog"><i style="--p:28%"></i></div></div>
+          <div class="tile"><div class="cover p-sun" style="--a:#D3B046;--b:#6C2E22"><span class="ct">Saga</span></div>
+            <div class="tt ellipsis">Saga</div><div class="tm">Não iniciada · 66</div><div class="prog"><i style="--p:0%"></i></div></div>
+          <div class="tile"><div class="cover stack p-block" style="--a:#3B3B3B;--b:#0B0B0B"><span class="ct">Batman</span></div>
+            <div class="tt ellipsis">Batman</div><div class="tm"><span class="tag"><span class="ms">folder_copy</span>5 arcos</span></div><div class="prog"><i style="--p:12%"></i></div></div>
+          <div class="tile"><div class="cover p-dots" style="--a:#4E7A8C;--b:#14262E"><span class="ct serif">Watchmen</span></div>
+            <div class="tt ellipsis">Watchmen</div><div class="tm">Concluída · 12</div><div class="prog done"><i style="--p:100%"></i></div></div>
+        </div>
+      </div>
+    </section>
+    <p class="scan">Estante atualizada há 5 min · Mangá e HQ · 19 séries, 1.874 arquivos</p>
+  </div>
+
+  <div class="navbar"></div>
+</div>
+</body>
+</html>
