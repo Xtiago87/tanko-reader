@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>02b · Biblioteca — tablet deitado (2 painéis) · A AMOLED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/amoled.css">
+<style>
+  /* Window size class: EXPANDED (≥840dp). Rail | lista de séries | detalhe (capítulos). */
+  .body { flex: 1; display: flex; min-height: 0; }
+  .list { width: 400px; flex: none; overflow: hidden; padding-top: var(--s-4); }
+  .list .top { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s-2) var(--s-3) var(--s-4); }
+  .sr { display: flex; gap: var(--s-4); align-items: center; padding: 10px var(--s-4); margin: 0 var(--s-2); border-radius: var(--r-md); }
+  .sr .cover { width: 44px; flex: none; border-radius: 4px; }
+  .sr .grow { flex: 1; min-width: 0; }
+  .sr .t { font: 600 14px/20px var(--font-body); }
+  .sr .s { font: 400 12px/16px var(--font-body); color: var(--on-bg-2); }
+  .sr .prog { margin-top: 8px; }
+  .sr.on { background: var(--surface-3); }
+  .sr .chev { color: var(--on-bg-3); }
+  .vdiv { width: 1px; background: var(--outline-variant); margin: var(--s-4) 0; }
+  .detail { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .hero { display: flex; gap: var(--s-6); padding: var(--s-6) var(--s-8) 0; }
+  .hero .cover { width: 150px; flex: none; }
+  .hero .info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .chips { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+  .hero .prog { margin-top: var(--s-5); max-width: 360px; }
+  .actions { display: flex; gap: var(--s-2); margin-top: auto; }
+  .cols { columns: 2; column-gap: var(--s-6); padding: 0 var(--s-6); }
+  .cols .ch { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="screen tab-l">
+  <div class="statusbar"><span>21:41</span><span class="icons"><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="body">
+    <nav class="rail">
+      <div class="logo">T<span>.</span></div>
+      <div class="item on"><div class="pill"><span class="ms fill">menu_book</span></div>Mangá</div>
+      <div class="item"><div class="pill"><span class="ms">auto_stories</span></div>HQ</div>
+      <div class="spacer"></div>
+      <div class="item" style="margin-bottom:var(--s-4)"><div class="pill"><span class="ms">settings</span></div>Ajustes</div>
+    </nav>
+
+    <section class="list">
+      <div class="top"><span class="headline-s">Mangá</span><span style="display:flex"><span class="iconbtn muted"><span class="ms">sync</span></span><span class="iconbtn muted"><span class="ms">sort</span></span></span></div>
+      <div class="overline" style="padding:var(--s-2) var(--s-4) var(--s-2)">Continuar lendo</div>
+      <div class="sr on"><div class="cover cv-kaiju"></div><div class="grow"><div class="t">Kaiju</div><div class="s">Cap 47 · pág. 12 de 38</div><div class="prog"><i style="width:90%"></i></div></div></div>
+      <div class="sr"><div class="cover cv-hanami"></div><div class="grow"><div class="t">Hanami</div><div class="s">Vol 3 · pág. 88</div><div class="prog"><i style="width:40%"></i></div></div></div>
+      <div class="overline" style="padding:var(--s-5) var(--s-4) var(--s-2)">Todas · 10</div>
+      <div class="sr"><div class="cover cv-fumaca"></div><div class="grow"><div class="t">Fumaça</div><div class="s">16 capítulos</div><div class="prog"><i style="width:0"></i></div></div></div>
+      <div class="sr"><div class="cover cv-lamina"></div><div class="grow"><div class="t">Lâmina Azul</div><div class="s">24 capítulos · <span class="accent">novo</span></div><div class="prog"><i style="width:0"></i></div></div></div>
+      <div class="sr"><div class="cover cv-mare"></div><div class="grow"><div class="t">Maré Vermelha</div><div class="s">11 de 20</div><div class="prog"><i style="width:55%"></i></div></div></div>
+      <div class="sr"><div class="cover cv-naruto"></div><div class="grow"><div class="t">Naruto</div><div class="s">Concluído</div><div class="prog done"><i style="width:100%"></i></div></div></div>
+    </section>
+
+    <div class="vdiv"></div>
+
+    <section class="detail">
+      <div class="hero">
+        <div class="cover cv-kaiju big"><span class="ct">Kaiju</span></div>
+        <div class="info">
+          <div class="overline">Mangá</div>
+          <div class="display-s" style="margin-top:4px">Kaiju</div>
+          <div class="chips">
+            <span class="chip"><span class="ms">format_textdirection_r_to_l</span>Direita → esquerda</span>
+            <span class="chip"><span class="ms">height</span>Altura</span>
+          </div>
+          <div class="prog thick"><i style="width:90%"></i></div>
+          <div class="body-s muted num" style="margin-top:6px">47 de 52 lidos · 5 restantes</div>
+          <div class="actions">
+            <span class="btn filled"><span class="ms fill">play_arrow</span>Continuar · Cap 47, pág. 12</span>
+            <span class="iconbtn muted"><span class="ms">tune</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ch-head" style="padding:var(--s-8) var(--s-8) var(--s-2)"><span class="overline">52 capítulos</span><span class="label-m muted">Crescente <span class="ms xs" style="vertical-align:-3px">arrow_downward</span></span></div>
+      <div class="cols">
+        <div class="ch read"><span class="st"><span class="ms">check</span></span><div class="grow"><div class="t">Cap 43</div><div class="s">Lido</div></div><span class="r">38 pág.</span></div>
+        <div class="ch read"><span class="st"><span class="ms">check</span></span><div class="grow"><div class="t">Cap 44</div><div class="s">Lido</div></div><span class="r">36 pág.</span></div>
+        <div class="ch read"><span class="st"><span class="ms">check</span></span><div class="grow"><div class="t">Cap 45</div><div class="s">Lido</div></div><span class="r">40 pág.</span></div>
+        <div class="ch read"><span class="st"><span class="ms">check</span></span><div class="grow"><div class="t">Cap 46</div><div class="s">Lido</div></div><span class="r">34 pág.</span></div>
+        <div class="ch cur"><span class="st"><span class="ring" style="--p:32%"></span></span><div class="grow"><div class="t">Cap 47</div><div class="s">Lendo · pág. 12 de 38</div></div><span class="ms" style="color:var(--on-bg)">play_arrow</span></div>
+        <div class="ch unread"><span class="st"></span><div class="grow"><div class="t">Cap 48</div><div class="s">Não lido</div></div><span class="r">38 pág.</span></div>
+        <div class="ch unread"><span class="st"></span><div class="grow"><div class="t">Cap 49</div><div class="s">Não lido</div></div><span class="r">42 pág.</span></div>
+        <div class="ch unread"><span class="st"></span><div class="grow"><div class="t">Cap 50</div><div class="s">Não lido</div></div><span class="r">36 pág.</span></div>
+        <div class="ch unread"><span class="st"></span><div class="grow"><div class="t">Cap 51</div><div class="s">Não lido</div></div><span class="r">38 pág.</span></div>
+        <div class="ch unread"><span class="st"></span><div class="grow"><div class="t">Cap 52</div><div class="s">Não lido</div></div><span class="r">40 pág.</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TankoReader · Direção A — AMOLED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/amoled.css">
+<style>
+  body { background: #000; padding: 48px 40px 80px; }
+  header { max-width: 980px; }
+  header p { color: var(--on-bg-2); margin-top: 12px; max-width: 720px; }
+  .sw { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .sw div { display: flex; align-items: center; gap: 8px; font: 500 12px/16px var(--font-body); color: var(--on-bg-2); }
+  .sw i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px #333; }
+  h2 { margin: 56px 0 20px; }
+  .wall { display: flex; flex-wrap: wrap; gap: 40px 32px; align-items: flex-start; }
+  figure { --k: .5; }
+  .frame { width: calc(var(--w) * var(--k) * 1px); height: calc(var(--h) * var(--k) * 1px); overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px #262626; background: #000; }
+  .frame iframe { width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 0; transform: scale(var(--k)); transform-origin: 0 0; display: block; }
+  figcaption { margin-top: 12px; font: 500 13px/18px var(--font-body); color: var(--on-bg); }
+  figcaption a { color: var(--on-bg-2); text-decoration: none; font-weight: 400; }
+  figcaption span { display: block; color: var(--on-bg-3); font-weight: 400; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="overline">TankoReader · Fase 1 · issue #4</div>
+  <h1 class="display-s" style="margin-top:8px">Direção A — AMOLED</h1>
+  <p class="body-l">Preto puro, conteúdo em destaque, UI quase invisível. A interface é toda em escala de cinza; a cor da tela vem só das capas e das páginas. Um único acento (“brasa”) marca progresso e estado ativo. Botões principais são brancos sobre preto. Sem sombras: profundidade por tons de superfície.</p>
+  <div class="sw">
+    <div><i style="background:#000"></i>#000000 fundo</div>
+    <div><i style="background:#111"></i>#111111 superfície</div>
+    <div><i style="background:#262626"></i>#262626 trilho</div>
+    <div><i style="background:#9A9A9A"></i>#9A9A9A texto 2</div>
+    <div><i style="background:#F2F2F2"></i>#F2F2F2 texto / primário</div>
+    <div><i style="background:#FF6B3D"></i>#FF6B3D acento</div>
+  </div>
+  <p class="body-s" style="margin-top:16px">Tokens: <a href="design-tokens.md" style="color:var(--on-bg)">design-tokens.md</a> · Clique no nome de cada tela para abrir em tamanho real.</p>
+</header>
+
+<h2 class="title-l">Biblioteca</h2>
+<div class="wall">
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="01-biblioteca-celular.html" loading="lazy"></iframe></div><figcaption><a href="01-biblioteca-celular.html">01 · Celular</a><span>412 × 915 · compact</span></figcaption></figure>
+  <figure style="--w:800;--h:1280"><div class="frame"><iframe src="02a-biblioteca-tablet-retrato.html" loading="lazy"></iframe></div><figcaption><a href="02a-biblioteca-tablet-retrato.html">02a · Tablet em pé</a><span>800 × 1280 · medium · rail + 1 painel</span></figcaption></figure>
+  <figure style="--w:1280;--h:800"><div class="frame"><iframe src="02b-biblioteca-tablet-deitado.html" loading="lazy"></iframe></div><figcaption><a href="02b-biblioteca-tablet-deitado.html">02b · Tablet deitado</a><span>1280 × 800 · expanded · séries | capítulos</span></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="10-biblioteca-celular-claro.html" loading="lazy"></iframe></div><figcaption><a href="10-biblioteca-celular-claro.html">10 · Celular, tema claro</a><span>validação dos tokens claros</span></figcaption></figure>
+</div>
+
+<h2 class="title-l">Navegação</h2>
+<div class="wall">
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="03-serie.html" loading="lazy"></iframe></div><figcaption><a href="03-serie.html">03 · Série</a><span>lido · em andamento · não lido</span></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="04-agrupador.html" loading="lazy"></iframe></div><figcaption><a href="04-agrupador.html">04 · Agrupador</a><span>Demolidor → arcos</span></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="08-onboarding.html" loading="lazy"></iframe></div><figcaption><a href="08-onboarding.html">08 · Onboarding</a><span>pastas raiz Mangá / HQ</span></figcaption></figure>
+</div>
+
+<h2 class="title-l">Leitor</h2>
+<div class="wall">
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="05-leitor.html" loading="lazy"></iframe></div><figcaption><a href="05-leitor.html">05 · Página limpa</a><span>imersivo, sem UI</span></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="06-leitor-controles.html" loading="lazy"></iframe></div><figcaption><a href="06-leitor-controles.html">06 · Controles abertos</a><span>slider em RTL, “Próximo: cap. 48”</span></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="07-config-leitura.html" loading="lazy"></iframe></div><figcaption><a href="07-config-leitura.html">07 · Configurações de leitura</a><span>bottom sheet</span></figcaption></figure>
+</div>
+
+<h2 class="title-l">Estados</h2>
+<div class="wall">
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="09a-estado-biblioteca-vazia.html" loading="lazy"></iframe></div><figcaption><a href="09a-estado-biblioteca-vazia.html">09a · Biblioteca vazia</a></figcaption></figure>
+  <figure style="--w:412;--h:915"><div class="frame"><iframe src="09b-estado-erro-pdf.html" loading="lazy"></iframe></div><figcaption><a href="09b-estado-erro-pdf.html">09b · Erro ao abrir PDF</a></figcaption></figure>
+</div>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 990" width="700" height="990">
+  <!-- Placeholder genérico de página de mangá em tons de cinza (não é arte real) -->
+  <defs>
+    <pattern id="tone" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#E4E4E4"/>
+      <circle cx="3.5" cy="3.5" r="1.4" fill="#7A7A7A"/>
+    </pattern>
+    <pattern id="toneDark" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#9A9A9A"/>
+      <circle cx="3" cy="3" r="1.9" fill="#3A3A3A"/>
+    </pattern>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="6" height="6" fill="#D6D6D6"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#555" stroke-width="1.2"/>
+    </pattern>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BDBDBD"/>
+      <stop offset="1" stop-color="#F2F2F2"/>
+    </linearGradient>
+    <radialGradient id="burst" cx=".62" cy=".5" r=".7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".35" stop-color="#F4F4F4"/>
+      <stop offset="1" stop-color="#9C9C9C"/>
+    </radialGradient>
+    <clipPath id="p1"><rect x="40" y="40" width="620" height="270"/></clipPath>
+    <clipPath id="p2"><polygon points="40,330 400,330 360,640 40,640"/></clipPath>
+    <clipPath id="p3"><polygon points="420,330 660,330 660,640 380,640"/></clipPath>
+    <clipPath id="p4"><rect x="40" y="660" width="620" height="290"/></clipPath>
+  </defs>
+
+  <rect width="700" height="990" fill="#F3F3F3"/>
+
+  <!-- Quadro 1: paisagem urbana com céu em gradiente -->
+  <g clip-path="url(#p1)">
+    <rect x="40" y="40" width="620" height="270" fill="url(#sky)"/>
+    <circle cx="530" cy="110" r="46" fill="#FFFFFF" stroke="#8A8A8A" stroke-width="2"/>
+    <path d="M40 310 V220 h40 v-40 h30 v60 h35 v-90 h50 v90 h30 v-50 h45 v70 h40 v-120 h60 v120 h30 v-60 h50 v80 h40 v-40 h45 v30 h50 v-70 h55 V310 Z" fill="url(#toneDark)"/>
+    <path d="M40 310 V260 h80 v-20 h70 v30 h90 v-25 h100 v35 h80 v-15 h120 v20 h80 V310 Z" fill="#2A2A2A"/>
+  </g>
+  <rect x="40" y="40" width="620" height="270" fill="none" stroke="#111" stroke-width="4"/>
+  <!-- legenda retangular -->
+  <rect x="64" y="62" width="150" height="58" fill="#FFF" stroke="#111" stroke-width="2.5"/>
+  <g stroke="#9A9A9A" stroke-width="6" stroke-linecap="round">
+    <line x1="80" y1="82" x2="196" y2="82"/><line x1="80" y1="100" x2="160" y2="100"/>
+  </g>
+
+  <!-- Quadro 2: close de personagem (silhueta) com retícula -->
+  <g clip-path="url(#p2)">
+    <rect x="40" y="330" width="360" height="310" fill="url(#tone)"/>
+    <ellipse cx="210" cy="520" rx="95" ry="115" fill="#FAFAFA" stroke="#111" stroke-width="4"/>
+    <path d="M115 470 Q140 380 220 392 Q300 380 312 470 Q300 430 270 440 Q250 410 220 430 Q190 405 165 440 Q140 430 115 470 Z" fill="#1E1E1E"/>
+    <path d="M160 515 q20 -12 40 0" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M230 515 q20 -12 40 0" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M195 585 q20 8 40 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M40 640 L130 600 Q210 660 300 600 L400 640 Z" fill="#222"/>
+  </g>
+  <polygon points="40,330 400,330 360,640 40,640" fill="none" stroke="#111" stroke-width="4"/>
+
+  <!-- Quadro 3: linhas de impacto -->
+  <g clip-path="url(#p3)">
+    <rect x="380" y="330" width="280" height="310" fill="url(#burst)"/>
+    <g stroke="#1A1A1A" stroke-width="2.2">
+      <line x1="560" y1="485" x2="380" y2="330"/><line x1="560" y1="485" x2="430" y2="330"/>
+      <line x1="560" y1="485" x2="490" y2="330"/><line x1="560" y1="485" x2="560" y2="330"/>
+      <line x1="560" y1="485" x2="620" y2="330"/><line x1="560" y1="485" x2="660" y2="360"/>
+      <line x1="560" y1="485" x2="660" y2="420"/><line x1="560" y1="485" x2="660" y2="500"/>
+      <line x1="560" y1="485" x2="660" y2="570"/><line x1="560" y1="485" x2="660" y2="640"/>
+      <line x1="560" y1="485" x2="600" y2="640"/><line x1="560" y1="485" x2="530" y2="640"/>
+      <line x1="560" y1="485" x2="460" y2="640"/><line x1="560" y1="485" x2="390" y2="640"/>
+      <line x1="560" y1="485" x2="380" y2="560"/><line x1="560" y1="485" x2="380" y2="470"/>
+      <line x1="560" y1="485" x2="380" y2="400"/>
+    </g>
+    <circle cx="560" cy="485" r="62" fill="#F7F7F7"/>
+    <path d="M520 470 l25 -28 l20 22 l25 -30 l-5 45 l20 10 l-40 8 l-10 30 l-15 -32 l-30 -2 z" fill="#111"/>
+  </g>
+  <polygon points="420,330 660,330 660,640 380,640" fill="none" stroke="#111" stroke-width="4"/>
+
+  <!-- Quadro 4: plano geral com hachura e balões -->
+  <g clip-path="url(#p4)">
+    <rect x="40" y="660" width="620" height="290" fill="#EAEAEA"/>
+    <path d="M40 870 Q200 820 360 860 T660 840 V950 H40 Z" fill="url(#hatch)"/>
+    <rect x="455" y="735" width="70" height="140" rx="30" fill="#2A2A2A"/>
+    <circle cx="490" cy="720" r="28" fill="#2A2A2A"/>
+    <rect x="150" y="760" width="55" height="115" rx="24" fill="#5A5A5A"/>
+    <circle cx="177" cy="745" r="22" fill="#5A5A5A"/>
+  </g>
+  <rect x="40" y="660" width="620" height="290" fill="none" stroke="#111" stroke-width="4"/>
+
+  <!-- Balões de fala (texto vertical = barras cinza) -->
+  <g>
+    <ellipse cx="290" cy="740" rx="78" ry="54" fill="#FFF" stroke="#111" stroke-width="3"/>
+    <path d="M250 786 L230 820 L272 790" fill="#FFF" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+    <g stroke="#8C8C8C" stroke-width="7" stroke-linecap="round">
+      <line x1="320" y1="708" x2="320" y2="772"/><line x1="300" y1="708" x2="300" y2="762"/>
+      <line x1="280" y1="708" x2="280" y2="776"/><line x1="260" y1="708" x2="260" y2="748"/>
+    </g>
+    <ellipse cx="96" cy="400" rx="44" ry="58" fill="#FFF" stroke="#111" stroke-width="3"/>
+    <g stroke="#8C8C8C" stroke-width="6" stroke-linecap="round">
+      <line x1="110" y1="368" x2="110" y2="432"/><line x1="94" y1="368" x2="94" y2="420"/><line x1="78" y1="368" x2="78" y2="402"/>
+    </g>
+    <path d="M590 620 l14 -30 l10 22 l18 -26 l-2 32 l26 -6 l-22 20 l20 16 l-28 0 l4 26 l-20 -22 l-14 24 l-4 -28 l-24 8 l16 -20 l-20 -14 z" fill="#FFF" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+
+  <!-- número da página -->
+  <text x="350" y="976" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#8A8A8A">12</text>
+</svg>
