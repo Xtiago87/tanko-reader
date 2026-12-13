@@ -42,9 +42,9 @@ Verifique:
 - se a seção "## Registro" está completa e verdadeira em relação ao diff
 - se nada sensível foi commitado (*.jks, *.keystore, local.properties, senhas)
 
-Publique a revisão com `gh pr review <N>`:
---approve se estiver ok, ou --request-changes com itens numerados e acionáveis.
-Não altere código. Termine com a linha:
+Publique a revisão com `gh pr review <N> --comment` (o gh usa a mesma conta que abriu o PR,
+e o GitHub não deixa aprovar nem pedir mudanças no próprio PR; o veredito vale como aprovação).
+Se houver problemas, liste itens numerados e acionáveis. Não altere código. Termine com a linha:
 "Veredito: aprovado | mudanças pedidas — <motivo em 1 frase>".
 ```
 
