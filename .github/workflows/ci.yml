@@ -33,7 +33,7 @@ jobs:
     name: Build, testes e lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       # Nas fases 0 e 1 ainda não existe projeto Android: o job passa sem fazer nada.
       - name: Detectar projeto Android
