@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>02b · Biblioteca — tablet deitado (2 painéis)</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { --w: 1280px; --h: 800px; }
+  .panes { flex: 1; display: flex; gap: 24px; padding: 0 24px 24px; min-height: 0; }
+  /* Painel de lista */
+  .list-pane { width: 400px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+  .list-pane .searchbar { margin: 4px 0 12px; }
+  .seg { margin: 0 0 8px; }
+  .row { display: flex; align-items: center; gap: 16px; padding: 10px 12px; border-radius: var(--r-lg); }
+  .row .cover { width: 48px; flex: none; border-radius: var(--r-sm); }
+  .row .cover .ct { font-size: 7px; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .progress { margin-top: 6px; }
+  .row.sel { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .row.sel .muted { color: var(--on-secondary-container); opacity: .8; }
+  .row.sel .progress .track { background: var(--surface-container-lowest); }
+  .grp { padding: 16px 12px 6px; display: flex; gap: 8px; align-items: center; }
+  /* Painel de detalhe */
+  .detail { flex: 1; min-width: 0; background: var(--surface-container-low); border-radius: var(--r-xl); display: flex; flex-direction: column; overflow: hidden; }
+  .dhead { display: flex; gap: 28px; padding: 28px 28px 20px; }
+  .dhead .cover { width: 150px; flex: none; box-shadow: var(--e2); }
+  .dhead .cover .ct { font-size: 26px; }
+  .dhead .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .chips { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .actions { display: flex; gap: 12px; margin-top: auto; align-items: center; }
+  .stat { display: flex; gap: 24px; margin-top: 12px; }
+  .stat div { display: flex; flex-direction: column; }
+  .chs { flex: 1; overflow: hidden; padding: 0 12px; }
+  .chs .ch-label { grid-column: 1 / -1; }
+  .detail .listhead { display: flex; align-items: center; padding: 4px 16px 4px 28px; }
+  .detail .listhead .t { flex: 1; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="icons"><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+
+  <div class="panes">
+    <!-- Painel 1: séries -->
+    <div class="list-pane">
+      <div class="searchbar"><span class="ms">search</span><span class="ph">Buscar na biblioteca</span><span class="iconbtn"><span class="ms">settings</span></span></div>
+      <div class="seg">
+        <div class="on"><span class="ms">check</span>Tudo</div>
+        <div><span class="ms">auto_stories</span>Mangá</div>
+        <div><span class="ms">menu_book</span>HQ</div>
+      </div>
+
+      <div class="grp"><span class="label-l muted" style="flex:1">Continuar lendo</span></div>
+      <div class="row sel">
+        <div class="cover cv-kaiju"><span class="ct">Kaiju</span></div>
+        <div class="txt">
+          <div class="title-m">Kaiju</div>
+          <div class="body-m muted">Cap. 47 · pág. 12 de 38</div>
+          <div class="progress"><div class="bar" style="width:88%"></div><div class="track"></div></div>
+        </div>
+        <span class="ms fill" style="color:var(--primary)">play_circle</span>
+      </div>
+
+      <div class="grp"><span class="label-l muted" style="flex:1">Mangá</span><span class="badge-pill"><span class="ms">format_textdirection_r_to_l</span>RTL</span></div>
+      <div class="row">
+        <div class="cover cv-naruto"><span class="ct">Naruto</span></div>
+        <div class="txt"><div class="title-m">Naruto</div><div class="body-m muted">72 capítulos · concluído</div></div>
+        <span class="ms" style="color:var(--primary)">task_alt</span>
+      </div>
+      <div class="row">
+        <div class="cover cv-lamina"><span class="ct">Lâmina</span></div>
+        <div class="txt"><div class="title-m">Lâmina Azul</div><div class="body-m muted">3 de 24</div><div class="progress"><div class="bar" style="width:12%"></div><div class="track"></div></div></div>
+      </div>
+      <div class="row">
+        <div class="cover cv-onda"><span class="ct">Onda</span></div>
+        <div class="txt"><div class="title-m">Onda Curta</div><div class="body-m muted">12 capítulos</div></div>
+      </div>
+
+      <div class="grp"><span class="label-l muted" style="flex:1">HQ</span><span class="badge-pill"><span class="ms">format_textdirection_l_to_r</span>LTR</span></div>
+      <div class="row">
+        <div class="cover cv-demo"><span class="ct">Demo</span></div>
+        <div class="txt"><div class="title-m">Demolidor</div><div class="body-m muted">4 arcos</div></div>
+        <span class="ms muted">chevron_right</span>
+      </div>
+    </div>
+
+    <!-- Painel 2: capítulos -->
+    <div class="detail">
+      <div class="dhead">
+        <div class="cover cv-kaiju"><span class="cv-vol">Mangá</span><span class="ct">Kaiju</span></div>
+        <div class="info">
+          <span class="label-l" style="color:var(--primary)">Mangá / Kaiju</span>
+          <span class="display-s" style="margin-top:4px">Kaiju</span>
+          <div class="stat">
+            <div><span class="title-l">46<span class="body-m muted"> / 52</span></span><span class="body-s muted">capítulos lidos</span></div>
+            <div><span class="title-l">88%</span><span class="body-s muted">da série</span></div>
+          </div>
+          <div class="chips">
+            <span class="chip lead"><span class="ms">format_textdirection_r_to_l</span>Direita → esquerda</span>
+            <span class="chip lead"><span class="ms">height</span>Ajustar à altura</span>
+          </div>
+          <div class="actions" style="margin-top:20px">
+            <span class="btn filled lg"><span class="ms fill">play_arrow</span>Continuar · cap. 47, pág. 12</span>
+            <span class="btn text">Ler do início</span>
+          </div>
+        </div>
+      </div>
+      <div class="listhead">
+        <span class="t title-m">52 capítulos</span>
+        <span class="iconbtn"><span class="ms">swap_vert</span></span>
+        <span class="iconbtn"><span class="ms">more_vert</span></span>
+      </div>
+      <div class="chs">
+        <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 44</div><div class="body-s muted">cap 44.pdf · 36 pág.</div></div><span class="trail label-m">Lido</span></div>
+        <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 45</div><div class="body-s muted">cap 45.pdf · 40 pág.</div></div><span class="trail label-m">Lido</span></div>
+        <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 46</div><div class="body-s muted">cap 46.pdf · 34 pág.</div></div><span class="trail label-m">Lido</span></div>
+        <div class="ch now"><div class="lead">47</div><div class="txt"><div class="title-s">Cap. 47 · lendo</div><div class="progress"><div class="bar" style="width:32%"></div><div class="track"></div></div></div><span class="trail label-m" style="color:inherit">12/38</span></div>
+        <div class="ch unread"><div class="lead">48</div><div class="txt"><div class="t1 title-s">Cap. 48</div><div class="body-s muted">cap 48.pdf · 38 pág.</div></div></div>
+        <div class="ch unread"><div class="lead">49</div><div class="txt"><div class="t1 title-s">Cap. 49</div><div class="body-s muted">cap 49.pdf · 36 pág.</div></div></div>
+        <div class="ch unread"><div class="lead">50</div><div class="txt"><div class="t1 title-s">Cap. 50</div><div class="body-s muted">cap 50.pdf · 42 pág.</div></div></div>
+        <div class="ch unread"><div class="lead">51</div><div class="txt"><div class="t1 title-s">Cap. 51</div><div class="body-s muted">cap 51.pdf · 38 pág.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

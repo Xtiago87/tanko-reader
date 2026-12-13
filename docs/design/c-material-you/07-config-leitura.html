@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-reader>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>07 · Configurações de leitura (bottom sheet)</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .page img { filter: brightness(.35); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--surface-container-low); color: var(--on-surface);
+           border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 0 0 32px; box-shadow: var(--e1); }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--on-surface-variant); opacity: .4; margin: 22px auto 14px; }
+  .sh-h { display: flex; align-items: flex-start; padding: 0 16px 8px 24px; }
+  .sh-h .t { flex: 1; }
+  .grp { padding: 12px 24px 4px; }
+  .grp .label-l { color: var(--on-surface-variant); margin-bottom: 10px; display: block; }
+  .seg { height: 48px; }
+  .hint { display: flex; gap: 8px; align-items: center; margin-top: 8px; color: var(--on-surface-variant); }
+  .hint .ms { font-size: 16px; }
+  .row { display: flex; align-items: center; gap: 16px; padding: 12px 24px; }
+  .row .ms.lead { color: var(--on-surface-variant); }
+  .row .txt { flex: 1; min-width: 0; }
+  .foot { display: flex; justify-content: space-between; padding: 12px 16px 0 12px; }
+</style>
+</head>
+<body>
+<div class="screen reader">
+  <div class="page"><img src="assets/pagina-manga.svg" alt=""></div>
+
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh-h">
+      <div class="t">
+        <div class="title-l">Leitura</div>
+        <div class="body-m muted">Salvo só para <b style="font-weight:500;color:var(--on-surface)">Kaiju</b></div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <span class="label-l">Direção</span>
+      <div class="seg">
+        <div class="on"><span class="ms">check</span>Mangá · ← RTL</div>
+        <div>HQ · LTR →</div>
+      </div>
+      <div class="hint body-s"><span class="ms">info</span>Padrão da seção Mangá. Toques e gestos invertem junto.</div>
+    </div>
+
+    <div class="grp">
+      <span class="label-l">Encaixe da página</span>
+      <div class="seg">
+        <div class="on"><span class="ms">height</span>Altura</div>
+        <div><span class="ms">width</span>Largura</div>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+    <div class="row">
+      <span class="ms lead">view_day</span>
+      <div class="txt"><div class="body-l">Rolagem vertical contínua</div><div class="body-m muted">Estilo webtoon</div></div>
+      <span class="switch"></span>
+    </div>
+    <div class="row">
+      <span class="ms lead">screen_lock_rotation</span>
+      <div class="txt"><div class="body-l">Travar orientação</div><div class="body-m muted">Mantém em pé no leitor</div></div>
+      <span class="switch on"><span class="ms">check</span></span>
+    </div>
+
+    <div class="foot">
+      <span class="btn text">Restaurar padrão da seção</span>
+      <span class="btn filled">Pronto</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

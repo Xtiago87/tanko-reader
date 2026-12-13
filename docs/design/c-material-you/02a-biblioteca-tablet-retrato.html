@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=800, initial-scale=1">
+<title>02a · Biblioteca — tablet em pé</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { --w: 800px; --h: 1280px; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 8px 24px 8px 32px; }
+  .top .brand { flex: 1; }
+  .top .searchbar { width: 360px; }
+  .sec-h { display: flex; align-items: center; gap: 8px; padding: 24px 16px 12px 32px; min-height: 64px; }
+  .sec-h .t { flex: 1; }
+  .carousel { display: flex; gap: 12px; padding: 0 24px; }
+  .hero { position: relative; flex: none; width: 420px; height: 196px; border-radius: var(--r-xl); overflow: hidden;
+          background: var(--primary-container); color: var(--on-primary-container); display: flex; }
+  .hero.alt { width: 270px; background: var(--surface-container-high); color: var(--on-surface); }
+  .hero .cover { width: 130px; flex: none; border-radius: 0; aspect-ratio: auto; height: 100%; }
+  .hero .info { flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; }
+  .hero .info .progress { margin-top: auto; margin-bottom: 26px; margin-right: 64px; }
+  .hero .play { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: var(--r-lg);
+                background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; }
+  .hero.alt .play { background: var(--secondary-container); color: var(--on-secondary-container); width: 48px; height: 48px; }
+  .hero.alt .info .progress { margin-right: 56px; }
+  .hero.alt .cover { width: 104px; }
+  .peek { flex: none; width: 56px; height: 196px; border-radius: var(--r-xl); overflow: hidden; }
+  .peek .cover { height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .grid { grid-template-columns: repeat(6, 1fr); gap: 20px 16px; padding: 0 32px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+
+  <div class="top">
+    <div class="brand headline-s">Biblioteca</div>
+    <div class="searchbar"><span class="ms">search</span><span class="ph">Buscar na biblioteca</span></div>
+    <span class="iconbtn"><span class="ms">settings</span></span>
+  </div>
+
+  <div class="sec-h" style="padding-top:12px"><span class="t title-m">Continuar lendo</span></div>
+  <div class="carousel">
+    <div class="hero">
+      <div class="cover cv-kaiju"><span class="cv-vol">Cap. 47</span><span class="ct">Kaiju</span></div>
+      <div class="info">
+        <span class="label-m" style="opacity:.8">MANGÁ</span>
+        <span class="headline-s" style="margin-top:2px">Kaiju</span>
+        <span class="body-m" style="margin-top:2px">Cap. 47 · pág. 12 de 38</span>
+        <div class="progress"><div class="bar" style="width:32%"></div><div class="track"></div></div>
+      </div>
+      <div class="play"><span class="ms fill">play_arrow</span></div>
+    </div>
+    <div class="hero alt">
+      <div class="cover cv-demo"><span class="ct" style="font-size:15px">Demolidor</span></div>
+      <div class="info">
+        <span class="label-m muted">HQ · ARCO II</span>
+        <span class="title-l" style="margin-top:2px">Demolidor</span>
+        <span class="body-m muted" style="margin-top:2px">Vol. 3 · pág. 4</span>
+        <div class="progress"><div class="bar" style="width:10%"></div><div class="track"></div></div>
+      </div>
+      <div class="play"><span class="ms fill">play_arrow</span></div>
+    </div>
+    <div class="peek"><div class="cover cv-patrulha"></div></div>
+  </div>
+
+  <div class="sec-h">
+    <span class="ms" style="color:var(--primary)">auto_stories</span>
+    <span class="t"><span class="title-m">Mangá</span> <span class="body-m muted">· 6 séries</span></span>
+    <span class="badge-pill"><span class="ms">format_textdirection_r_to_l</span>RTL</span>
+    <span class="iconbtn"><span class="ms">more_vert</span></span>
+  </div>
+  <div class="grid">
+    <div class="tile"><div class="cover cv-kaiju"><span class="ct">Kaiju</span></div><div class="name title-s ellipsis">Kaiju</div><div class="progress"><div class="bar" style="width:88%"></div><div class="track"></div></div><div class="sub body-s muted">46 de 52</div></div>
+    <div class="tile"><div class="cover cv-naruto"><span class="ct">Naruto</span><span class="corner"><span class="ms">check</span></span></div><div class="name title-s ellipsis">Naruto</div><div class="progress done"><div class="bar"></div></div><div class="sub body-s muted">Concluído</div></div>
+    <div class="tile"><div class="cover cv-lamina"><span class="ct">Lâmina Azul</span></div><div class="name title-s ellipsis">Lâmina Azul</div><div class="progress"><div class="bar" style="width:12%"></div><div class="track"></div></div><div class="sub body-s muted">3 de 24</div></div>
+    <div class="tile"><div class="cover cv-onda"><span class="ct">Onda Curta</span></div><div class="name title-s ellipsis">Onda Curta</div><div class="sub body-s muted" style="margin-top:12px">12 capítulos</div></div>
+    <div class="tile"><div class="cover cv-ronin"><span class="ct">Ronin</span></div><div class="name title-s ellipsis">Ronin</div><div class="progress"><div class="bar" style="width:45%"></div><div class="track"></div></div><div class="sub body-s muted">9 de 20</div></div>
+    <div class="tile"><div class="cover cv-cidade"><span class="ct">Pequena Cidade</span></div><div class="name title-s ellipsis">Pequena Cidade</div><div class="sub body-s muted" style="margin-top:12px">8 capítulos</div></div>
+  </div>
+
+  <div class="sec-h">
+    <span class="ms" style="color:var(--primary)">menu_book</span>
+    <span class="t"><span class="title-m">HQ</span> <span class="body-m muted">· 3</span></span>
+    <span class="badge-pill"><span class="ms">format_textdirection_l_to_r</span>LTR</span>
+    <span class="iconbtn"><span class="ms">more_vert</span></span>
+  </div>
+  <div class="grid">
+    <div class="tile"><div class="cover cv-demo"><span class="ct">Demolidor</span><span class="folder-badge"><span class="ms">folder</span>4 arcos</span></div><div class="name title-s ellipsis">Demolidor</div><div class="progress"><div class="bar" style="width:30%"></div><div class="track"></div></div><div class="sub body-s muted">1 de 4 arcos</div></div>
+    <div class="tile"><div class="cover cv-cinza"><span class="ct">Cidade Cinza</span></div><div class="name title-s ellipsis">Cidade Cinza</div><div class="sub body-s muted" style="margin-top:12px">6 volumes</div></div>
+    <div class="tile"><div class="cover cv-patrulha"><span class="ct">Patrulha Noturna</span></div><div class="name title-s ellipsis">Patrulha Noturna</div><div class="progress"><div class="bar" style="width:80%"></div><div class="track"></div></div><div class="sub body-s muted">8 de 10</div></div>
+  </div>
+
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

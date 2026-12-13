@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TankoReader — direção C · Material You</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { overflow: auto; background: var(--surface-container-low); }
+  header { position: sticky; top: 0; z-index: 10; background: var(--surface-container-low); padding: 24px 40px 16px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; border-bottom: 1px solid var(--outline-variant); }
+  header .t { flex: 1; min-width: 280px; }
+  .ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ctrl .chip { cursor: pointer; }
+  .sw { width: 14px; height: 14px; border-radius: 50%; }
+  main { padding: 32px 40px 80px; }
+  h2 { margin: 32px 0 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  figure { display: flex; flex-direction: column; gap: 10px; }
+  figcaption { display: flex; gap: 8px; align-items: baseline; }
+  figcaption a { color: var(--primary); text-decoration: none; }
+  .frame { overflow: hidden; border-radius: 24px; box-shadow: var(--e2); background: #000; }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .phone  { width: calc(412px * var(--k)); height: calc(915px * var(--k)); }
+  .tabp   { width: calc(800px * var(--k)); height: calc(1280px * var(--k)); }
+  .tabl   { width: calc(1280px * var(--k)); height: calc(800px * var(--k)); }
+  .phone iframe { width: 412px; height: 915px; transform: scale(var(--k)); }
+  .tabp iframe { width: 800px; height: 1280px; transform: scale(var(--k)); }
+  .tabl iframe { width: 1280px; height: 800px; transform: scale(var(--k)); }
+  main { --k: .62; }
+  .note { max-width: 760px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="t">
+    <div class="label-l" style="color:var(--primary)">TankoReader · Fase 1 · Direção C</div>
+    <div class="headline-m">Material You</div>
+    <div class="body-m muted">Cor dinâmica, superfícies tonais, formas arredondadas. Clique no título de uma tela para abrir em tamanho real.</div>
+  </div>
+  <div class="ctrl" id="theme">
+    <span class="label-m muted">Tema</span>
+    <span class="chip lead" data-v="light"><span class="ms">light_mode</span>Claro</span>
+    <span class="chip lead" data-v="dark"><span class="ms">dark_mode</span>Escuro</span>
+  </div>
+  <div class="ctrl" id="seed">
+    <span class="label-m muted">Cor do papel de parede</span>
+    <span class="chip lead" data-v=""><span class="sw" style="background:#4F5BA9"></span>Índigo (padrão)</span>
+    <span class="chip lead" data-v="verde"><span class="sw" style="background:#3B6939"></span>Verde</span>
+    <span class="chip lead" data-v="laranja"><span class="sw" style="background:#8B4F24"></span>Laranja</span>
+  </div>
+</header>
+
+<main>
+  <p class="body-m muted note">Índigo é o esquema de fallback (Android 8–11, sem cor dinâmica). No Android 12+ o app usa <code>dynamicLightColorScheme</code>/<code>dynamicDarkColorScheme</code>; os botões acima simulam isso. O leitor e a tela de erro ao abrir PDF são sempre escuros.</p>
+
+  <h2 class="title-l">Biblioteca</h2>
+  <div class="row">
+    <figure><figcaption><a class="title-s" href="01-biblioteca-celular.html">1 · Celular</a><span class="body-s muted">412×915 · compact</span></figcaption><div class="frame phone"><iframe src="01-biblioteca-celular.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="02a-biblioteca-tablet-retrato.html">2a · Tablet em pé</a><span class="body-s muted">800×1280 · medium, 1 painel</span></figcaption><div class="frame tabp"><iframe src="02a-biblioteca-tablet-retrato.html"></iframe></div></figure>
+  </div>
+  <div class="row" style="margin-top:32px">
+    <figure><figcaption><a class="title-s" href="02b-biblioteca-tablet-paisagem.html">2b · Tablet deitado</a><span class="body-s muted">1280×800 · expanded, 2 painéis (séries | capítulos)</span></figcaption><div class="frame tabl"><iframe src="02b-biblioteca-tablet-paisagem.html"></iframe></div></figure>
+  </div>
+
+  <h2 class="title-l">Navegação</h2>
+  <div class="row">
+    <figure><figcaption><a class="title-s" href="03-serie.html">3 · Série</a><span class="body-s muted">capítulos lido / em andamento / não lido</span></figcaption><div class="frame phone"><iframe src="03-serie.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="04-agrupador.html">4 · Agrupador</a><span class="body-s muted">Demolidor e seus arcos</span></figcaption><div class="frame phone"><iframe src="04-agrupador.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="08-onboarding.html">8 · Onboarding</a><span class="body-s muted">pastas raiz</span></figcaption><div class="frame phone"><iframe src="08-onboarding.html"></iframe></div></figure>
+  </div>
+
+  <h2 class="title-l">Leitor</h2>
+  <div class="row">
+    <figure><figcaption><a class="title-s" href="05-leitor-limpo.html">5 · Página limpa</a><span class="body-s muted">sem UI</span></figcaption><div class="frame phone"><iframe src="05-leitor-limpo.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="06-leitor-controles.html">6 · Controles abertos</a><span class="body-s muted">toque no centro</span></figcaption><div class="frame phone"><iframe src="06-leitor-controles.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="07-config-leitura.html">7 · Configurações de leitura</a><span class="body-s muted">bottom sheet</span></figcaption><div class="frame phone"><iframe src="07-config-leitura.html"></iframe></div></figure>
+  </div>
+
+  <h2 class="title-l">Estados</h2>
+  <div class="row">
+    <figure><figcaption><a class="title-s" href="09a-estado-biblioteca-vazia.html">9a · Biblioteca vazia</a></figcaption><div class="frame phone"><iframe src="09a-estado-biblioteca-vazia.html"></iframe></div></figure>
+    <figure><figcaption><a class="title-s" href="09b-estado-erro-pdf.html">9b · Erro ao abrir PDF</a></figcaption><div class="frame phone"><iframe src="09b-estado-erro-pdf.html"></iframe></div></figure>
+  </div>
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var state = { theme: root.getAttribute("data-theme") || "light", seed: root.getAttribute("data-seed") || "" };
+    function apply() {
+      root.setAttribute("data-theme", state.theme);
+      if (state.seed) root.setAttribute("data-seed", state.seed); else root.removeAttribute("data-seed");
+      var q = "?theme=" + state.theme + (state.seed ? "&seed=" + state.seed : "");
+      document.querySelectorAll("iframe").forEach(function (f) { f.src = f.getAttribute("src").split("?")[0] + q; });
+      document.querySelectorAll("figcaption a").forEach(function (a) { a.href = a.getAttribute("href").split("?")[0] + q; });
+      document.querySelectorAll("#theme .chip").forEach(function (c) { c.classList.toggle("sel", c.dataset.v === state.theme); });
+      document.querySelectorAll("#seed .chip").forEach(function (c) { c.classList.toggle("sel", c.dataset.v === state.seed); });
+    }
+    document.querySelectorAll("#theme .chip").forEach(function (c) { c.onclick = function () { state.theme = c.dataset.v; apply(); }; });
+    document.querySelectorAll("#seed .chip").forEach(function (c) { c.onclick = function () { state.seed = c.dataset.v; apply(); }; });
+    apply();
+  })();
+</script>
+</body>
+</html>

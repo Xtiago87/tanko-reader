@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>08 · Onboarding — escolher pastas raiz</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .illu { position: relative; height: 200px; margin: 8px 24px 0; }
+  .blob { position: absolute; }
+  .b1 { width: 150px; height: 150px; left: 24px; top: 24px; background: var(--primary-container); border-radius: 42% 58% 55% 45% / 50% 40% 60% 50%; }
+  .b2 { width: 120px; height: 120px; right: 40px; top: 8px; background: var(--tertiary-container); border-radius: 50%; }
+  .b3 { width: 90px; height: 90px; right: 90px; bottom: 0; background: var(--secondary-container); border-radius: 28px; transform: rotate(14deg); }
+  .fold { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .fold .ms { font-size: 64px; font-variation-settings: "FILL" 1; }
+  .f1 { left: 66px; top: 64px; color: var(--primary); }
+  .f2 { right: 68px; top: 36px; color: var(--tertiary); }
+  .f2 .ms { font-size: 56px; }
+  .f3 { right: 113px; bottom: 20px; color: var(--secondary); }
+  .f3 .ms { font-size: 44px; }
+  .copy { padding: 16px 24px 0; }
+  .roots { display: flex; flex-direction: column; gap: 8px; padding: 20px 16px 0; }
+  .root { display: flex; align-items: center; gap: 16px; padding: 12px 8px 12px 16px; border-radius: var(--r-lg); background: var(--surface-container); }
+  .root .ic { width: 40px; height: 40px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; background: var(--primary-container); color: var(--on-primary-container); }
+  .root .txt { flex: 1; min-width: 0; }
+  .dir { display: inline-flex; height: 32px; border: 1px solid var(--outline); border-radius: var(--r-full); overflow: hidden; font: 500 12px/30px var(--font); }
+  .dir span { padding: 0 10px; color: var(--on-surface-variant); }
+  .dir span.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .add { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: var(--r-lg); border: 1.5px dashed var(--outline); color: var(--primary); }
+  .bottom { margin-top: auto; padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+  .note { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--on-surface-variant); }
+  .note .ms { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+
+  <div class="illu">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="fold f1"><span class="ms">auto_stories</span></div>
+    <div class="fold f2"><span class="ms">folder</span></div>
+    <div class="fold f3"><span class="ms">menu_book</span></div>
+  </div>
+
+  <div class="copy">
+    <div class="headline-m">Suas pastas viram sua biblioteca</div>
+    <p class="body-l muted" style="margin-top:8px">Escolha as pastas onde ficam seus PDFs. Cada uma vira uma seção, e as subpastas viram séries.</p>
+  </div>
+
+  <div class="roots">
+    <div class="root">
+      <div class="ic"><span class="ms">auto_stories</span></div>
+      <div class="txt"><div class="title-m">Mangá</div><div class="body-s muted ellipsis">Interno › Documents › Mangá</div></div>
+      <div class="dir"><span class="on">RTL</span><span>LTR</span></div>
+      <span class="iconbtn" style="width:40px;height:40px"><span class="ms">close</span></span>
+    </div>
+    <div class="root">
+      <div class="ic" style="background:var(--tertiary-container);color:var(--on-tertiary-container)"><span class="ms">menu_book</span></div>
+      <div class="txt"><div class="title-m">HQ</div><div class="body-s muted ellipsis">Cartão SD › HQ</div></div>
+      <div class="dir"><span>RTL</span><span class="on">LTR</span></div>
+      <span class="iconbtn" style="width:40px;height:40px"><span class="ms">close</span></span>
+    </div>
+    <div class="add"><span class="ms">create_new_folder</span><span class="label-l">Adicionar outra pasta</span></div>
+  </div>
+
+  <div class="bottom">
+    <span class="btn filled lg block">Começar a ler</span>
+    <div class="note body-s"><span class="ms">lock</span>Nada é copiado nem enviado. Tudo fica no aparelho.</div>
+  </div>
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

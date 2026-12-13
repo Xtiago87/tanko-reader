@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-reader>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>06 · Leitor — controles abertos</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .page img { filter: brightness(.55); }
+</style>
+</head>
+<body>
+<div class="screen reader">
+  <div class="page"><img src="assets/pagina-manga.svg" alt=""></div>
+
+  <div class="r-chrome r-top">
+    <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+    <div class="bar">
+      <span class="iconbtn"><span class="ms">arrow_back</span></span>
+      <div style="flex:1;min-width:0;padding-left:4px">
+        <div class="title-m ellipsis">Kaiju</div>
+        <div class="body-s" style="opacity:.75">Cap. 47 · cap 47.pdf</div>
+      </div>
+      <span class="iconbtn"><span class="ms">screen_lock_rotation</span></span>
+      <span class="iconbtn"><span class="ms">tune</span></span>
+    </div>
+  </div>
+
+  <div class="r-chrome r-bottom">
+    <div class="r-toolbar">
+      <div class="r-tools">
+        <span class="iconbtn on" title="Direção"><span class="ms">format_textdirection_r_to_l</span></span>
+        <span class="iconbtn" title="Encaixe"><span class="ms">height</span></span>
+        <span class="iconbtn" title="Modo vertical"><span class="ms">view_day</span></span>
+      </div>
+      <span class="r-next"><span><small>Próximo</small>cap. 48</span><span class="ms">arrow_back</span></span>
+    </div>
+    <div class="r-panel">
+      <!-- RTL: o slider cresce da direita para a esquerda, igual ao sentido de leitura -->
+      <div class="r-slider rtl">
+        <span>38</span>
+        <div class="rail"><div class="act" style="width:30%"></div><div class="handle"></div><div class="inact"></div></div>
+        <span style="color:var(--primary)">12</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

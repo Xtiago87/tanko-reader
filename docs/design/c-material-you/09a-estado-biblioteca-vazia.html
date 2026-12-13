@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>09a · Estado — biblioteca vazia</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .top { padding: 4px 16px 8px; }
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 40px 80px; }
+  .art { position: relative; width: 180px; height: 180px; margin-bottom: 32px; }
+  .art .shape { position: absolute; inset: 0; background: var(--primary-container);
+                clip-path: polygon(50% 0%, 61% 12%, 77% 7%, 81% 23%, 97% 28%, 92% 44%, 100% 58%, 87% 67%, 88% 84%, 71% 86%, 62% 100%, 50% 91%, 38% 100%, 29% 86%, 12% 84%, 13% 67%, 0% 58%, 8% 44%, 3% 28%, 19% 23%, 23% 7%, 39% 12%); }
+  .art .ms { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 72px; color: var(--on-primary-container); font-variation-settings: "FILL" 0, "wght" 300; }
+  .tip { margin-top: 32px; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 16px; border-radius: var(--r-lg); background: var(--surface-container); }
+  .tip .ms { color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="top">
+    <div class="searchbar"><span class="ms">search</span><span class="ph">Buscar na biblioteca</span><span class="iconbtn"><span class="ms">settings</span></span></div>
+  </div>
+  <div class="empty">
+    <div class="art"><div class="shape"></div><span class="ms">folder_open</span></div>
+    <div class="headline-s">Nenhum PDF por aqui</div>
+    <p class="body-m muted" style="margin-top:8px">Adicione a pasta onde ficam seus mangás ou HQs. O TankoReader espelha suas pastas, sem copiar nada.</p>
+    <span class="btn filled lg" style="margin-top:28px"><span class="ms">create_new_folder</span>Escolher pasta</span>
+    <div class="tip body-s">
+      <span class="ms">lightbulb</span>
+      <span class="muted">Organize assim: <b style="color:var(--on-surface);font-weight:500">Mangá › Kaiju › cap 01.pdf</b>. Cada subpasta com PDFs vira uma série.</span>
+    </div>
+  </div>
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

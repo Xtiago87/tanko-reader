@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>03 · Série — lista de capítulos</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .head { display: flex; gap: 20px; padding: 4px 20px 16px; }
+  .head .cover { width: 112px; flex: none; box-shadow: var(--e2); }
+  .head .cover .ct { font-size: 22px; }
+  .head .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .stat { display: flex; gap: 20px; margin-top: auto; }
+  .stat div { display: flex; flex-direction: column; }
+  .chips { display: flex; gap: 8px; padding: 0 20px 8px; }
+  .list-h { display: flex; align-items: center; padding: 8px 8px 0 24px; }
+  .list-h .t { flex: 1; }
+  .chs { padding: 0 8px; flex: 1; overflow: hidden; }
+  .fab-wrap { position: absolute; right: 16px; bottom: 40px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(transparent, var(--surface)); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="topbar">
+    <span class="iconbtn"><span class="ms">arrow_back</span></span>
+    <span class="title"></span>
+    <span class="iconbtn"><span class="ms">tune</span></span>
+    <span class="iconbtn"><span class="ms">more_vert</span></span>
+  </div>
+
+  <div class="head">
+    <div class="cover cv-kaiju"><span class="ct">Kaiju</span></div>
+    <div class="info">
+      <span class="label-l" style="color:var(--primary)">Mangá</span>
+      <span class="headline-m">Kaiju</span>
+      <span class="body-m muted">52 capítulos</span>
+      <div class="stat">
+        <div><span class="title-l">46<span class="body-m muted">/52</span></span><span class="body-s muted">lidos</span></div>
+        <div><span class="title-l">88%</span><span class="body-s muted">da série</span></div>
+      </div>
+      <div class="progress" style="margin-top:10px"><div class="bar" style="width:88%"></div><div class="track"></div></div>
+    </div>
+  </div>
+
+  <div class="chips">
+    <span class="chip lead"><span class="ms">format_textdirection_r_to_l</span>Direita → esquerda</span>
+    <span class="chip lead"><span class="ms">height</span>Altura</span>
+  </div>
+
+  <div class="list-h">
+    <span class="t title-m">Capítulos</span>
+    <span class="iconbtn"><span class="ms">swap_vert</span></span>
+  </div>
+
+  <div class="chs">
+    <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 44</div><div class="body-s muted">36 páginas</div></div><span class="trail label-m">Lido</span></div>
+    <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 45</div><div class="body-s muted">40 páginas</div></div><span class="trail label-m">Lido</span></div>
+    <div class="ch read"><div class="lead"><span class="ms">check</span></div><div class="txt"><div class="t1 title-s">Cap. 46</div><div class="body-s muted">34 páginas</div></div><span class="trail label-m">Lido</span></div>
+    <div class="ch now"><div class="lead">47</div><div class="txt"><div class="title-s">Cap. 47 · em andamento</div><div class="progress"><div class="bar" style="width:32%"></div><div class="track"></div></div></div><span class="trail label-m" style="color:inherit">12/38</span></div>
+    <div class="ch unread"><div class="lead">48</div><div class="txt"><div class="t1 title-s">Cap. 48</div><div class="body-s muted">38 páginas</div></div></div>
+    <div class="ch unread"><div class="lead">49</div><div class="txt"><div class="t1 title-s">Cap. 49</div><div class="body-s muted">36 páginas</div></div></div>
+    <div class="ch unread"><div class="lead">50</div><div class="txt"><div class="t1 title-s">Cap. 50</div><div class="body-s muted">42 páginas</div></div></div>
+  </div>
+
+  <div class="fade"></div>
+  <div class="fab-wrap"><span class="fab-ext primary"><span class="ms fill">play_arrow</span>Continuar · cap. 47</span></div>
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

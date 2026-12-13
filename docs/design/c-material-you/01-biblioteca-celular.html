@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>01 · Biblioteca — celular</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .scroll { flex: 1; overflow: hidden; }
+  .top { padding: 4px 16px 8px; }
+  .sec-h { display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 20px; min-height: 56px; }
+  .sec-h .t { flex: 1; }
+  /* Continuar lendo: carrossel M3 (hero + item parcial) */
+  .carousel { display: flex; gap: 8px; padding: 0 16px; }
+  .hero { position: relative; flex: none; width: 300px; height: 160px; border-radius: var(--r-xl); overflow: hidden;
+          background: var(--primary-container); color: var(--on-primary-container); display: flex; }
+  .hero .cover { width: 106px; flex: none; border-radius: 0; aspect-ratio: auto; height: 100%; }
+  .hero .info { flex: 1; min-width: 0; padding: 16px 16px 16px 16px; display: flex; flex-direction: column; }
+  .hero .info .eyebrow { color: var(--on-primary-container); opacity: .8; }
+  .hero .info .progress { margin-top: auto; margin-bottom: 22px; }
+  .hero .play { position: absolute; right: 12px; bottom: 12px; width: 48px; height: 48px; border-radius: var(--r-lg);
+                background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; }
+  .hero .meta { display: flex; align-items: center; gap: 6px; }
+  .peek { flex: none; width: 72px; height: 160px; border-radius: var(--r-xl); overflow: hidden; }
+  .peek .cover { height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .grid { grid-template-columns: repeat(3, 1fr); padding: 0 16px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+
+  <div class="top">
+    <div class="searchbar">
+      <span class="ms">search</span>
+      <span class="ph">Buscar na biblioteca</span>
+      <span class="iconbtn"><span class="ms">settings</span></span>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <div class="sec-h" style="padding-top:12px">
+      <span class="t title-m">Continuar lendo</span>
+    </div>
+    <div class="carousel">
+      <div class="hero">
+        <div class="cover cv-kaiju"><span class="cv-vol">Cap. 47</span><span class="ct">Kaiju</span></div>
+        <div class="info">
+          <span class="label-m eyebrow">MANGÁ</span>
+          <span class="title-l" style="margin-top:2px">Kaiju</span>
+          <span class="body-m" style="margin-top:2px">Cap. 47 · pág. 12 de 38</span>
+          <div class="progress" style="margin-right:56px"><div class="bar" style="width:32%"></div><div class="track"></div></div>
+          
+        </div>
+        <div class="play"><span class="ms fill">play_arrow</span></div>
+      </div>
+      <div class="peek"><div class="cover cv-demo"><span class="ct" style="font-size:12px">Demo&shy;lidor</span></div></div>
+    </div>
+
+    <div class="sec-h">
+      <span class="ms" style="color:var(--primary)">auto_stories</span>
+      <span class="t"><span class="title-m">Mangá</span> <span class="body-m muted">· 6 séries</span></span>
+      <span class="badge-pill"><span class="ms">format_textdirection_r_to_l</span>RTL</span>
+      <span class="iconbtn" style="width:40px;height:40px"><span class="ms">arrow_forward</span></span>
+    </div>
+    <div class="grid">
+      <div class="tile">
+        <div class="cover cv-kaiju"><span class="ct">Kaiju</span></div>
+        <div class="name title-s ellipsis">Kaiju</div>
+        <div class="progress"><div class="bar" style="width:88%"></div><div class="track"></div></div>
+        <div class="sub body-s muted">46 de 52</div>
+      </div>
+      <div class="tile">
+        <div class="cover cv-naruto"><span class="ct">Naruto</span><span class="corner"><span class="ms">check</span></span></div>
+        <div class="name title-s ellipsis">Naruto</div>
+        <div class="progress done"><div class="bar"></div></div>
+        <div class="sub body-s muted">Concluído</div>
+      </div>
+      <div class="tile">
+        <div class="cover cv-lamina"><span class="ct">Lâmina Azul</span></div>
+        <div class="name title-s ellipsis">Lâmina Azul</div>
+        <div class="progress"><div class="bar" style="width:12%"></div><div class="track"></div></div>
+        <div class="sub body-s muted">3 de 24</div>
+      </div>
+    </div>
+
+    <div class="sec-h">
+      <span class="ms" style="color:var(--primary)">menu_book</span>
+      <span class="t"><span class="title-m">HQ</span> <span class="body-m muted">· 3</span></span>
+      <span class="badge-pill"><span class="ms">format_textdirection_l_to_r</span>LTR</span>
+      <span class="iconbtn" style="width:40px;height:40px"><span class="ms">arrow_forward</span></span>
+    </div>
+    <div class="grid">
+      <div class="tile">
+        <div class="cover cv-demo"><span class="ct">Demolidor</span><span class="folder-badge"><span class="ms">folder</span>4 arcos</span></div>
+        <div class="name title-s ellipsis">Demolidor</div>
+        <div class="progress"><div class="bar" style="width:30%"></div><div class="track"></div></div>
+        <div class="sub body-s muted">1 de 4 arcos</div>
+      </div>
+      <div class="tile">
+        <div class="cover cv-cinza"><span class="ct">Cidade Cinza</span></div>
+        <div class="name title-s ellipsis">Cidade Cinza</div>
+        <div class="sub body-s muted" style="margin-top:12px">6 volumes</div>
+      </div>
+      <div class="tile">
+        <div class="cover cv-patrulha"><span class="ct">Patrulha Noturna</span></div>
+        <div class="name title-s ellipsis">Patrulha Noturna</div>
+        <div class="progress"><div class="bar" style="width:80%"></div><div class="track"></div></div>
+        <div class="sub body-s muted">8 de 10</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

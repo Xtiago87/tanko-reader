@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>04 · Agrupador — Demolidor</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .large { padding: 0 24px 4px; }
+  .crumb { display: flex; align-items: center; gap: 4px; padding: 0 24px 16px; color: var(--on-surface-variant); }
+  .crumb .ms { font-size: 18px; }
+  .arcs { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
+  .arc { display: flex; gap: 16px; padding: 12px; border-radius: var(--r-lg); background: var(--surface-container-low); align-items: center; }
+  .arc.now { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .arc.now .muted { color: var(--on-secondary-container); opacity: .8; }
+  .arc.now .progress .track { background: var(--surface-container-lowest); }
+  .stack { position: relative; width: 72px; height: 96px; flex: none; }
+  .stack .cover { position: absolute; width: 58px; top: 4px; border-radius: var(--r-sm); box-shadow: var(--e1); }
+  .stack .cover:nth-child(1) { left: 14px; top: 0; transform: rotate(6deg); opacity: .65; }
+  .stack .cover:nth-child(2) { left: 7px; top: 2px; transform: rotate(3deg); opacity: .85; }
+  .stack .cover:nth-child(3) { left: 0; }
+  .stack .cover .ct { font-size: 8px; }
+  .arc .txt { flex: 1; min-width: 0; }
+  .arc .progress { margin-top: 10px; }
+  .arc .state { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .arc .state .ms { font-size: 16px; }
+  .f2 { filter: hue-rotate(25deg) saturate(.8); }
+  .f3 { filter: hue-rotate(-30deg) brightness(.8); }
+  .f4 { filter: grayscale(.6); }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="topbar">
+    <span class="iconbtn"><span class="ms">arrow_back</span></span>
+    <span class="title"></span>
+    <span class="iconbtn"><span class="ms">search</span></span>
+    <span class="iconbtn"><span class="ms">more_vert</span></span>
+  </div>
+  <div class="large headline-m">Demolidor</div>
+  <div class="crumb body-m"><span class="ms">folder</span>HQ <span class="ms">chevron_right</span> Demolidor · 4 arcos · 24 volumes</div>
+
+  <div class="arcs">
+    <div class="arc">
+      <div class="stack"><div class="cover cv-demo f4"></div><div class="cover cv-demo f4"></div><div class="cover cv-demo f4"><span class="ct">I</span></div></div>
+      <div class="txt">
+        <div class="title-m">Arco I — Sem Medo</div>
+        <div class="body-m muted">6 volumes</div>
+        <div class="state label-m" style="color:var(--primary)"><span class="ms fill">check_circle</span>Concluído</div>
+      </div>
+    </div>
+    <div class="arc now">
+      <div class="stack"><div class="cover cv-demo"></div><div class="cover cv-demo"></div><div class="cover cv-demo"><span class="ct">II</span></div></div>
+      <div class="txt">
+        <div class="title-m">Arco II — A Queda</div>
+        <div class="body-m muted">Vol. 3 de 7 · pág. 4</div>
+        <div class="progress"><div class="bar" style="width:34%"></div><div class="track"></div></div>
+      </div>
+      <span class="iconbtn filled"><span class="ms fill">play_arrow</span></span>
+    </div>
+    <div class="arc">
+      <div class="stack"><div class="cover cv-demo f2"></div><div class="cover cv-demo f2"></div><div class="cover cv-demo f2"><span class="ct">III</span></div></div>
+      <div class="txt">
+        <div class="title-m">Arco III — Cozinha do Inferno</div>
+        <div class="body-m muted">5 volumes</div>
+        <div class="state label-m muted"><span class="ms">radio_button_unchecked</span>Não iniciado</div>
+      </div>
+    </div>
+    <div class="arc">
+      <div class="stack"><div class="cover cv-demo f3"></div><div class="cover cv-demo f3"></div><div class="cover cv-demo f3"><span class="ct">IV</span></div></div>
+      <div class="txt">
+        <div class="title-m">Arco IV — Renascido</div>
+        <div class="body-m muted">6 volumes</div>
+        <div class="state label-m muted"><span class="ms">radio_button_unchecked</span>Não iniciado</div>
+      </div>
+    </div>
+  </div>
+  <div class="gesturebar"></div>
+</div>
+</body>
+</html>

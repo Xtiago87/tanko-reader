@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-reader>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1">
+<title>09b · Estado — erro ao abrir PDF</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  .center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 20px; }
+  .err { width: 100%; background: var(--surface-container-high); color: var(--on-surface); border-radius: var(--r-xl); padding: 28px 24px 20px; text-align: center; }
+  .err .ic { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 20px; background: var(--error-container); color: var(--on-error-container); display: flex; align-items: center; justify-content: center; }
+  .err .ic .ms { font-size: 32px; }
+  .file { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 6px 12px; border-radius: var(--r-sm); background: var(--surface-container-highest); color: var(--on-surface-variant); font: 400 13px/18px ui-monospace, "Roboto Mono", monospace; }
+  .file .ms { font-size: 16px; }
+  .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; }
+  .other { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--outline-variant); text-align: left; display: flex; flex-direction: column; gap: 10px; }
+  .other div { display: flex; gap: 12px; align-items: center; color: var(--on-surface-variant); }
+  .other .ms { font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="screen reader">
+  <div class="r-chrome r-top" style="position:relative">
+    <div class="statusbar"><span>21:47</span><span class="cam"></span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+    <div class="bar">
+      <span class="iconbtn"><span class="ms">arrow_back</span></span>
+      <div style="flex:1;min-width:0;padding-left:4px"><div class="title-m">Kaiju</div><div class="body-s" style="opacity:.75">Cap. 12</div></div>
+    </div>
+  </div>
+  <div class="center">
+    <div class="err">
+      <div class="ic"><span class="ms">broken_image</span></div>
+      <div class="headline-s">Não deu para abrir este capítulo</div>
+      <p class="body-m muted" style="margin-top:8px">O arquivo parece estar corrompido ou incompleto. Seu progresso nos outros capítulos continua salvo.</p>
+      <span class="file"><span class="ms">picture_as_pdf</span>Mangá/Kaiju/cap 12.pdf</span>
+      <div class="acts">
+        <span class="btn filled lg block"><span class="ms">skip_next</span>Pular para o cap. 13</span>
+        <span class="btn text">Voltar para a série</span>
+      </div>
+      <div class="other body-s">
+        <span class="label-m muted">OUTROS CASOS, MESMO LAYOUT</span>
+        <div><span class="ms">lock</span>PDF protegido por senha: “Este PDF tem senha e não pode ser aberto.”</div>
+        <div><span class="ms">folder_off</span>Arquivo removido: “Este capítulo não está mais na pasta.”</div>
+      </div>
+    </div>
+  </div>
+  <div class="gesturebar" style="--on-surface:#fff"></div>
+</div>
+</body>
+</html>
