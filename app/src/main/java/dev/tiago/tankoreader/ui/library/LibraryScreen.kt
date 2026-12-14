@@ -23,6 +23,10 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
@@ -52,6 +56,7 @@ fun LibraryScreen(
     onOpenSeries: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRenderDebug: () -> Unit = {},
 ) {
     if (!usesNavigationRail()) {
         PlaceholderScaffold(
@@ -59,7 +64,7 @@ fun LibraryScreen(
             actions = { SettingsIconButton(onClick = onOpenSettings) },
             modifier = modifier,
         ) {
-            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = false, expanded = false)
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, onOpenRenderDebug, wide = false, expanded = false)
         }
         return
     }
@@ -75,7 +80,7 @@ fun LibraryScreen(
                 .padding(start = Spacing.space4, top = Spacing.space6, end = Spacing.space8),
             verticalArrangement = Arrangement.spacedBy(Spacing.space4),
         ) {
-            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = true, expanded = expanded)
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, onOpenRenderDebug, wide = true, expanded = expanded)
         }
     }
 }
@@ -84,10 +89,18 @@ fun LibraryScreen(
 private fun LibraryPlaceholderContent(
     onOpenGroup: () -> Unit,
     onOpenSeries: () -> Unit,
+    onOpenRenderDebug: () -> Unit,
     wide: Boolean,
     expanded: Boolean,
 ) {
-    Overline(stringResource(R.string.library_overline_series))
+    // Hidden entry to the engine test screen: long press on the "Séries" overline.
+    val debugLabel = stringResource(R.string.debug_entry_label)
+    Overline(
+        text = stringResource(R.string.library_overline_series),
+        modifier = Modifier
+            .semantics { onLongClick(label = debugLabel) { onOpenRenderDebug(); true } }
+            .pointerInput(onOpenRenderDebug) { detectTapGestures(onLongPress = { onOpenRenderDebug() }) },
+    )
     PlaceholderNote()
     if (expanded) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.space8)) {

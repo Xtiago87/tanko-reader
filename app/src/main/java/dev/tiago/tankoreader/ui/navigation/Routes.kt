@@ -11,4 +11,6 @@ sealed interface Route {
     @Serializable data class Reader(val documentId: Long) : Route
     @Serializable data object Settings : Route
     @Serializable data object LibraryFolders : Route
+    /** Hidden engine test screen (Phase 3), opened by a long press on "Séries" in the library. */
+    @Serializable data object RenderDebug : Route
 }

@@ -110,7 +110,7 @@ private fun ReaderContent(documentId: Long, onBack: () -> Unit, modifier: Modifi
 
 /** Hides status and navigation bars while the reader is on screen; restores them on exit. */
 @Composable
-private fun ImmersiveSystemBars() {
+internal fun ImmersiveSystemBars() {
     val view = LocalView.current
     if (view.isInEditMode) return
     DisposableEffect(view) {

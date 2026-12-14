@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.tiago.tankoreader.ui.debug.RenderDebugRoute
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersScreen
 import dev.tiago.tankoreader.ui.group.GroupScreen
 import dev.tiago.tankoreader.ui.library.LibraryScreen
@@ -64,7 +65,11 @@ fun TankoNavHost(
                 onOpenGroup = { navController.navigateFrom(entry, Route.Group(SAMPLE_GROUP_ID)) },
                 onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
                 onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
+                onOpenRenderDebug = { navController.navigateFrom(entry, Route.RenderDebug) },
             )
+        }
+        composable<Route.RenderDebug> { entry ->
+            RenderDebugRoute(onBack = { navController.popFrom(entry) })
         }
         composable<Route.Group> { entry ->
             val route = entry.toRoute<Route.Group>()

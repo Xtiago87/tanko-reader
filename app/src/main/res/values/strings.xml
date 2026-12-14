@@ -36,6 +36,25 @@
     <string name="reader_placeholder">Leitor</string>
     <string name="reader_page">Pág. %1$d de %2$d</string>
 
+    <!-- Engine test screen (Phase 3, hidden: long press on "Séries" in the library) -->
+    <string name="debug_entry_label">Abrir teste do motor</string>
+    <string name="debug_title">Teste do motor · PDFium</string>
+    <string name="debug_open_pdf">Abrir PDF</string>
+    <string name="debug_rtl">Direita → esquerda</string>
+    <string name="debug_cover_pages">Cobrir páginas</string>
+    <string name="debug_empty">Escolha um PDF para medir a renderização.</string>
+    <string name="debug_error_password">Este PDF é protegido por senha.</string>
+    <string name="debug_error_corrupted">Não foi possível abrir este PDF. O arquivo pode estar corrompido.</string>
+    <string name="debug_error_unreadable">Não foi possível ler este arquivo.</string>
+    <string name="debug_page_error">Erro ao renderizar esta página.</string>
+    <string name="debug_page_covered">Conteúdo coberto · pág. %1$d</string>
+    <string name="debug_metric_engine" translatable="false">Motor: PDFium (io.legere:pdfiumandroid 2.0.3)</string>
+    <string name="debug_metric_file">Arquivo: %1$s · pág. %2$d/%3$d</string>
+    <string name="debug_metric_render">Render médio: %1$s ms (n=%2$d) · último %3$s · máx %4$s</string>
+    <string name="debug_metric_zoom">Zoom alta res.: %1$s ms (n=%2$d) · tile %3$s MB</string>
+    <string name="debug_metric_window">Janela: págs. [%1$s] · %2$s MB em bitmaps</string>
+    <string name="debug_metric_memory">Memória: Java %1$s MB · nativa %2$s MB · PSS %3$s MB</string>
+
     <!-- Settings (docs/design/11-configuracoes.html) -->
     <string name="settings_title">Configurações</string>
     <string name="settings_section_library">Biblioteca</string>
