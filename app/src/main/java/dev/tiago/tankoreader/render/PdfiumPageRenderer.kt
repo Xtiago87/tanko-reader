@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.legere.pdfiumandroid.api.Config
 import io.legere.pdfiumandroid.api.PdfPasswordException
 import io.legere.pdfiumandroid.suspend.PdfDocumentKt
 import io.legere.pdfiumandroid.suspend.PdfPageKt
@@ -33,7 +34,12 @@ class PdfiumPageRenderer @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : PageRenderer {
 
-    private val core by lazy { PdfiumCoreKt(Dispatchers.IO) }
+    private val core by lazy {
+        // Each page is rasterised once into the prefetch window, so keeping closed pages open
+        // (library default: 8) only holds decoded images in native memory. One is enough for the
+        // zoom re-render of the page on screen.
+        PdfiumCoreKt(Dispatchers.IO, Config(pageRetentionCount = PAGE_RETENTION))
+    }
 
     override suspend fun open(uri: Uri): RenderedDocument = withContext(Dispatchers.IO) {
         val fd = try {
@@ -65,6 +71,8 @@ class PdfiumPageRenderer @Inject constructor(
         }
     }
 }
+
+private const val PAGE_RETENTION = 1
 
 private class PdfiumDocument(
     private val document: PdfDocumentKt,
