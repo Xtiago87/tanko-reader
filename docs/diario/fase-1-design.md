@@ -20,7 +20,7 @@ Definir o visual do app antes de escrever qualquer código Android. Três agente
 | Revisor | Claude Code (CLI, dentro do Orca) / Claude Opus 5.5 | #28 | 2 rodadas: mudanças pedidas, depois aprovado |
 | QA visual | — | — | Não rodou. Ele só entra a partir da Fase 2 (AGENTS.md §8) |
 
-No total foram 4 agentes de implementação e o Revisor, todos com Claude Code / Opus 5.5. Os três PRs do duelo foram abertos com 3 minutos de diferença (19:30, 19:32 e 19:33 de 13/12). Quanto tempo cada agente rodou antes de abrir o PR: não registrado.
+No total foram 4 agentes de implementação e o Revisor, todos com Claude Code / Opus 5.5. Os três PRs do duelo foram abertos com 3 minutos de diferença (19:30, 19:32 e 19:33 de 13/12). Quanto tempo cada agente rodou antes de abrir o PR: não registrado (não foi medido).
 
 ## O duelo: o que cada direção gerou
 
@@ -82,7 +82,7 @@ O que entrou:
 
 Telas de referência: [biblioteca no celular](artefatos/fase-1/consolidado/01-biblioteca-celular.png), [modos de encaixe](artefatos/fase-1/consolidado/07b-modos-encaixe.png), [configurações](artefatos/fase-1/consolidado/11-configuracoes.png), [pastas da biblioteca](artefatos/fase-1/consolidado/12a-pastas-celular.png) e [pastas no tablet deitado](artefatos/fase-1/consolidado/13b-pastas-tablet-deitado.png).
 
-Se o "modo design do Orca", previsto no prompt da #7, foi de fato usado: não registrado. O Registro do PR diz que as decisões foram tomadas pelo mantenedor "no chat".
+O prompt da #7 previa o "modo design do Orca", mas ele **não foi usado** nesta fase. Os ajustes e as decisões de produto foram pedidos por texto no chat do consolidador (informação do mantenedor, PR #29).
 
 ## Rodadas de ajuste no PR #28
 

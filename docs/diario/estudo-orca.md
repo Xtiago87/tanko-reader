@@ -91,7 +91,9 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Trabalho repetido em paralelo.** Os três agentes perderam tempo com o mesmo problema, o Chrome headless no tamanho exato do celular, e chegaram a três soluções diferentes (flag, CSS fixo e script via DevTools Protocol).
 - **Acentos NFD no AGENTS.md.** A substituição por texto falhou em linhas com acento decomposto, e o agente precisou editar por número de linha.
 - **Detalhes não bloqueantes ficaram para depois.** O PR #28 foi mergeado 4 min depois da aprovação sem aplicar os dois detalhes: o contraste do `inverseAccent` e o tamanho do print 07b. Os números errados ficaram na `main` e na descrição do PR.
-- **Decisões sem justificativa.** Gestos, itens de Configurações e progresso guardado foram decididos no chat. O PR registra o que foi decidido, mas não o porquê (D-009, D-010, D-012).
+- **Decisões sem justificativa no PR.** Gestos, itens de Configurações e progresso guardado foram decididos no chat. O PR #28 registrou o que foi decidido, mas não o porquê. O motivo só entrou no diário porque o mantenedor o informou durante a revisão do PR do Cronista (#29) (D-009, D-010, D-012).
+- **O modo design do Orca não foi usado.** O prompt da #7 previa esse modo, mas todos os ajustes foram pedidos por texto no chat. Ainda não há dados sobre ele para este estudo.
+- **Tempo dos agentes não medido.** Não há duração por agente no duelo, só os horários de abertura dos PRs.
 
 ### Dicas
 
@@ -100,5 +102,6 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - Antes de apagar as branches perdedoras, decida se os prints delas vêm para `docs/diario/artefatos/` (é tarefa do Cronista, a pedido).
 - Decida se os PRs de duelo passam pelo Revisor e escreva isso no `PROMPTS-ORCA.md`. Uma revisão leve, só de escopo e Registro, já tiraria o atrito com o AGENTS.md §8.
 - Quando o Revisor aprovar com detalhes não bloqueantes, aplique os detalhes antes do merge ou abra uma issue para eles.
+- Anote o início e o fim de cada agente (ou use o que o Orca mostrar) para que o estudo tenha a duração das tarefas.
 - Ao decidir algo no chat do agente, diga o motivo em uma frase. O agente registra no PR e o Cronista consegue preencher o "Motivo" em `decisoes.md`.
 - Normalize o AGENTS.md para NFC, para que as edições por texto dos agentes funcionem.

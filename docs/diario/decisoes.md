@@ -82,7 +82,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** nos modos que passam do tamanho da tela, um swipe tanto pode mover a página quanto virar para a próxima.
 - **Opções:** não registradas além da escolhida.
 - **Escolha:** o arraste move a página primeiro. Ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
-- **Motivo:** não registrado. A decisão foi tomada pelo mantenedor no chat do agente.
+- **Motivo:** é o padrão dos leitores de mangá e evita conflito entre rolar e virar a página. A decisão foi tomada pelo mantenedor no chat do agente, e o motivo foi informado depois, para o diário (PR #29).
 - **Link:** [PR #28](https://github.com/Xtiago87/tanko-reader/pull/28), commits `70a362b` e `12579a2`, AGENTS.md §5.
 
 ## D-010 — Tela "Pastas da biblioteca"; remover pasta guarda o progresso
@@ -91,7 +91,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** o MVP não tinha um lugar para gerenciar as pastas raiz depois do onboarding.
 - **Opções:** para o ícone de remover: (a) lixeira; (b) `close` com diálogo de confirmação. Para o progresso ao remover: guardar ou descartar.
 - **Escolha:** uma tela em Configurações para adicionar, remover e reordenar seções (regra 1b). O ícone é (b), com um diálogo que diz que nenhum arquivo é apagado. Remover a pasta guarda o progresso das séries, que volta se a pasta for adicionada de novo. Só o progresso de arquivo apagado do disco é descartado.
-- **Motivo:** a lixeira sugere apagar arquivos. O progresso guardado foi decisão do mantenedor no chat. A ressalva "apagado do disco" (`1aa209e`) separa os dois casos de "removido".
+- **Motivo:** a lixeira sugere apagar arquivos. Guardar o progresso custa quase nada e evita perder o histórico se a pasta for adicionada de novo, por exemplo depois de trocar o cartão SD. Esse motivo foi informado pelo mantenedor para o diário (PR #29). A ressalva "apagado do disco" (`1aa209e`) separa os dois casos de "removido".
 - **Link:** [PR #28](https://github.com/Xtiago87/tanko-reader/pull/28), telas `12a`–`12c` e `13a`/`13b`, AGENTS.md §4.
 
 ## D-011 — Direção de leitura definida pelo usuário por seção, com padrão esquerda → direita
@@ -109,7 +109,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** a tela `11` precisava de uma lista fechada de opções, coerente com "poucas opções, todas boas".
 - **Opções:** não registradas além da escolhida.
 - **Escolha:** "Pastas da biblioteca", "Procurar arquivos novos", "Tema" (claro/escuro/sistema), "Cor do sistema no destaque" e "Sobre" (versão do app).
-- **Motivo:** decisão do mantenedor no chat. A justificativa não foi registrada.
+- **Motivo:** além das pastas e da cor do destaque, os itens extras se justificam assim: "Procurar arquivos novos" é um rescan manual útil, "Tema" dá controle sobre claro e escuro, e "Sobre" mostra a versão, para saber qual APK está instalado. A decisão foi tomada no chat, e o motivo foi informado pelo mantenedor para o diário (PR #29).
 - **Link:** [PR #28](https://github.com/Xtiago87/tanko-reader/pull/28), commit `70a362b`, AGENTS.md §6.
 
 ## D-013 — Token `inverseAccent` para a ação do snackbar
