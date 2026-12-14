@@ -130,3 +130,102 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Escolha:** (b), no fim do prompt do Revisor em `docs/PROMPTS-ORCA.md`.
 - **Motivo:** fechar as duas lacunas da Fase 0. Na Fase 1, as duas revisões do #28 já seguiram a regra.
 - **Link:** [PR #28](https://github.com/Xtiago87/tanko-reader/pull/28), commit `e11decc`.
+
+## D-015 — Projeto criado pelo template do Android Studio, não pelo agente
+
+- **Fase:** 2
+- **Contexto:** até a Fase 1, o prompt da Fase 2 em `docs/PROMPTS-ORCA.md` pedia ao agente "Crie o projeto conforme a seção 3".
+- **Opções:** (a) o agente gera o projeto do zero; (b) o mantenedor cria o projeto no Android Studio (Empty Activity, `dev.tiago.tankoreader`, minSdk 26, Kotlin DSL) e o agente adapta.
+- **Escolha:** (b). O agente primeiro commita o template sem alterações (`chore(8): template Empty Activity do Android Studio`) e depois adapta em commits separados. O prompt pede para conferir que `git diff .gitignore` está vazio depois do sync.
+- **Motivo:** não registrado. Efeito: o histórico da branch separa o que veio do template e o que o agente mudou.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `docs(prompts): atualiza prompts para o estado atual do projeto`.
+
+## D-016 — Versões do build e bibliotecas
+
+- **Fase:** 2
+- **Contexto:** o template veio com AGP 9.0.1 e Gradle 9.1, e o build quebrou com as versões atuais do AndroidX.
+- **Opções:** manter o template, ou subir AGP/Gradle; Kotlin 2.5.0 ou 2.4.x; Navigation 3 ou Navigation Compose; `applicationIdSuffix = ".debug"` ou não.
+- **Escolha:** AGP 9.5.3, Gradle 9.9.4, compileSdk/targetSdk 37 (minor 2), **Kotlin 2.4.21**, Navigation Compose 2.10 com rotas `@Serializable`, e o mesmo `applicationId` em todos os builds.
+- **Motivo:** core 1.19 e Compose 1.13 exigem AGP ≥ 9.1 e compileSdk 37.1+. O Hilt 2.61 não lê metadados do Kotlin 2.5.0. Navigation Compose é a opção estável. O AGENTS.md define um único `applicationId`. Os 3 avisos de lint `NewerVersionAvailable` (Kotlin 2.5.0) ficam de propósito.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), Registro.
+
+## D-017 — Fontes empacotadas e ícones como vector drawables
+
+- **Fase:** 2
+- **Contexto:** o design usa Inter, Inter Tight e Material Symbols Rounded.
+- **Opções:** Downloadable Fonts ou fontes em `res/font/`; `material-icons-extended` ou vector drawables.
+- **Escolha:** Inter e Inter Tight **variáveis** (2 arquivos, OFL, licenças em `assets/licenses/`) e ícones como vector drawables (Material Symbols Rounded, peso 300).
+- **Motivo:** Downloadable Fonts dependem do Play Services (fora do escopo). `material-icons-extended` é grande e descontinuada para poucos ícones. As fontes somam ~1,4 MB no APK de 15,8 MB.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), Registro.
+
+## D-018 — `PageRenderer` como fábrica de `RenderedDocument`
+
+- **Fase:** 2
+- **Contexto:** a interface do motor (AGENTS §3) precisa abrir, contar páginas, renderizar e fechar.
+- **Opções:** (a) um objeto só com estado (open/pageCount/render/close); (b) `PageRenderer.open(uri)` devolve um `RenderedDocument` `Closeable`.
+- **Escolha:** (b), com erros tipados (senha, corrompido, ilegível). Aprovado pelo Tiago "como está".
+- **Motivo:** não existe o estado "não aberto" e dá para abrir dois documentos ao mesmo tempo, para pré-carregar o próximo capítulo.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), `render/PageRenderer.kt`.
+
+## D-019 — "Travar orientação" é preferência global
+
+- **Fase:** 2
+- **Contexto:** a §5 do AGENTS.md citava a trava de orientação sem dizer se era por série ou global.
+- **Opções:** (a) campo em `SeriesSettings` (Room); (b) preferência global no DataStore.
+- **Escolha:** (b). `UserPreferences.lockOrientation`, ainda sem UI. `SeriesSettings` não ganhou campo de orientação.
+- **Motivo:** não registrado. Decisão do Tiago na revisão do PR, registrada no AGENTS.md §5.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commits `docs(agents): lock orientation is a global preference` e `feat(8): add global lock orientation preference`.
+
+## D-020 — Nenhum dado sai do aparelho (backup e transferência desligados)
+
+- **Fase:** 2
+- **Contexto:** o template vinha com `allowBackup="true"` e regras vazias. O Revisor apontou que o Auto Backup mandaria Room e DataStore para o Google Drive e que um restore traria URIs do SAF sem permissão.
+- **Opções:** (a) só `allowBackup="false"` (pedido do Revisor); (b) `allowBackup="false"` mais `data_extraction_rules.xml` excluindo todos os domínios de `cloud-backup` e `device-transfer`; (c) `fullBackupContent` para API < 31.
+- **Escolha:** (b). (c) foi descartada por ser redundante com `allowBackup="false"`; o lint `DataExtractionRules` foi suprimido com justificativa.
+- **Motivo:** no Android 12+, `allowBackup="false"` sozinho não bloqueia a transferência entre aparelhos. O app é 100% offline, e as permissões de pasta não sobrevivem a um restore. Decisão do Tiago, registrada no AGENTS.md §7. Verificado com `dumpsys package` e `aapt2 dump xmltree`.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commits `ea1bf29`, `35ed5ff`, `93b3c92` e `9a95ef5`.
+
+## D-021 — Abertura sem flash: só no Android 12+
+
+- **Fase:** 2
+- **Contexto:** a janela é preta antes do primeiro frame, e quem usa o tema claro via um quadro preto (~1,1 s medido).
+- **Opções:** (a) `UiModeManager.setApplicationNightMode` com qualificador `notnight`; (b) biblioteca `core-splashscreen`; (c) `setSplashScreenTheme` da plataforma com o manifest no tema escuro e o primeiro frame segurado por `OnPreDrawListener`.
+- **Escolha:** (c). No Android 8 a 11 o flash fica como pendência.
+- **Motivo:** (a) foi testada e gerou uma splash branca de ~1 s na primeira abertura com o sistema claro. (b) é dependência desnecessária. No 8 a 11 não existe API de splash persistente. A pendência foi decisão do Tiago.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `d62f0a1`.
+
+## D-022 — Seletor de Tema: linha com chevron e diálogo M3; textos sem mockup aprovados provisoriamente
+
+- **Fase:** 2
+- **Contexto:** o mockup 11 mostra Tema como uma linha com chevron, mas não desenha o que abre ao tocar. A primeira versão usou um `SegmentedButton`, e o Revisor pediu para não inventar visual.
+- **Opções:** (a) `SegmentedButton`; (b) linha do mockup abrindo o componente "Diálogo" do design-tokens §6.
+- **Escolha:** (b), com 328 dp de largura em qualquer janela (`usePlatformDefaultWidth = false`). Os textos de estado vazio ("Nenhuma pasta adicionada", "Nenhuma busca ainda") e os textos provisórios das telas placeholder ficam como estão.
+- **Motivo:** segue o mockup e o componente já desenhado. Os textos sem mockup foram aprovados pelo Tiago "por enquanto", com conferência do QA visual.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commits `7cc8123` e `ce1d2d4`.
+
+## D-023 — Texto neutro para "Cor do sistema no destaque"
+
+- **Fase:** 2
+- **Contexto:** o texto aprovado no mockup 11 ("…O fundo continua preto.") é falso no tema claro, onde o fundo é branco. O QA visual marcou como decisão de produto.
+- **Opções:** (a) texto neutro; (b) texto que varia com o tema.
+- **Escolha:** (a): "Só a cor de destaque muda; o fundo do tema continua o mesmo." Aplicado no app e nos mockups 11 e 13b, a única edição em `docs/design/` na fase.
+- **Motivo:** não registrado além do apontamento do QA. Aprovado pelo Tiago.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `7c3780e`, 1ª rodada do QA visual.
+
+## D-024 — Navigation rail próprio no medium e no expanded, por tela
+
+- **Fase:** 2
+- **Contexto:** o QA visual mostrou que o tablet em pé (800 dp, medium) usava o layout de celular, enquanto os mockups 02a/13a e o design-tokens §3 pedem rail de 80 dp.
+- **Opções:** rail só no medium ou também no expanded; `NavigationRail` do M3 ou rail próprio; rail numa casca única fora do NavHost ou em cada tela.
+- **Escolha:** rail no medium e no expanded (no expanded, com os 2 painéis), decidido por `WIDTH_DP_MEDIUM_LOWER_BOUND`. Rail próprio, igual ao `.rail` do `amoled.css`. Em cada tela: Biblioteca, Configurações e Pastas. Configurações e Pastas ficam numa coluna centralizada de ~640 dp.
+- **Motivo:** o 02b também põe o rail no expanded. O componente M3 brigaria com o visual do mockup (logo "T.", pílula 56×32). Com o rail por tela, as telas sem mockup de tablet (Agrupador, Série, Leitor) não ganham rail por acidente.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `5df1363`.
+
+## D-025 — Commits com o e-mail noreply do GitHub
+
+- **Fase:** 2
+- **Contexto:** o Revisor notou que os commits usavam um e-mail corporativo num repositório público. Todos os commits anteriores das branches tinham o mesmo e-mail.
+- **Opções:** (a) manter; (b) reescrever só a branch do PR para o noreply; (c) reescrever também a `main`.
+- **Escolha:** (b), com `git rebase --exec "git commit --amend --no-edit --reset-author"` e force-push só da `feat/8-projeto-base`.
+- **Motivo:** não expor o e-mail de trabalho. A `main` é protegida, e reescrevê-la ficou como decisão do Tiago, sem registro de resposta. O commit `8568a31` e as branches antigas ainda têm o e-mail.
+- **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), 1ª e 2ª rodadas do Revisor.

@@ -26,7 +26,7 @@ docs/diario/
 | --- | --- | --- |
 | 0 | Base do repositório: AGENTS.md, CI, template de PR, estrutura de pastas | Concluída em 13/12/2026 ([fase-0-base.md](fase-0-base.md)) |
 | 1 | Design (mockups e design tokens) | Concluída em 14/12/2026 ([fase-1-design.md](fase-1-design.md)) |
-| 2 | Projeto Android base | — |
+| 2 | Projeto Android base | Concluída em 14/12/2026 ([fase-2-fundacao.md](fase-2-fundacao.md)) |
 | 3 | Motor de renderização de PDF | — |
 | 4 | MVP: biblioteca, leitor, configurações | — |
 
@@ -45,9 +45,18 @@ docs/diario/
 - 14/12/2026, 10:22–10:42: o PR [#28](https://github.com/Xtiago87/tanko-reader/pull/28) consolida o design em `docs/design/`. Ele traz 3 modos de encaixe, a tela "Pastas da biblioteca" e Configurações, e atualiza o AGENTS.md e o prompt do Revisor. Foram 5 rodadas de commits e 2 do Revisor (mudanças pedidas → aprovado). Merge em `8418a38`. Issues #4 e #7 fechadas.
 - Ficaram em aberto: as issues #5 e #6, e dois detalhes não bloqueantes do #28 (o contraste do `inverseAccent` e o tamanho do print 07b).
 
+### Fase 2 — Fundação
+
+- 14/12/2026, 10:51–10:52: as issues #5 e #6, pendentes da Fase 1, são fechadas à mão.
+- 14/12/2026, antes das 11:09 (hora não registrada): o mantenedor cria o projeto pelo template Empty Activity do Android Studio. Às 11:09 o implementador (Claude Code / Opus 5.5) começa.
+- 11:29: o PR [#30](https://github.com/Xtiago87/tanko-reader/pull/30) é aberto com o projeto base: stack da §3, tema dos tokens, navegação placeholder, Room, `PageRenderer` e signing por variáveis de ambiente.
+- 11:41–13:26: 4 rodadas do Revisor (mudanças pedidas → aprovado ×3) e, pela primeira vez, 2 rodadas do QA visual (celular e tablet). Entram no AGENTS.md a trava de orientação global (§5) e a regra de que nenhum dado sai do aparelho (§7). Os commits da branch passam para o e-mail noreply.
+- 13:28: merge por squash em `3fea20b`. Issue #8 fechada.
+
 ## Índice
 
 - [Fase 0 — Base do repositório](fase-0-base.md)
 - [Fase 1 — Design](fase-1-design.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1)
+- [Fase 2 — Fundação](fase-2-fundacao.md)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2)
 - [Estudo do Orca](estudo-orca.md)
