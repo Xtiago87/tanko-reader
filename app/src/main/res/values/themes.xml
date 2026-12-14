@@ -1,7 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Black window background so there is no white flash before Compose draws (AMOLED). -->
+    <!--
+        Window themes. The manifest uses the dark one (dark AMOLED is the default theme), so there is
+        never a light flash before Compose draws. On Android 12+ MainActivity persists the splash theme
+        matching the user's choice (SplashScreen.setSplashScreenTheme).
+    -->
     <style name="Theme.TankoReader" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <!-- Theme "Claro". -->
+    <style name="Theme.TankoReader.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!-- Theme "Sistema": follows the system night mode. -->
+    <style name="Theme.TankoReader.System" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background_system</item>
     </style>
 </resources>
