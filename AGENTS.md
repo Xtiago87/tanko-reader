@@ -17,7 +17,7 @@ poucas opções, todas boas, em vez de 200 toggles.
 - Formato: **PDF** (cada arquivo = um capítulo ou volume).
 - Biblioteca baseada nas **pastas do usuário** (ver seção 4).
 - Leitor de **uma página por tela** (celular e tablet, sempre em pé por padrão).
-- Direção **RTL (mangá) e LTR (HQ)**.
+- Direção **RTL e LTR**, escolhida pelo usuário.
 - Modo alternativo de **rolagem vertical contínua** (webtoon).
 - Progresso salvo por arquivo e por série, "continuar lendo".
 - Avanço automático para o próximo capítulo no fim do arquivo.
@@ -32,7 +32,7 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 ## 3. Stack (decidida — não trocar)
 
-- **Kotlin + Jetpack Compose + Material 3** (com cor dinâmica / Material You).
+- **Kotlin + Jetpack Compose + Material 3 com tema próprio** (design AMOLED); cor dinâmica só como opção para a cor de destaque.
 - **Compose Material 3 Adaptive** + window size classes (apenas para a biblioteca).
 - **Room** para biblioteca, progresso e preferências por série.
 - **DataStore** para preferências globais.
@@ -59,24 +59,26 @@ HQ/
 
 Regras:
 1. O usuário escolhe uma ou mais **pastas raiz** (ex.: Mangá, HQ) via `ACTION_OPEN_DOCUMENT_TREE`, com `takePersistableUriPermission`. Cada raiz vira uma **seção** da biblioteca.
+1b. **Gerenciar pastas:** em Configurações há a tela "Pastas da biblioteca", que lista as pastas raiz e permite adicionar, remover (sem apagar arquivos, só tira da biblioteca) e reordenar as seções. Ao adicionar, a direção padrão é esquerda → direita; a seção pode ser marcada como direita → esquerda. Remover guarda o progresso das séries: se a pasta for adicionada de novo, o progresso volta.
 2. Pasta que contém **subpastas** = **agrupador** (ex.: Demolidor).
 3. Pasta que contém **arquivos PDF** = **série/arco** lido em sequência (ex.: Kaiju, Arco X).
 4. Arquivo PDF = **capítulo/volume**.
 5. Funciona com qualquer profundidade (mangá costuma ter 2 níveis, HQ 3).
 6. **Ordenação natural** ("Cap 2" antes de "Cap 10"), ignorando maiúsculas e acentos.
 7. **Capa** = primeira página do primeiro arquivo da série (gerada uma vez e cacheada em disco).
-8. Cada seção tem **direção padrão** configurável (Mangá = RTL, HQ = LTR), sobrescrevível por série.
+8. Cada seção tem **direção padrão** configurável: direção definida pelo usuário em cada seção (padrão esquerda → direita), sobrescrevível por série. A direção nunca é deduzida do nome da pasta.
 
 Performance (obrigatório):
 - **Não usar `DocumentFile.listFiles()`/`getName()` para varrer a árvore.** Usar `DocumentsContract.buildChildDocumentsUriUsingTree` + `ContentResolver.query` pedindo só as colunas necessárias.
 - O índice fica no **Room**; a biblioteca abre instantaneamente a partir do cache.
 - **Rescan incremental em background** ao abrir o app (compara `lastModified`/tamanho), sem travar a UI.
-- Arquivo removido some da biblioteca sem crash; progresso de arquivo removido é descartado.
+- Arquivo removido some da biblioteca sem crash; progresso de arquivo removido (apagado do disco) é descartado.
 
 ## 5. Leitor (regras de UX)
 
 - **Uma página por tela** como padrão em todos os aparelhos. Tablet é usado **em pé**.
-- Modos de encaixe: **ajustar à altura** (padrão) e **ajustar à largura**; lembrado por série.
+- Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela); **"Largura"** (preenche a largura e rola na vertical, sem cortar as laterais); **"Altura"** (preenche a altura, corta as laterais e permite arrastar na horizontal). Lembrado por série.
+- Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
 - **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
@@ -90,8 +92,10 @@ Performance (obrigatório):
 ## 6. Design
 
 - Seguir os arquivos em `docs/design/` (mockups HTML aprovados) e `docs/design/design-tokens.md`.
-- Enquanto não houver design aprovado, **não inventar visual**: implementar estrutura e lógica com o tema Material 3 padrão.
+- O design aprovado está em `docs/design/`; **não inventar visual** fora dele.
 - Princípios: limpo, tipografia boa, muito respiro, conteúdo (capas e páginas) em primeiro plano, dark mode impecável.
+- Fundo sempre preto puro (#000) no tema escuro. Cor de destaque fixa por padrão; opção nas configurações para usar a cor dinâmica do sistema só no destaque.
+- Configurações tem: "Pastas da biblioteca", "Procurar arquivos novos", "Tema" (claro/escuro/sistema), "Cor do sistema no destaque" e "Sobre" (versão do app).
 - Biblioteca adaptativa: celular = 1 painel; tablet (expanded) = 2 painéis (lista de séries | detalhe com capítulos). O **leitor é igual** em todos os tamanhos.
 - Decidir layout pelo **tamanho da janela** (window size class), nunca por "é tablet?". Deve funcionar em split-screen.
 

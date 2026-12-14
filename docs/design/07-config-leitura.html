@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=412">
-<title>07 · Configurações de leitura — bottom sheet · A AMOLED</title>
+<title>07 · Configurações de leitura — bottom sheet · TankoReader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..400,0..1,0&display=block" rel="stylesheet">
@@ -19,6 +19,7 @@
   .tg .grow { flex: 1; }
   .tg .t { font: 500 15px/20px var(--font-body); }
   .tg .s { font: 400 12px/16px var(--font-body); color: var(--on-bg-2); margin-top: 2px; }
+  .hint { font: 400 12px/16px var(--font-body); color: var(--on-bg-2); margin-top: var(--s-2); padding: 0 var(--s-1); }
   .foot { display: flex; align-items: center; justify-content: space-between; padding: var(--s-2) var(--s-4) var(--s-2) var(--s-6); border-top: 1px solid var(--outline-variant); margin-top: var(--s-2); }
 </style>
 </head>
@@ -52,9 +53,11 @@
     <div class="grp">
       <div class="lbl"><span class="overline">Encaixe</span></div>
       <div class="seg">
-        <div class="on"><span class="ms">height</span><span class="l">Altura</span></div>
+        <div class="on"><span class="ms">fit_screen</span><span class="l">Página inteira</span></div>
         <div><span class="ms" style="transform:rotate(90deg)">height</span><span class="l">Largura</span></div>
+        <div><span class="ms">height</span><span class="l">Altura</span></div>
       </div>
+      <div class="hint">A página cabe toda na tela, sem cortes.</div>
     </div>
 
     <div class="tg" style="margin-top:var(--s-2)">
@@ -64,7 +67,7 @@
     </div>
 
     <div class="foot">
-      <span class="body-s muted">Padrão da seção Mangá: RTL · Altura</span>
+      <span class="body-s muted">Padrão da seção Mangá: RTL · Página inteira</span>
       <span class="btn text sm" style="color:var(--on-bg-2)">Restaurar</span>
     </div>
     <div class="navbar"></div>

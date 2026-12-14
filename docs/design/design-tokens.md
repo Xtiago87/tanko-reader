@@ -1,7 +1,8 @@
-# Design tokens — Direção A "AMOLED"
+# Design tokens — TankoReader (tema AMOLED)
 
-> Proposta da Fase 1 (issue #4). Ainda **não aprovada**: a escolha entre as direções A/B/C acontece na issue #7.
-> Mockups: [`index.html`](index.html). Fonte de verdade dos valores usados nos mockups: [`assets/amoled.css`](assets/amoled.css).
+> **Fonte única do tema.** Design aprovado na Fase 1 (direção "AMOLED", escolhida na issue #7).
+> O tema Compose (Fase 2 em diante) sai **só** deste arquivo. Se algo aqui mudar, atualize também `assets/amoled.css` e os mockups.
+> Mockups: [`index.html`](index.html). Os valores do CSS dos mockups ([`assets/amoled.css`](assets/amoled.css)) espelham este arquivo; em caso de divergência, **vale este arquivo**.
 > Unidades: `1px` no CSS = `1.dp` (ou `1.sp` para texto) no Compose.
 
 ## Princípios
@@ -70,6 +71,7 @@ Guardar num `data class TankoColors` exposto por `CompositionLocal`.
 | `readerBackground` | `#000000` | `#000000` | Fundo do leitor, nos dois temas |
 | `readerScrim` | `#000000` a 92–94% | igual | Gradiente atrás dos controles do leitor |
 | `coverStroke` | `#FFFFFF` a 6% | `#000000` a 6% | Fio interno de 1dp na capa, para capa escura não sumir no preto |
+| `inverseAccent` | `#C2410C` | `#FF6B3D` | Ação do snackbar (texto sobre `inverseSurface`). É o `tertiary` do tema **oposto**: 5,1:1 sobre `#F2F2F2` e 6,0:1 sobre `#1E1E1E`. Com "Cor do sistema no destaque" ligada, vira o `tertiary` do esquema dinâmico oposto (ver abaixo) |
 
 ### Contraste (WCAG)
 
@@ -82,11 +84,13 @@ Guardar num `data class TankoColors` exposto por `CompositionLocal`.
 | `tertiary` #C2410C / #FFF | 5,2:1 |
 | `onSurfaceFaint` #767676 / `surfaceContainerLow` #111 | 4,2:1: **não** usar `onSurfaceFaint` para texto em cima de superfícies elevadas; usar `onSurfaceVariant` |
 
-### Cor dinâmica (Material You)
+### Cor de destaque e cor dinâmica
 
-O AGENTS.md pede suporte a cor dinâmica. Nesta direção, a cor dinâmica **substitui só o acento**:
-`tertiary`/`onTertiary`/`tertiaryContainer`/`onTertiaryContainer` vêm do esquema dinâmico; os neutros continuam fixos (preto puro e cinzas).
-Se a cor dinâmica pegar todos os papéis, o fundo deixa de ser #000 e a direção perde a identidade.
+- O app usa **tema próprio**: os neutros (preto puro e cinzas) são fixos e **o fundo é sempre `#000` no tema escuro**.
+- A **cor de destaque é fixa por padrão** ("brasa", `tertiary` acima).
+- Em Configurações há a opção **"Cor do sistema no destaque"** (desligada por padrão). Ligada, e só no Android 12+, a cor dinâmica do sistema substitui **apenas** `tertiary`/`onTertiary`/`tertiaryContainer`/`onTertiaryContainer`. Nenhum outro papel vem do esquema dinâmico.
+- Abaixo do Android 12 a opção fica oculta.
+- `inverseAccent` (ação do snackbar) segue a mesma regra, mas pelo tema oposto, porque o snackbar tem fundo invertido. Com a opção ligada, no tema escuro usa o `tertiary` de `dynamicLightColorScheme(context)`; no tema claro, o `tertiary` de `dynamicDarkColorScheme(context)`. Assim o contraste sobre `inverseSurface` se mantém.
 
 ---
 
@@ -191,9 +195,16 @@ Separação de capas escuras: fio interno de 1 dp (`coverStroke`) em vez de somb
 | **Chip informativo** | 28 dp, contorno `outline` de 1 dp, texto `labelMedium` em `onSurfaceVariant` |
 | **Controles do leitor** | Topo e base com gradiente `readerScrim` (opaco até ~70% e depois transparente). Topo: voltar, título (`titleMedium`) + capítulo (`bodySmall`), atalho de ajustes. Base: "Pág. X de Y", pílula "Próximo: cap. N" (`surfaceContainerHighest` a 90%, seta em `tertiary` apontando para o lado em que a leitura avança), slider, 4 ações rápidas (direção, encaixe, vertical, orientação) |
 | **Slider de página** | Trilho de 4 dp; ativo `tertiary`; polegar barra vertical de 4×28 dp em `onSurface`; balão `inverseSurface` com o número da página. **Em RTL o slider espelha**: página 1 na direita, ativo cresce da direita |
-| **Bottom sheet de leitura** | `surfaceContainerLow`, raio 28 em cima, handle 32×4. Grupos com `overline` + segmented de 2 opções (56 dp, ícone + rótulo; selecionado = `surfaceContainerHighest` + ícone `tertiary`). Switch "Travar orientação". Rodapé mostra o padrão da seção + "Restaurar" |
+| **Bottom sheet de leitura** | `surfaceContainerLow`, raio 28 em cima, handle 32×4. Grupos com `overline` + segmented (56 dp, ícone + rótulo; selecionado = `surfaceContainerHighest` + ícone `tertiary`): Direção (2), Modo (2), **Encaixe (3: Página inteira · Largura · Altura)**, com uma linha `bodySmall` em `onSurfaceVariant` explicando o modo selecionado. Switch "Travar orientação". Rodapé mostra o padrão da seção + "Restaurar" |
+| **Modos de encaixe** | **Página inteira** (padrão): a página cabe toda na tela, sobra em `readerBackground`. **Largura**: preenche a largura; se a página for mais alta que a tela, rola na vertical. **Altura**: preenche a altura, corta as laterais e permite arrastar na horizontal. **Gestos em Largura/Altura:** o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Toque nas bordas da tela sempre vira a página. Ícones: `fit_screen`, `height` girado 90°, `height`. Lembrado por série. Referência: `07b-modos-encaixe.html` |
+| **Linha de ajuste** | 72 dp mín., padding 12/16. Ícone 24 dp `onSurfaceVariant`; título `bodyLarge` (16/24) `onSurface`; subtítulo `bodyMedium` (14/20) `onSurfaceVariant`; chevron `onSurfaceFaint` quando abre outra tela; switch à direita quando é liga/desliga. Selecionada (painel de lista no tablet) = `surfaceContainer`, raio 12. Segue o list item do M3 |
+| **Card de pasta raiz** | `surfaceContainerLow`, raio 16, padding 12. Da esquerda para a direita: alça `drag_indicator` 24 dp (`onSurfaceFaint`), ícone de pasta 40 dp em `surfaceContainerHigh` raio 12, nome em `titleMedium` (16/24), caminho legível em `bodySmall` (12/16) `onSurfaceFaint` (1 linha com reticências), linha com "N séries" em `labelMedium` `onSurfaceVariant` + **chip de direção**; à direita, botão `close` para remover. Arrastando: fundo `surfaceContainerHighest`, contorno `outline` 1 dp, escala 1,02, alça em `tertiary` (sem sombra). No onboarding o mesmo card aparece sem a alça e sem o caminho |
+| **Chip de direção** | 28 dp, `surfaceContainerHigh`, texto `labelMedium` `onSurface`; ícone 16 dp: `tertiary` quando direita → esquerda, `onSurfaceVariant` quando esquerda → direita. Toque alterna |
+| **Adicionar pasta** | 56 dp, raio 16, contorno tracejado 1,5 dp `outline`, ícone `create_new_folder` + rótulo `labelLarge` (14/20, 600) |
+| **Diálogo** | M3 basic dialog: `surfaceContainerHigh`, raio 28, largura 328 dp, padding 24. Ícone 24 dp centralizado, título `headlineSmall` centralizado, texto `bodyMedium` `onSurfaceVariant`. Ações à direita: texto + botão principal |
+| **Snackbar** | `inverseSurface`/`inverseOnSurface`, raio 4, 48 dp, texto `bodyMedium`; ação em `labelLarge` com cor `inverseAccent` |
 | **Switch** | M3; ligado = trilho `tertiary` + polegar `onTertiary` |
-| **Estados vazio/erro** | Centralizados, ilustração em contorno (sem imagem), `headlineSmall` + `bodyMedium` em `onSurfaceVariant`, 1 ação principal + 1 secundária. Erro no leitor continua em fundo preto |
+| **Estados vazio/erro** | Centralizados, ilustração em contorno (sem imagem), `headlineSmall` + `bodyMedium` em `onSurfaceVariant`, 1 ação principal + 1 secundária. Erro no leitor continua em fundo preto. Biblioteca vazia: ação principal abre **Pastas da biblioteca** |
 
 ---
 
@@ -207,3 +218,28 @@ Pouco e rápido, para não competir com o conteúdo.
 | Troca de página (swipe) | Pager padrão, sem efeito 3D/curl |
 | Fim do capítulo → próximo | Página final + cartão preto "Próximo: cap. 48" com fade de 250 ms |
 | Bottom sheet | Padrão do M3 `ModalBottomSheet` |
+
+---
+
+## 8. Telas e navegação
+
+| Tela | Arquivo | Acesso |
+|---|---|---|
+| Biblioteca | `01`, `02a`, `02b`, `10` | Início do app |
+| Série / agrupador | `03`, `04` | Toque numa capa |
+| Leitor | `05`, `06`, `07`, `07b` | Toque num capítulo / "Continuar" |
+| Onboarding | `08` | Primeira abertura |
+| Configurações | `11` (celular), `13b` (tablet deitado, painel da esquerda) | Ícone ⚙ da app bar (celular) ou "Ajustes" no rail (tablet) |
+| Pastas da biblioteca | `12a`, `12b`, `12c`, `13a`, `13b` | Configurações → Pastas da biblioteca; ação principal do estado "biblioteca vazia" (`09a`) |
+| Estados | `09a`, `09b` | — |
+
+Pastas da biblioteca:
+- Lista as pastas raiz na **ordem das seções** da biblioteca; arrastar pela alça reordena as abas/itens do rail.
+- **Adicionar pasta** abre o seletor do sistema (`ACTION_OPEN_DOCUMENT_TREE`). A pasta nova entra no fim, com direção **esquerda → direita**, inclusive no onboarding. A direção **nunca é deduzida do nome da pasta** ("Mangá" também começa em esquerda → direita); um snackbar oferece "Trocar direção". O chip de direção de cada pasta alterna a qualquer momento.
+- **Remover** pede confirmação e deixa claro que **nenhum arquivo é apagado**: a pasta só sai da biblioteca. O **progresso das séries fica guardado** e volta se a pasta for adicionada de novo.
+- No compact e no medium é uma tela própria (com voltar); no expanded fica no painel de detalhe, ao lado da lista de configurações.
+
+Configurações (itens aprovados, nesta ordem):
+- **Biblioteca:** Pastas da biblioteca · Procurar arquivos novos (rescan manual, mostra a última varredura).
+- **Aparência:** Tema (claro / escuro / sistema) · Cor do sistema no destaque (switch, desligado por padrão).
+- **Sobre:** versão do app.
