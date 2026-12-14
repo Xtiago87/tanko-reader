@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.TankoReader" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Black window background so there is no white flash before Compose draws (AMOLED). -->
+    <style name="Theme.TankoReader" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>
