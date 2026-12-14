@@ -14,16 +14,32 @@ interface PageRenderer {
     suspend fun open(uri: Uri): RenderedDocument
 }
 
-/** An open document. Not thread-safe for concurrent renders unless the implementation says so. */
+/** An open document. Implementations serialize renders internally, so callers may call from any coroutine. */
 interface RenderedDocument : Closeable {
     val pageCount: Int
 
-    /** Renders page [index] (zero-based) scaled to [width] x [height] pixels. */
+    /** Intrinsic size of page [index] (zero-based), in PDF points. Used to keep the aspect ratio. */
+    suspend fun pageSize(index: Int): PageSize
+
+    /** Renders page [index] (zero-based) scaled to [width] x [height] pixels, on a white background. */
     suspend fun renderPage(index: Int, width: Int, height: Int): Bitmap
+
+    /**
+     * Renders only [region] of page [index] as if the whole page were scaled to
+     * [pageWidth] x [pageHeight] pixels. The bitmap has the size of [region]. Used to re-render
+     * the visible part of a zoomed page at screen resolution without allocating the full page.
+     */
+    suspend fun renderRegion(index: Int, pageWidth: Int, pageHeight: Int, region: PageRegion): Bitmap
 
     /** Releases the file descriptor and native resources. Safe to call more than once. */
     override fun close()
 }
+
+/** Page size in PDF points (1/72 inch). */
+data class PageSize(val width: Int, val height: Int)
+
+/** Pixel rectangle inside a scaled page. */
+data class PageRegion(val left: Int, val top: Int, val width: Int, val height: Int)
 
 sealed class PageRendererException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class PasswordProtected(cause: Throwable? = null) : PageRendererException("Document is password protected", cause)
