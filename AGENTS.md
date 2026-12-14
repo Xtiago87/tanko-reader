@@ -17,7 +17,7 @@ poucas opções, todas boas, em vez de 200 toggles.
 - Formato: **PDF** (cada arquivo = um capítulo ou volume).
 - Biblioteca baseada nas **pastas do usuário** (ver seção 4).
 - Leitor de **uma página por tela** (celular e tablet, sempre em pé por padrão).
-- Direção **RTL (mangá) e LTR (HQ)**.
+- Direção **RTL e LTR**, escolhida pelo usuário.
 - Modo alternativo de **rolagem vertical contínua** (webtoon).
 - Progresso salvo por arquivo e por série, "continuar lendo".
 - Avanço automático para o próximo capítulo no fim do arquivo.
