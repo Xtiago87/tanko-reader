@@ -44,14 +44,15 @@ class RenderDebugViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RenderDebugUiState())
     val uiState: StateFlow<RenderDebugUiState> = _uiState.asStateFlow()
 
-    fun open(uri: Uri) {
+    /** Opens [uri]; [fileName] is the picker's display name, if the provider gave one. */
+    fun open(uri: Uri, fileName: String?) {
         viewModelScope.launch {
             closeCurrent()
             _uiState.update { it.copy(document = DocumentState.Loading) }
             val next = try {
                 val document = renderer.open(uri)
                 metrics.reset()
-                DocumentState.Ready(document, displayName(uri))
+                DocumentState.Ready(document, fileName ?: uri.lastPathSegment.orEmpty())
             } catch (e: PageRendererException) {
                 DocumentState.Error(
                     when (e) {
@@ -86,9 +87,5 @@ class RenderDebugViewModel @Inject constructor(
         fun closeInBackground(document: RenderedDocument) {
             closeScope.launch { document.close() }
         }
-
-        /** SAF document IDs look like "primary:Download/Volume 01.pdf"; keep the last segment. */
-        fun displayName(uri: Uri): String =
-            (uri.lastPathSegment ?: uri.toString()).substringAfterLast('/').substringAfterLast(':')
     }
 }

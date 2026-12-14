@@ -1,6 +1,9 @@
 package dev.tiago.tankoreader.ui.debug
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.os.Debug
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -25,10 +28,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -43,6 +48,7 @@ import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -51,8 +57,15 @@ import java.util.Locale
 fun RenderDebugRoute(onBack: () -> Unit, viewModel: RenderDebugViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val stats by viewModel.metrics.stats.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.open(uri)
+        if (uri != null) {
+            scope.launch {
+                val name = withContext(Dispatchers.IO) { context.contentResolver.displayName(uri) }
+                viewModel.open(uri, name)
+            }
+        }
     }
     ReaderTheme {
         RenderDebugScreen(
@@ -247,6 +260,15 @@ private fun MetricsPanel(fileName: String, page: Int, pageCount: Int, stats: Ren
             )
         }
     }
+}
+
+/** OpenableColumns.DISPLAY_NAME of a picked document, or null if the provider has none. */
+private fun ContentResolver.displayName(uri: Uri): String? = try {
+    query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+} catch (_: SecurityException) {
+    null
 }
 
 private fun Long.toMb(): Double = this / BYTES_PER_MB

@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -38,7 +40,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -120,7 +121,6 @@ private fun ZoomablePage(
     onZoomChanged: (Boolean) -> Unit,
     onTapCenter: () -> Unit,
 ) {
-    val density = LocalDensity.current
     var transform by remember(page) { mutableStateOf(PageTransform()) }
     var tile by remember(page) { mutableStateOf<ZoomTile?>(null) }
     val ready = slot as? PageSlot.Ready
@@ -209,7 +209,7 @@ private fun ZoomablePage(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            ready != null -> PageCanvas(ready, transform, tile)
+            ready != null -> PageCanvas(ready, transform, tile, covered)
             slot is PageSlot.Failed -> Text(
                 text = stringResource(R.string.debug_page_error),
                 color = MaterialTheme.colorScheme.error,
@@ -217,29 +217,24 @@ private fun ZoomablePage(
             else -> CircularProgressIndicator(Modifier.size(32.dp))
         }
         if (covered && ready != null) {
-            // Copyrighted pages are hidden for screenshots; only the metrics are shown.
-            Box(
-                modifier = Modifier
-                    .size(
-                        width = with(density) { ready.fitted.width.toDp() },
-                        height = with(density) { ready.fitted.height.toDp() },
-                    )
-                    .background(Color(0xFF2A2A2A)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = stringResource(R.string.debug_page_covered, page + 1), color = Color(0xFFBBBBBB))
-            }
+            Text(text = stringResource(R.string.debug_page_covered, page + 1), color = CoverText)
         }
     }
 }
 
 @Composable
-private fun PageCanvas(ready: PageSlot.Ready, transform: PageTransform, tile: ZoomTile?) {
+private fun PageCanvas(ready: PageSlot.Ready, transform: PageTransform, tile: ZoomTile?, covered: Boolean) {
     Canvas(Modifier.fillMaxSize()) {
         val pageWidth = ready.fitted.width * transform.scale
         val pageHeight = ready.fitted.height * transform.scale
         val left = (size.width - pageWidth) / 2f + transform.offsetX
         val top = (size.height - pageHeight) / 2f + transform.offsetY
+        if (covered) {
+            // Copyrighted pages are hidden for screenshots: the page area (zoomed or not) is drawn
+            // as a flat rectangle and only the metrics stay readable.
+            drawRect(CoverFill, topLeft = Offset(left, top), size = Size(pageWidth, pageHeight))
+            return@Canvas
+        }
         drawImage(
             image = ready.image,
             dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
@@ -265,5 +260,7 @@ private fun PageCanvas(ready: PageSlot.Ready, transform: PageTransform, tile: Zo
     }
 }
 
+private val CoverFill = Color(0xFF2A2A2A)
+private val CoverText = Color(0xFFBBBBBB)
 private const val ZOOM_SETTLE_MS = 150L
 private const val TILE_RECYCLE_DELAY_MS = 300L
