@@ -83,7 +83,7 @@ Performance (obrigatório):
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
 - **UI imersiva**: fundo preto, barras do sistema escondidas; um toque no centro mostra controles (título, slider de página, configurações rápidas).
-- **Travar orientação** dentro do leitor (opção).
+- **Travar orientação** dentro do leitor (opção). É uma **preferência global** (DataStore), não por série.
 - **Pré-carregar** pelo menos 2 páginas à frente e 1 atrás; liberar bitmaps fora da janela.
 - Renderizar na **resolução real da tela** (considerar densidade) para não borrar; re-renderizar em resolução maior quando der zoom.
 - No fim do arquivo: transição suave para o **próximo capítulo** da série (com indicação "Próximo: cap. 48").
