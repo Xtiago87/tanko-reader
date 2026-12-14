@@ -94,6 +94,8 @@ class PageBitmapWindow(
         val start = SystemClock.elapsedRealtimeNanos()
         val bitmap = document.renderPage(page, fitted.width, fitted.height)
         metrics.recordPageRender(SystemClock.elapsedRealtimeNanos() - start)
+        // Starts the GPU texture upload now, so the first frame that shows the page doesn't pay it.
+        bitmap.prepareToDraw()
         PageSlot.Ready(viewport, fitted, bitmap)
     } catch (_: PageRendererException) {
         PageSlot.Failed(viewport)
