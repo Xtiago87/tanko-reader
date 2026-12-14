@@ -48,7 +48,7 @@ docs/diario/
 ### Fase 2 — Fundação
 
 - 14/12/2026, 10:51–10:52: as issues #5 e #6, pendentes da Fase 1, são fechadas à mão.
-- 14/12/2026, antes das 11:09 (hora não registrada): o mantenedor cria o projeto pelo template Empty Activity do Android Studio. Às 11:09 o implementador (Claude Code / Opus 5.5) começa.
+- 14/12/2026, 11:02–11:06: o mantenedor cria o projeto pelo template Empty Activity do Android Studio. Às 11:09 o implementador (Claude Code / Opus 5.5) começa.
 - 11:29: o PR [#30](https://github.com/Xtiago87/tanko-reader/pull/30) é aberto com o projeto base: stack da §3, tema dos tokens, navegação placeholder, Room, `PageRenderer` e signing por variáveis de ambiente.
 - 11:41–13:26: 4 rodadas do Revisor (mudanças pedidas → aprovado ×3) e, pela primeira vez, 2 rodadas do QA visual (celular e tablet). Entram no AGENTS.md a trava de orientação global (§5) e a regra de que nenhum dado sai do aparelho (§7). Os commits da branch passam para o e-mail noreply.
 - 13:28: merge por squash em `3fea20b`. Issue #8 fechada.

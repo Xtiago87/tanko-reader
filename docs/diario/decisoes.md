@@ -137,7 +137,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** até a Fase 1, o prompt da Fase 2 em `docs/PROMPTS-ORCA.md` pedia ao agente "Crie o projeto conforme a seção 3".
 - **Opções:** (a) o agente gera o projeto do zero; (b) o mantenedor cria o projeto no Android Studio (Empty Activity, `dev.tiago.tankoreader`, minSdk 26, Kotlin DSL) e o agente adapta.
 - **Escolha:** (b). O agente primeiro commita o template sem alterações (`chore(8): template Empty Activity do Android Studio`) e depois adapta em commits separados. O prompt pede para conferir que `git diff .gitignore` está vazio depois do sync.
-- **Motivo:** não registrado. Efeito: o histórico da branch separa o que veio do template e o que o agente mudou.
+- **Motivo:** "achei loucura o agente escrever à mão cada arquivo que o Android Studio gera". O mantenedor preferiu a estrutura oficial do template, com o agente adaptando por cima. O commit separado do template deixa o diff do agente visível em relação ao padrão. Projeto criado entre 11:02 e 11:06 de 14/12. Motivo informado para o diário (PR #31).
 - **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `docs(prompts): atualiza prompts para o estado atual do projeto`.
 
 ## D-016 — Versões do build e bibliotecas
@@ -173,7 +173,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** a §5 do AGENTS.md citava a trava de orientação sem dizer se era por série ou global.
 - **Opções:** (a) campo em `SeriesSettings` (Room); (b) preferência global no DataStore.
 - **Escolha:** (b). `UserPreferences.lockOrientation`, ainda sem UI. `SeriesSettings` não ganhou campo de orientação.
-- **Motivo:** não registrado. Decisão do Tiago na revisão do PR, registrada no AGENTS.md §5.
+- **Motivo:** o mantenedor lê sempre em pé, então configurar por série seria trabalho à toa. Decisão do Tiago na revisão do PR, registrada no AGENTS.md §5; o motivo foi informado para o diário (PR #31).
 - **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commits `docs(agents): lock orientation is a global preference` e `feat(8): add global lock orientation preference`.
 
 ## D-020 — Nenhum dado sai do aparelho (backup e transferência desligados)
@@ -209,7 +209,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Contexto:** o texto aprovado no mockup 11 ("…O fundo continua preto.") é falso no tema claro, onde o fundo é branco. O QA visual marcou como decisão de produto.
 - **Opções:** (a) texto neutro; (b) texto que varia com o tema.
 - **Escolha:** (a): "Só a cor de destaque muda; o fundo do tema continua o mesmo." Aplicado no app e nos mockups 11 e 13b, a única edição em `docs/design/` na fase.
-- **Motivo:** não registrado além do apontamento do QA. Aprovado pelo Tiago.
+- **Motivo:** o texto antigo ("o fundo continua preto") ficava errado no tema claro; o novo vale para os dois temas. Aprovado pelo Tiago; o motivo foi informado para o diário (PR #31).
 - **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), commit `7c3780e`, 1ª rodada do QA visual.
 
 ## D-024 — Navigation rail próprio no medium e no expanded, por tela
@@ -226,6 +226,7 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Fase:** 2
 - **Contexto:** o Revisor notou que os commits usavam um e-mail corporativo num repositório público. Todos os commits anteriores das branches tinham o mesmo e-mail.
 - **Opções:** (a) manter; (b) reescrever só a branch do PR para o noreply; (c) reescrever também a `main`.
-- **Escolha:** (b), com `git rebase --exec "git commit --amend --no-edit --reset-author"` e force-push só da `feat/8-projeto-base`.
-- **Motivo:** não expor o e-mail de trabalho. A `main` é protegida, e reescrevê-la ficou como decisão do Tiago, sem registro de resposta. O commit `8568a31` e as branches antigas ainda têm o e-mail.
+- **Escolha:** (b), com `git rebase --exec "git commit --amend --no-edit --reset-author"` e force-push só da `feat/8-projeto-base`. A `main` **não** será reescrita. Daqui para frente, os commits usam o noreply, e as branches antigas já mergeadas podem ser apagadas.
+- **Motivo:** não expor o e-mail de trabalho daqui para frente. Reescrever a `main` não tiraria o e-mail dos commits guardados nos PRs antigos; só recriando o repositório, o que não vale o trabalho. É um e-mail de trabalho que já aparece em assinaturas e documentos. O commit `8568a31` continua com ele. Decisão e motivo informados para o diário (PR #31).
+- **Cuidado:** `design/5-b-papel` e `design/6-c-material-you` não foram mergeadas e guardam os prints das direções B e C citados em [fase-1-design.md](fase-1-design.md). Apagá-las quebra esses links.
 - **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), 1ª e 2ª rodadas do Revisor.

@@ -1,6 +1,6 @@
 # Fase 2 — Fundação (projeto Android base)
 
-**Período:** 14/12/2026, das 11:09 às 13:28 (horário de Brasília)
+**Período:** 14/12/2026, das 11:02 às 13:28 (horário de Brasília)
 **Issue:** [#8](https://github.com/Xtiago87/tanko-reader/issues/8)
 **PR:** [#30](https://github.com/Xtiago87/tanko-reader/pull/30) (mergeado por squash em `3fea20b`)
 **Diário:** issue [#19](https://github.com/Xtiago87/tanko-reader/issues/19)
@@ -13,9 +13,9 @@ Foi a primeira fase com código Android e a primeira com o **QA visual** no flux
 
 ## Antes do agente: o projeto veio do Android Studio
 
-Na versão anterior do `docs/PROMPTS-ORCA.md` (até `8418a38`), o prompt da Fase 2 pedia ao agente "Crie o projeto conforme a seção 3". Na Fase 2 isso mudou: o mantenedor criou o projeto **pelo Android Studio** (New Project → Empty Activity, pacote `dev.tiago.tankoreader`, minSdk 26, Kotlin DSL, na raiz do worktree), fez o primeiro Gradle sync e só depois colou o prompt. O agente começou commitando o template sem alterações (`chore(8): template Empty Activity do Android Studio`) e adaptou o projeto em commits separados.
+Na versão anterior do `docs/PROMPTS-ORCA.md` (até `8418a38`), o prompt da Fase 2 pedia ao agente "Crie o projeto conforme a seção 3". Na Fase 2 isso mudou: entre 11:02 e 11:06, o mantenedor criou o projeto **pelo Android Studio** (New Project → Empty Activity, pacote `dev.tiago.tankoreader`, minSdk 26, Kotlin DSL, na raiz do worktree), fez o primeiro Gradle sync e só depois colou o prompt. O agente começou commitando o template sem alterações (`chore(8): template Empty Activity do Android Studio`) e adaptou o projeto em commits separados.
 
-O prompt novo entrou no próprio PR #30, no commit `docs(prompts): atualiza prompts para o estado atual do projeto`, com o texto atualizado pelo mantenedor. O motivo da troca: não registrado. Efeito visível: o diff do template e o diff do agente ficam separados no histórico da branch (o squash junta tudo na `main`). Ver D-015.
+O prompt novo entrou no próprio PR #30, no commit `docs(prompts): atualiza prompts para o estado atual do projeto`, com o texto atualizado pelo mantenedor. O motivo, nas palavras do mantenedor: "achei loucura o agente escrever à mão cada arquivo que o Android Studio gera". Ele preferiu a estrutura oficial do template, com o agente adaptando por cima. O commit separado do template deixa o diff do agente visível em relação ao padrão (o squash junta tudo na `main`). Ver D-015.
 
 ## Agentes que rodaram
 
@@ -38,7 +38,7 @@ Janelas de trabalho do implementador, pelo Registro do PR #30 (horário -03):
 | Correções do QA visual | 13:01 → 13:16 | 15 min |
 | **Total** | | **59 min** |
 
-Do início do implementador ao merge foram 2h19 (11:09 → 13:28). A diferença são as esperas pelo Revisor, pelo QA, pelo CI e pelas decisões do mantenedor.
+Do início do implementador ao merge foram 2h19 (11:09 → 13:28). Contando a criação do projeto no Android Studio (11:02–11:06), a fase durou cerca de 2h25. A diferença são as esperas pelo Revisor, pelo QA, pelo CI e pelas decisões do mantenedor.
 
 ## O que o implementador gerou
 
@@ -172,7 +172,11 @@ Na 1ª rodada, o Revisor notou que o autor dos commits usava um **e-mail corpora
 
 A pedido do Tiago, o implementador reescreveu o autor de todos os commits da branch para o e-mail **noreply do GitHub** (`git rebase --exec "git commit --amend --no-edit --reset-author"`) e fez force-push só da `feat/8-projeto-base`. O Revisor conferiu pela API do GitHub: os 18 commits da 2ª rodada, os 23 da 3ª e o commit do QA usam o noreply como autor e committer.
 
-O que ficou: o commit inicial da `main` (`8568a31`, feito direto na `main`) e as branches antigas no remoto (`design/*`, `docs/diario-fase-0`, `docs/diario-fase-1`, `chore/1-estrutura-repo`) ainda trazem o e-mail. Os squash merges anteriores na `main` já usavam o noreply. Limpar o `8568a31` exige reescrever a `main` protegida; o que o Tiago decidiu sobre isso: não registrado.
+O que ficou: o commit inicial da `main` (`8568a31`, feito direto na `main`) e as branches antigas no remoto (`design/*`, `docs/diario-fase-0`, `docs/diario-fase-1`, `chore/1-estrutura-repo`) ainda trazem o e-mail. Os squash merges anteriores na `main` já usavam o noreply. Limpar o `8568a31` exigiria reescrever a `main` protegida.
+
+**Decisão do Tiago: não reescrever a `main`.** Reescrever não tiraria o e-mail dos commits guardados nos PRs antigos; só recriando o repositório, e isso não vale o trabalho. É um e-mail de trabalho que já aparece em assinaturas e documentos. Daqui para frente, os commits usam o noreply. As branches antigas já mergeadas podem ser apagadas (D-025).
+
+Atenção para quem apagar: as branches `design/5-b-papel` e `design/6-c-material-you` não foram mergeadas, e o [diário da Fase 1](fase-1-design.md) aponta para os prints das direções B e C que só existem nelas. Apagar essas duas quebra os links.
 
 ## Problemas e como foram resolvidos
 

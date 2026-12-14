@@ -126,6 +126,7 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 | Commits depois da última revisão | 0 |
 | Tempo do implementador | 59 min de trabalho, em 5 janelas (21 + 2 + 13 + 8 + 15 min) |
 | Tempo do Revisor e do QA | não registrado (só os horários de publicação) |
+| Criação do projeto no Android Studio (mantenedor) | ~4 min (11:02 → 11:06) |
 | Do início do implementador ao merge | 2h19 (11:09 → 13:28) |
 | Da abertura do PR ao merge | 1h59 (11:29 → 13:28) |
 | Da 1ª revisão até tudo aprovado | 1h05 (11:41 → 12:46); com o QA, até 13:26 |
@@ -148,7 +149,7 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 
 ### Atritos
 
-- **O e-mail de trabalho nos commits.** O `git config user.email` local tinha o e-mail corporativo desde o kit inicial, e ninguém percebeu nas Fases 0 e 1. Quem notou foi o Revisor da Fase 2, como item não bloqueante. A correção reescreveu os commits da branch para o noreply do GitHub, com force-push. O commit inicial da `main` e as branches antigas no remoto ainda trazem o e-mail (D-025).
+- **O e-mail de trabalho nos commits.** O `git config user.email` local tinha o e-mail corporativo desde o kit inicial, e ninguém percebeu nas Fases 0 e 1. Quem notou foi o Revisor da Fase 2, como item não bloqueante. A correção reescreveu os commits da branch para o noreply do GitHub, com force-push. O commit inicial da `main` e as branches antigas no remoto ainda trazem o e-mail. O mantenedor decidiu não reescrever a `main`: os PRs antigos guardam os commits de qualquer forma, e só recriar o repositório resolveria (D-025).
 - **A reescrita apagou hashes já citados.** A 1ª revisão cita o head `cd24c85`, que deixou de existir na branch depois do rebase. Quem lê a revisão hoje não acha o commit no PR.
 - **O QA visual achou no tablet o que já estava no design.** O rail no medium estava nos mockups 02a/13a e no design-tokens §3, mas o implementador só tratou o expanded e o Revisor não pegou na leitura do código. O tablet em pé é o uso principal do mantenedor.
 - **Renders pretos do QA.** O render dos mockups falhou na 1ª rodada (dois PNGs idênticos e pretos), e o QA não percebeu. O Revisor apontou e o QA refez na 2ª rodada.
@@ -156,11 +157,12 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **APKs com assinaturas diferentes.** O APK do CI e o build local têm chaves diferentes. Um `adb install` falhou em silêncio e os prints saíram do build antigo; o QA também teve de desinstalar antes de instalar.
 - **Item não bloqueante que nunca foi feito.** A acessibilidade do switch apareceu em 3 das 4 rodadas do Revisor e foi para a Fase 4.
 - **Tempo do Revisor e do QA não medido.** Só o implementador anotou início e fim.
-- **Decisões sem motivo.** A trava global (D-019), o texto neutro (D-023), a troca para o template do Android Studio (D-015) e o que fazer com o e-mail na `main` (D-025) ficaram sem o "porquê" registrado.
+- **Decisões sem motivo no PR.** A trava global (D-019), o texto neutro (D-023), a troca para o template do Android Studio (D-015) e o que fazer com o e-mail na `main` (D-025) ficaram sem o "porquê" no PR #30. Como na Fase 1, o motivo só entrou no diário porque o mantenedor o informou durante a revisão do PR do Cronista (#31).
 
 ### Dicas
 
-- Confira `git config user.email` em cada worktree antes do primeiro commit. Num repositório público, use o noreply do GitHub desde o começo; corrigir depois exige reescrever histórico.
+- Confira `git config user.email` em cada worktree antes do primeiro commit. Num repositório público, use o noreply do GitHub desde o começo. Corrigir depois exige reescrever histórico, e nem isso limpa os commits que os PRs já guardaram.
+- Para criar o projeto, deixe a IDE gerar o template e o agente adaptar por cima, num commit separado. O custo é atualizar as versões do template (D-015, D-016).
 - Se precisar reescrever a branch durante a revisão, peça ao Revisor que cite também o título do commit, não só o hash.
 - No prompt do implementador, cite as três window size classes (compact, medium, expanded) e os mockups de tablet em pé. A regra geral da window size class no AGENTS.md não deixa claro que o medium tem layout próprio.
 - No prompt do QA visual, peça para conferir se os renders de mockup não estão vazios (tamanho ou hash diferentes) antes de commitar, e ensine o `user_rotation 1` do Pixel Tablet.
