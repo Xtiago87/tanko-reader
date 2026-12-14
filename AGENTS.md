@@ -32,7 +32,7 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 ## 3. Stack (decidida — não trocar)
 
-- **Kotlin + Jetpack Compose + Material 3** (com cor dinâmica / Material You).
+- **Kotlin + Jetpack Compose + Material 3 com tema próprio** (design AMOLED); cor dinâmica só como opção para a cor de destaque.
 - **Compose Material 3 Adaptive** + window size classes (apenas para a biblioteca).
 - **Room** para biblioteca, progresso e preferências por série.
 - **DataStore** para preferências globais.
@@ -59,6 +59,7 @@ HQ/
 
 Regras:
 1. O usuário escolhe uma ou mais **pastas raiz** (ex.: Mangá, HQ) via `ACTION_OPEN_DOCUMENT_TREE`, com `takePersistableUriPermission`. Cada raiz vira uma **seção** da biblioteca.
+1b. **Gerenciar pastas:** em Configurações há a tela "Pastas da biblioteca", que lista as pastas raiz e permite adicionar, remover (sem apagar arquivos, só tira da biblioteca) e reordenar as seções. Ao adicionar, a direção padrão é esquerda → direita; a seção pode ser marcada como direita → esquerda.
 2. Pasta que contém **subpastas** = **agrupador** (ex.: Demolidor).
 3. Pasta que contém **arquivos PDF** = **série/arco** lido em sequência (ex.: Kaiju, Arco X).
 4. Arquivo PDF = **capítulo/volume**.
@@ -76,7 +77,7 @@ Performance (obrigatório):
 ## 5. Leitor (regras de UX)
 
 - **Uma página por tela** como padrão em todos os aparelhos. Tablet é usado **em pé**.
-- Modos de encaixe: **ajustar à altura** (padrão) e **ajustar à largura**; lembrado por série.
+- Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela), **"Largura"** e **"Altura"** (corta as laterais e permite arrastar); lembrado por série.
 - **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
@@ -92,6 +93,7 @@ Performance (obrigatório):
 - Seguir os arquivos em `docs/design/` (mockups HTML aprovados) e `docs/design/design-tokens.md`.
 - Enquanto não houver design aprovado, **não inventar visual**: implementar estrutura e lógica com o tema Material 3 padrão.
 - Princípios: limpo, tipografia boa, muito respiro, conteúdo (capas e páginas) em primeiro plano, dark mode impecável.
+- Fundo sempre preto puro (#000) no tema escuro. Cor de destaque fixa por padrão; opção nas configurações para usar a cor dinâmica do sistema só no destaque.
 - Biblioteca adaptativa: celular = 1 painel; tablet (expanded) = 2 painéis (lista de séries | detalhe com capítulos). O **leitor é igual** em todos os tamanhos.
 - Decidir layout pelo **tamanho da janela** (window size class), nunca por "é tablet?". Deve funcionar em split-screen.
 
