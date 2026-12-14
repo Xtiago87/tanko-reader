@@ -72,7 +72,7 @@ Performance (obrigatório):
 - **Não usar `DocumentFile.listFiles()`/`getName()` para varrer a árvore.** Usar `DocumentsContract.buildChildDocumentsUriUsingTree` + `ContentResolver.query` pedindo só as colunas necessárias.
 - O índice fica no **Room**; a biblioteca abre instantaneamente a partir do cache.
 - **Rescan incremental em background** ao abrir o app (compara `lastModified`/tamanho), sem travar a UI.
-- Arquivo removido some da biblioteca sem crash; progresso de arquivo removido é descartado.
+- Arquivo removido some da biblioteca sem crash; progresso de arquivo removido (apagado do disco) é descartado.
 
 ## 5. Leitor (regras de UX)
 
