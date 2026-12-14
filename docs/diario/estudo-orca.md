@@ -105,3 +105,67 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - Anote o início e o fim de cada agente (ou use o que o Orca mostrar) para que o estudo tenha a duração das tarefas.
 - Ao decidir algo no chat do agente, diga o motivo em uma frase. O agente registra no PR e o Cronista consegue preencher o "Motivo" em `decisoes.md`.
 - Normalize o AGENTS.md para NFC, para que as edições por texto dos agentes funcionem.
+
+---
+
+## Fase 2 — Fundação
+
+### Números
+
+| Métrica | Valor |
+| --- | --- |
+| Agentes que rodaram | 3: implementador, Revisor e QA visual. Todos com Claude Code (CLI) / Opus 5.5 |
+| PRs abertos na fase | 1 (#30) |
+| PRs mergeados | 1 (#30, por squash) |
+| PRs descartados (fechados sem merge) | 0 |
+| Rodadas de revisão por PR | #30: 4 do Revisor (mudanças pedidas → aprovado → aprovado → aprovado) e 2 do QA visual |
+| Itens apontados pelo Revisor | 1ª rodada: 2 bloqueantes + 6 não bloqueantes. Depois, 1 a 3 não bloqueantes por rodada |
+| Itens apontados pelo QA visual | 1ª rodada: 4 divergências + 1 nit, 0 bugs. 4 corrigidas, o nit ficou |
+| Pushes do implementador | 6 (5 janelas de trabalho + a reescrita do e-mail) |
+| Commits na branch | 24: 22 do implementador, 2 do QA visual |
+| Commits depois da última revisão | 0 |
+| Tempo do implementador | 59 min de trabalho, em 5 janelas (21 + 2 + 13 + 8 + 15 min) |
+| Tempo do Revisor e do QA | não registrado (só os horários de publicação) |
+| Criação do projeto no Android Studio (mantenedor) | ~4 min (11:02 → 11:06) |
+| Do início do implementador ao merge | 2h19 (11:09 → 13:28) |
+| Da abertura do PR ao merge | 1h59 (11:29 → 13:28) |
+| Da 1ª revisão até tudo aprovado | 1h05 (11:41 → 12:46); com o QA, até 13:26 |
+| CI | 8 execuções, todas verdes, de 2:47 a 4:04 min |
+| Tamanho | 162 arquivos, +4328/−177 |
+| Testes | 10 (4 na primeira entrega) |
+| Prints | 18 do implementador (1,3 MB) e 51 arquivos do QA visual (4,5 MB) |
+| Comentários humanos no PR | 0. As decisões do Tiago foram dadas no chat dos agentes e registradas no PR |
+| Issues fechadas | 1 (#8). Também #5 e #6, pendentes da Fase 1 |
+
+### O que funcionou
+
+- **Template do Android Studio antes do agente.** O mantenedor criou o projeto no Android Studio e o agente commitou o template sem alterações antes de mexer. O histórico da branch mostra exatamente o que o agente mudou em relação ao template, e o agente não precisou adivinhar a estrutura de um projeto novo. O custo apareceu logo: o template veio com AGP 9.0.1, que não compila com o AndroidX atual, e o agente teve de ajustar o wrapper à mão (D-015, D-016).
+- **Primeiro uso do QA visual.** Ele testou o APK do próprio CI no celular e no tablet, comparou com os mockups renderizados e achou o que o Revisor, lendo o diff, não achou: o tablet em pé (medium) caía no layout de celular, e o texto aprovado do mockup 11 era falso no tema claro. Também não achou nenhum bug funcional, o que dá alguma confiança na navegação. A 2ª rodada mediu o diálogo em dp no print e cobriu o tablet deitado.
+- **Revisor e QA se complementam.** O Revisor pegou o que está no código e no manifest (backup, duplo toque, acento perdido no leitor, e-mail). O QA pegou o que só aparece na tela (rail, larguras, texto). E o Revisor ainda revisou o commit do QA e apontou os renders pretos dos mockups.
+- **A regra de revisar de novo (D-014) segurou o fluxo.** Toda mudança depois de uma revisão ganhou uma nova rodada, até o commit que só trocava prints. Nada chegou ao merge sem revisão.
+- **O agente foi além do pedido onde fazia sentido.** No backup, ele mostrou que o `allowBackup="false"` pedido pelo Revisor não bloqueia a transferência entre aparelhos no Android 12+. O Tiago decidiu ir além, e isso virou regra no AGENTS.md §7 (D-020).
+- **Medições em vez de impressão.** O flash do tema claro foi medido quadro a quadro (`screenrecord` + ffmpeg, 34 quadros pretos antes do fix); o diálogo, contado em pixels; o backup, conferido com `dumpsys` e `aapt2`.
+- **Registro com horário.** O prompt passou a pedir início e fim, e o implementador registrou as 5 janelas. É a primeira fase com tempo de agente medido.
+
+### Atritos
+
+- **O e-mail de trabalho nos commits.** O `git config user.email` local tinha o e-mail corporativo desde o kit inicial, e ninguém percebeu nas Fases 0 e 1. Quem notou foi o Revisor da Fase 2, como item não bloqueante. A correção reescreveu os commits da branch para o noreply do GitHub, com force-push. O commit inicial da `main` e as branches antigas no remoto ainda trazem o e-mail. O mantenedor decidiu não reescrever a `main`: os PRs antigos guardam os commits de qualquer forma, e só recriar o repositório resolveria (D-025).
+- **A reescrita apagou hashes já citados.** A 1ª revisão cita o head `cd24c85`, que deixou de existir na branch depois do rebase. Quem lê a revisão hoje não acha o commit no PR.
+- **O QA visual achou no tablet o que já estava no design.** O rail no medium estava nos mockups 02a/13a e no design-tokens §3, mas o implementador só tratou o expanded e o Revisor não pegou na leitura do código. O tablet em pé é o uso principal do mantenedor.
+- **Renders pretos do QA.** O render dos mockups falhou na 1ª rodada (dois PNGs idênticos e pretos), e o QA não percebeu. O Revisor apontou e o QA refez na 2ª rodada.
+- **Rotação no emulador.** O QA não conseguiu girar o tablet por `user_rotation` na 1ª rodada. O implementador descobriu que o Pixel Tablet tem orientação natural deitada (`user_rotation 1` = em pé).
+- **APKs com assinaturas diferentes.** O APK do CI e o build local têm chaves diferentes. Um `adb install` falhou em silêncio e os prints saíram do build antigo; o QA também teve de desinstalar antes de instalar.
+- **Item não bloqueante que nunca foi feito.** A acessibilidade do switch apareceu em 3 das 4 rodadas do Revisor e foi para a Fase 4.
+- **Tempo do Revisor e do QA não medido.** Só o implementador anotou início e fim.
+- **Decisões sem motivo no PR.** A trava global (D-019), o texto neutro (D-023), a troca para o template do Android Studio (D-015) e o que fazer com o e-mail na `main` (D-025) ficaram sem o "porquê" no PR #30. Como na Fase 1, o motivo só entrou no diário porque o mantenedor o informou durante a revisão do PR do Cronista (#31).
+
+### Dicas
+
+- Confira `git config user.email` em cada worktree antes do primeiro commit. Num repositório público, use o noreply do GitHub desde o começo. Corrigir depois exige reescrever histórico, e nem isso limpa os commits que os PRs já guardaram.
+- Para criar o projeto, deixe a IDE gerar o template e o agente adaptar por cima, num commit separado. O custo é atualizar as versões do template (D-015, D-016).
+- Se precisar reescrever a branch durante a revisão, peça ao Revisor que cite também o título do commit, não só o hash.
+- No prompt do implementador, cite as três window size classes (compact, medium, expanded) e os mockups de tablet em pé. A regra geral da window size class no AGENTS.md não deixa claro que o medium tem layout próprio.
+- No prompt do QA visual, peça para conferir se os renders de mockup não estão vazios (tamanho ou hash diferentes) antes de commitar, e ensine o `user_rotation 1` do Pixel Tablet.
+- Peça ao Revisor e ao QA a mesma linha de início e fim que o implementador já registra.
+- Para um não bloqueante que se repete em várias rodadas, abra uma issue em vez de levar como pendência no PR.
+- Ao decidir no chat, diga o motivo em uma frase (a dica da Fase 1 continua valendo).
