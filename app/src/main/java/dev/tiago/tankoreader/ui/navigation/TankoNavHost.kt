@@ -2,6 +2,9 @@ package dev.tiago.tankoreader.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,6 +23,19 @@ private const val SAMPLE_GROUP_ID = 1L
 private const val SAMPLE_SERIES_ID = 2L
 private const val SAMPLE_DOCUMENT_ID = 1L
 
+/**
+ * Navigates only while [entry] is the resumed destination. A second tap during the transition
+ * (entry no longer resumed) is ignored, so double taps never stack the same screen twice.
+ */
+private fun NavController.navigateFrom(entry: NavBackStackEntry, route: Route) {
+    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
+}
+
+/** Back only from the resumed destination, so a double tap on "Voltar" pops just one screen. */
+private fun NavController.popFrom(entry: NavBackStackEntry) {
+    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
+}
+
 @Composable
 fun TankoNavHost(
     startDestination: Route,
@@ -32,49 +48,52 @@ fun TankoNavHost(
         modifier = modifier,
     ) {
         composable<Route.Onboarding> {
+            // OnboardingViewModel already guarantees a single call; navigate unconditionally so the
+            // jump is never dropped if the save finishes while the entry is not yet resumed.
             OnboardingRoute(
                 onFinished = {
                     navController.navigate(Route.Library) {
                         popUpTo<Route.Onboarding> { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
             )
         }
-        composable<Route.Library> {
+        composable<Route.Library> { entry ->
             LibraryScreen(
-                onOpenGroup = { navController.navigate(Route.Group(SAMPLE_GROUP_ID)) },
-                onOpenSeries = { navController.navigate(Route.Series(SAMPLE_SERIES_ID)) },
-                onOpenSettings = { navController.navigate(Route.Settings) },
+                onOpenGroup = { navController.navigateFrom(entry, Route.Group(SAMPLE_GROUP_ID)) },
+                onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
+                onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
             )
         }
         composable<Route.Group> { entry ->
             val route = entry.toRoute<Route.Group>()
             GroupScreen(
                 folderId = route.folderId,
-                onOpenSeries = { navController.navigate(Route.Series(SAMPLE_SERIES_ID)) },
-                onBack = navController::popBackStack,
+                onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
+                onBack = { navController.popFrom(entry) },
             )
         }
         composable<Route.Series> { entry ->
             val route = entry.toRoute<Route.Series>()
             SeriesScreen(
                 folderId = route.folderId,
-                onOpenChapter = { navController.navigate(Route.Reader(SAMPLE_DOCUMENT_ID)) },
-                onBack = navController::popBackStack,
+                onOpenChapter = { navController.navigateFrom(entry, Route.Reader(SAMPLE_DOCUMENT_ID)) },
+                onBack = { navController.popFrom(entry) },
             )
         }
         composable<Route.Reader> { entry ->
             val route = entry.toRoute<Route.Reader>()
-            ReaderScreen(documentId = route.documentId, onBack = navController::popBackStack)
+            ReaderScreen(documentId = route.documentId, onBack = { navController.popFrom(entry) })
         }
-        composable<Route.Settings> {
+        composable<Route.Settings> { entry ->
             SettingsRoute(
-                onOpenLibraryFolders = { navController.navigate(Route.LibraryFolders) },
-                onBack = navController::popBackStack,
+                onOpenLibraryFolders = { navController.navigateFrom(entry, Route.LibraryFolders) },
+                onBack = { navController.popFrom(entry) },
             )
         }
-        composable<Route.LibraryFolders> {
-            LibraryFoldersScreen(onBack = navController::popBackStack)
+        composable<Route.LibraryFolders> { entry ->
+            LibraryFoldersScreen(onBack = { navController.popFrom(entry) })
         }
     }
 }

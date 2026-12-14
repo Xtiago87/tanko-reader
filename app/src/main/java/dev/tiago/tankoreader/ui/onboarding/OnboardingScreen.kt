@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tiago.tankoreader.R
@@ -30,6 +34,9 @@ import dev.tiago.tankoreader.ui.components.Wordmark
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -37,10 +44,21 @@ import javax.inject.Inject
 class OnboardingViewModel @Inject constructor(
     private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
-    fun complete(onDone: () -> Unit) {
+
+    private val _completed = MutableStateFlow(false)
+
+    /** True once onboarding is saved as done; the screen then navigates exactly once. */
+    val completed: StateFlow<Boolean> = _completed.asStateFlow()
+
+    private var saving = false
+
+    /** Idempotent: a double tap on "Abrir biblioteca" saves and navigates only once. */
+    fun complete() {
+        if (saving) return
+        saving = true
         viewModelScope.launch {
             preferences.setOnboardingCompleted(true)
-            onDone()
+            _completed.value = true
         }
     }
 }
@@ -50,7 +68,12 @@ fun OnboardingRoute(
     onFinished: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
-    OnboardingScreen(onOpenLibrary = { viewModel.complete(onFinished) })
+    val completed by viewModel.completed.collectAsStateWithLifecycle()
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    LaunchedEffect(completed) {
+        if (completed) currentOnFinished()
+    }
+    OnboardingScreen(onOpenLibrary = viewModel::complete)
 }
 
 @Composable
