@@ -105,7 +105,7 @@ Performance (obrigatório):
 - Nada de trabalho pesado na main thread (renderização e I/O em `Dispatchers.IO`/`Default`).
 - Testes unitários para: ordenação natural, classificação de pastas (agrupador/série/arquivo), lógica de próximo capítulo, cálculo de progresso.
 - `@Preview` para os principais composables (celular e tablet).
-- **Backup automático do Android desligado** (`android:allowBackup="false"`, sem regras de backup/data extraction): o app é 100% offline e as permissões de pasta (SAF) não sobrevivem a um restore.
+- **Nenhum dado sai do aparelho:** backup automático desligado (`android:allowBackup="false"`) e `res/xml/data_extraction_rules.xml` excluindo todos os domínios do backup na nuvem e da transferência entre aparelhos (no Android 12+, `allowBackup="false"` sozinho não bloqueia a transferência). O app é 100% offline e as permissões de pasta (SAF) não sobrevivem a um restore.
 - Antes de concluir uma tarefa: o projeto compila, testes passam, lint sem erro novo.
 
 ## 8. Como trabalhar neste repo
