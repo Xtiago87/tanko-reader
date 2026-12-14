@@ -1,3 +1,55 @@
 <resources>
     <string name="app_name">TankoReader</string>
+
+    <!-- Common -->
+    <string name="action_back">Voltar</string>
+    <string name="action_settings">Configurações</string>
+    <string name="placeholder_note">Tela provisória. O conteúdo chega nas próximas fases.</string>
+    <string name="wordmark_tanko">Tanko</string>
+    <string name="wordmark_reader">Reader</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Sua estante, a partir das suas pastas.</string>
+    <string name="onboarding_body">Escolha onde ficam seus PDFs. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
+    <string name="onboarding_open_library">Abrir biblioteca</string>
+    <string name="onboarding_footer" formatted="false">Sem conta · sem anúncios · 100% offline</string>
+
+    <!-- Library -->
+    <string name="library_overline_series">Séries</string>
+    <string name="library_sample_group">Abrir agrupador (exemplo)</string>
+    <string name="library_sample_series">Abrir série (exemplo)</string>
+    <string name="library_pane_list">Lista de séries</string>
+    <string name="library_pane_detail">Detalhe com capítulos</string>
+
+    <!-- Group / series -->
+    <string name="group_title">Agrupador</string>
+    <string name="group_body">Pasta com subpastas: cada subpasta é uma série ou outro agrupador.</string>
+    <string name="series_title">Série</string>
+    <string name="series_body">Pasta com PDFs, lidos em sequência.</string>
+    <string name="series_read_chapter">Ler capítulo (exemplo)</string>
+
+    <!-- Reader -->
+    <string name="reader_placeholder">Leitor</string>
+    <string name="reader_page">Pág. %1$d de %2$d</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="settings_section_library">Biblioteca</string>
+    <string name="settings_section_appearance">Aparência</string>
+    <string name="settings_section_about">Sobre</string>
+    <string name="settings_library_folders">Pastas da biblioteca</string>
+    <string name="settings_library_folders_subtitle">Adicionar, remover e reordenar seções</string>
+    <string name="settings_rescan">Procurar arquivos novos</string>
+    <string name="settings_rescan_subtitle">Disponível em breve</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_dynamic_accent">Cor do sistema no destaque</string>
+    <string name="settings_dynamic_accent_subtitle">Usa a cor do papel de parede só na cor de destaque</string>
+    <string name="settings_version">Versão</string>
+
+    <!-- Library folders -->
+    <string name="folders_title">Pastas da biblioteca</string>
+    <string name="folders_body">Aqui você vai adicionar, remover e reordenar as pastas raiz. Nenhum arquivo é apagado ao remover.</string>
 </resources>
