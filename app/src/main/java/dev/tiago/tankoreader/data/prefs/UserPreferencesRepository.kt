@@ -21,6 +21,7 @@ class UserPreferencesRepository @Inject constructor(
                 ?: ThemeMode.DARK,
             dynamicAccent = prefs[Keys.DYNAMIC_ACCENT] ?: false,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            lockOrientation = prefs[Keys.LOCK_ORIENTATION] ?: false,
         )
     }
 
@@ -36,9 +37,14 @@ class UserPreferencesRepository @Inject constructor(
         dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
+    suspend fun setLockOrientation(locked: Boolean) {
+        dataStore.edit { it[Keys.LOCK_ORIENTATION] = locked }
+    }
+
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_ACCENT = booleanPreferencesKey("dynamic_accent")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val LOCK_ORIENTATION = booleanPreferencesKey("lock_orientation")
     }
 }
