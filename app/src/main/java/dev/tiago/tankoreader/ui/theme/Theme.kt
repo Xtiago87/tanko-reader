@@ -1,6 +1,8 @@
 package dev.tiago.tankoreader.ui.theme
 
+import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -9,12 +11,16 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import dev.tiago.tankoreader.data.prefs.ThemeMode
 
 /** Dynamic color exists only on Android 12+; below that the option is hidden. */
 val isDynamicAccentSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Whether "Cor do sistema no destaque" is in effect (option on and supported). */
+private val LocalDynamicAccent = staticCompositionLocalOf { false }
 
 /** Resolves [ThemeMode] to dark or light for the current configuration. */
 @Composable
@@ -34,20 +40,30 @@ fun TankoReaderTheme(
     dynamicAccent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val darkTheme = themeMode.isDark()
-    val baseScheme = if (darkTheme) AmoledDarkColorScheme else AmoledLightColorScheme
-    val baseExtras = if (darkTheme) DarkTankoColors else LightTankoColors
-
-    val (colorScheme, extras) = if (dynamicAccent && isDynamicAccentSupported) {
-        val context = LocalContext.current
-        val dynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        // Snackbar sits on inverseSurface, so its accent comes from the opposite dynamic scheme.
-        val opposite = if (darkTheme) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)
-        baseScheme.withAccentFrom(dynamic) to baseExtras.copy(inverseAccent = opposite.tertiary)
-    } else {
-        baseScheme to baseExtras
+    val useDynamic = dynamicAccent && isDynamicAccentSupported
+    TankoColorsProvider(dark = themeMode.isDark(), dynamicAccent = useDynamic) {
+        CompositionLocalProvider(LocalDynamicAccent provides useDynamic, content = content)
     }
+}
 
+/**
+ * The reader is always black, also in the light theme: dark neutrals, keeping the accent choice
+ * (fixed "brasa" or the dynamic dark accent).
+ */
+@Composable
+fun ReaderTheme(content: @Composable () -> Unit) {
+    TankoColorsProvider(dark = true, dynamicAccent = LocalDynamicAccent.current, content = content)
+}
+
+@Composable
+private fun TankoColorsProvider(dark: Boolean, dynamicAccent: Boolean, content: @Composable () -> Unit) {
+    val (colorScheme, extras) = if (dynamicAccent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicAccentColors(LocalContext.current, dark)
+    } else if (dark) {
+        AmoledDarkColorScheme to DarkTankoColors
+    } else {
+        AmoledLightColorScheme to LightTankoColors
+    }
     CompositionLocalProvider(LocalTankoColors provides extras) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -55,6 +71,20 @@ fun TankoReaderTheme(
             shapes = TankoShapes,
             content = content,
         )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun dynamicAccentColors(context: Context, dark: Boolean): Pair<ColorScheme, TankoColors> {
+    val dynamicDark = dynamicDarkColorScheme(context)
+    val dynamicLight = dynamicLightColorScheme(context)
+    // Snackbar sits on inverseSurface, so its accent comes from the opposite dynamic scheme.
+    return if (dark) {
+        AmoledDarkColorScheme.withAccentFrom(dynamicDark) to
+            DarkTankoColors.copy(inverseAccent = dynamicLight.tertiary)
+    } else {
+        AmoledLightColorScheme.withAccentFrom(dynamicLight) to
+            LightTankoColors.copy(inverseAccent = dynamicDark.tertiary)
     }
 }
 
@@ -71,22 +101,4 @@ object TankoTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalTankoColors.current
-}
-
-/**
- * The reader is always black, also in the light theme. Keeps the current accent (fixed or dynamic)
- * and forces the dark neutrals.
- */
-@Composable
-fun ReaderTheme(content: @Composable () -> Unit) {
-    val accent = MaterialTheme.colorScheme
-    val isLight = accent.background != AmoledDarkColorScheme.background
-    val scheme = if (isLight) {
-        AmoledDarkColorScheme
-    } else {
-        AmoledDarkColorScheme.withAccentFrom(accent)
-    }
-    CompositionLocalProvider(LocalTankoColors provides DarkTankoColors) {
-        MaterialTheme(colorScheme = scheme, typography = TankoTypography, shapes = TankoShapes, content = content)
-    }
 }
