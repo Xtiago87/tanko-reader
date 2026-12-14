@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tiago.tankoreader.R
@@ -265,6 +267,12 @@ private fun ThemeDialog(current: ThemeMode, onConfirm: (ThemeMode) -> Unit, onDi
     var selected by rememberSaveable { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // design-tokens.md §6: dialog width 328 dp on every window. The platform default width would
+        // cap it at ~320 dp on phones and stretch it on tablets; keep 16 dp margins on narrow screens.
+        modifier = Modifier
+            .padding(horizontal = Spacing.space4)
+            .width(328.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         icon = { Icon(painterResource(R.drawable.ic_dark_mode), contentDescription = null) },
         title = {
