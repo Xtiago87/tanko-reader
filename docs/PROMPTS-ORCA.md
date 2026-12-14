@@ -46,6 +46,8 @@ Publique a revisão com `gh pr review <N> --comment` (o gh usa a mesma conta que
 e o GitHub não deixa aprovar nem pedir mudanças no próprio PR; o veredito vale como aprovação).
 Se houver problemas, liste itens numerados e acionáveis. Não altere código. Termine com a linha:
 "Veredito: aprovado | mudanças pedidas — <motivo em 1 frase>".
+Comece o comentário identificando a CLI e o modelo que você está usando. Se entrar commit no PR
+depois da sua revisão, uma nova rodada de revisão é necessária.
 ```
 
 ### Cronista — roda ao fim de cada fase
