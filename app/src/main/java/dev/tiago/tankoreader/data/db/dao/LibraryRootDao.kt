@@ -13,6 +13,10 @@ interface LibraryRootDao {
     @Query("SELECT * FROM library_root ORDER BY position")
     fun observeAll(): Flow<List<LibraryRoot>>
 
+    /** Most recent scan of any root, or null if no scan has run yet. */
+    @Query("SELECT MAX(last_scan_at) FROM library_root")
+    fun observeLastScanAt(): Flow<Long?>
+
     @Insert
     suspend fun insert(root: LibraryRoot): Long
 

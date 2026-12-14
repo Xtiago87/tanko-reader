@@ -17,6 +17,9 @@ interface FolderDao {
     @Query("SELECT * FROM folder WHERE id = :id")
     suspend fun getById(id: Long): Folder?
 
+    @Query("SELECT COUNT(*) FROM folder WHERE kind = 'SERIES'")
+    fun observeSeriesCount(): Flow<Int>
+
     @Upsert
     suspend fun upsert(folder: Folder): Long
 }

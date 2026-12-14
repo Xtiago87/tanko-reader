@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
     <string name="app_name">TankoReader</string>
 
     <!-- Common -->
@@ -32,22 +32,35 @@
     <string name="reader_placeholder">Leitor</string>
     <string name="reader_page">Pág. %1$d de %2$d</string>
 
-    <!-- Settings -->
+    <!-- Settings (docs/design/11-configuracoes.html) -->
     <string name="settings_title">Configurações</string>
     <string name="settings_section_library">Biblioteca</string>
     <string name="settings_section_appearance">Aparência</string>
     <string name="settings_section_about">Sobre</string>
     <string name="settings_library_folders">Pastas da biblioteca</string>
-    <string name="settings_library_folders_subtitle">Adicionar, remover e reordenar seções</string>
+    <string name="settings_library_folders_summary">%1$s · %2$s</string>
+    <string name="settings_library_folders_empty">Nenhuma pasta adicionada</string>
+    <plurals name="settings_series_count">
+        <item quantity="one">%d série</item>
+        <item quantity="many">%d séries</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
     <string name="settings_rescan">Procurar arquivos novos</string>
-    <string name="settings_rescan_subtitle">Disponível em breve</string>
+    <string name="settings_rescan_never">Nenhuma busca ainda</string>
+    <string name="settings_rescan_today">Última vez hoje, %1$s</string>
+    <string name="settings_rescan_yesterday">Última vez ontem, %1$s</string>
+    <string name="settings_rescan_date">Última vez em %1$s, %2$s</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_theme_summary">%1$s · claro, escuro ou do sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_dynamic_accent">Cor do sistema no destaque</string>
-    <string name="settings_dynamic_accent_subtitle">Usa a cor do papel de parede só na cor de destaque</string>
-    <string name="settings_version">Versão</string>
+    <string name="settings_dynamic_accent_subtitle">Usa a cor do Material You só no destaque. O fundo continua preto.</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_about_summary">TankoReader %1$s · sem conta, sem anúncios, 100%% offline</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">OK</string>
 
     <!-- Library folders -->
     <string name="folders_title">Pastas da biblioteca</string>

@@ -35,7 +35,6 @@ import dev.tiago.tankoreader.ui.theme.TankoTextStyles
 import dev.tiago.tankoreader.ui.theme.TankoTheme
 
 /** Shared scaffold for the Phase 2 placeholder screens. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaceholderScaffold(
     title: @Composable () -> Unit,
@@ -47,25 +46,7 @@ fun PlaceholderScaffold(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = title,
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-            )
-        },
+        topBar = { TankoTopAppBar(title = title, onBack = onBack, actions = actions) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -77,6 +58,33 @@ fun PlaceholderScaffold(
             content = content,
         )
     }
+}
+
+/** App bar from the mockups: 64 dp, background color, back arrow when [onBack] is set. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TankoTopAppBar(
+    title: @Composable () -> Unit,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    TopAppBar(
+        title = title,
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                    )
+                }
+            }
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+        ),
+    )
 }
 
 @Composable
