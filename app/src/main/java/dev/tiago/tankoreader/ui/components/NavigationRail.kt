@@ -1,0 +1,168 @@
+package dev.tiago.tankoreader.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.window.core.layout.WindowSizeClass
+import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.ui.theme.InterTight
+import dev.tiago.tankoreader.ui.theme.Spacing
+import dev.tiago.tankoreader.ui.theme.TankoTheme
+
+/** Which rail item is active. Library sections (one per root folder) arrive with the scan (Phase 4). */
+enum class RailDestination { LIBRARY, SETTINGS }
+
+/**
+ * Medium and expanded widths use the navigation rail (design-tokens.md §3, mockups 02a, 02b, 13a).
+ * Decided by window size class, never by "is tablet", so it also works in split screen.
+ */
+@Composable
+fun usesNavigationRail(): Boolean =
+    currentWindowAdaptiveInfoV2().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+
+/** Puts the rail beside [content] on medium/expanded widths; compact shows [content] alone. */
+@Composable
+fun RailLayout(
+    selected: RailDestination,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (!usesNavigationRail()) {
+        Box(modifier) { content() }
+        return
+    }
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        TankoNavigationRail(selected = selected, onOpenSettings = onOpenSettings)
+        Box(Modifier.weight(1f)) { content() }
+    }
+}
+
+/** Rail from amoled.css (.rail): 80 dp, logo "T." on top, "Ajustes" at the bottom. */
+@Composable
+fun TankoNavigationRail(
+    selected: RailDestination,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
+            .width(80.dp)
+            .padding(top = Spacing.space6, bottom = Spacing.space6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.space3),
+    ) {
+        RailLogo(Modifier.padding(bottom = Spacing.space6))
+        // Section items (Mangá, HQ...) come from the library roots in Phase 4.
+        Spacer(Modifier.weight(1f))
+        val settingsSelected = selected == RailDestination.SETTINGS
+        RailItem(
+            icon = if (settingsSelected) R.drawable.ic_settings_fill else R.drawable.ic_settings,
+            label = stringResource(R.string.rail_settings),
+            selected = settingsSelected,
+            onClick = onOpenSettings,
+        )
+    }
+}
+
+/** "T" + "." in the accent (Inter Tight 800, 22 sp). */
+@Composable
+private fun RailLogo(modifier: Modifier = Modifier) {
+    Text(
+        text = buildAnnotatedString {
+            append(stringResource(R.string.rail_logo_letter))
+            withStyle(SpanStyle(color = MaterialTheme.colorScheme.tertiary)) { append(".") }
+        },
+        style = TextStyle(
+            fontFamily = InterTight,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 22.sp,
+            lineHeight = 22.sp,
+            letterSpacing = (-0.88).sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+    )
+}
+
+/** Rail item: 64 dp wide, 56 x 32 dp pill (surfaceContainerHigh when active), labelMedium. */
+@Composable
+private fun RailItem(
+    @DrawableRes icon: Int,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(64.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 56.dp, height = 32.dp)
+                .background(
+                    color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background,
+                    shape = RoundedCornerShape(16.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.onSurface else TankoTheme.colors.onSurfaceFaint,
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
+            color = if (selected) MaterialTheme.colorScheme.onSurface else TankoTheme.colors.onSurfaceFaint,
+            modifier = Modifier.height(16.dp),
+        )
+    }
+}

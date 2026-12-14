@@ -1,0 +1,36 @@
+package dev.tiago.tankoreader.data.db.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/** A PDF file (chapter/volume) inside a series folder. */
+@Entity(
+    tableName = "document",
+    foreignKeys = [
+        ForeignKey(
+            entity = Folder::class,
+            parentColumns = ["id"],
+            childColumns = ["folder_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["document_uri"], unique = true),
+        Index(value = ["folder_id"]),
+    ],
+)
+data class Document(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "folder_id") val folderId: Long,
+    @ColumnInfo(name = "document_uri") val documentUri: String,
+    val name: String,
+    @ColumnInfo(name = "mime_type") val mimeType: String,
+    @ColumnInfo(name = "sort_key") val sortKey: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "last_modified") val lastModified: Long,
+    /** Filled after the first open; null while unknown. */
+    @ColumnInfo(name = "page_count") val pageCount: Int? = null,
+)

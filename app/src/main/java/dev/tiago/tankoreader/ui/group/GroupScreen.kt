@@ -1,0 +1,46 @@
+package dev.tiago.tankoreader.ui.group
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.ui.components.PlaceholderNote
+import dev.tiago.tankoreader.ui.components.PlaceholderScaffold
+import dev.tiago.tankoreader.ui.components.PrimaryButton
+import dev.tiago.tankoreader.ui.components.TankoPreviews
+import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
+
+@Composable
+fun GroupScreen(
+    folderId: Long,
+    onOpenSeries: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PlaceholderScaffold(
+        title = { Text(stringResource(R.string.group_title)) },
+        onBack = onBack,
+        modifier = modifier,
+    ) {
+        Text(
+            text = stringResource(R.string.group_title) + " #$folderId",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = stringResource(R.string.group_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PlaceholderNote()
+        PrimaryButton(text = R.string.library_sample_series, onClick = onOpenSeries)
+    }
+}
+
+@TankoPreviews
+@Composable
+private fun GroupScreenPreview() {
+    TankoReaderTheme { GroupScreen(folderId = 1, onOpenSeries = {}, onBack = {}) }
+}

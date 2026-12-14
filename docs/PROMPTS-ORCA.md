@@ -1,41 +1,42 @@
 # Prompts das fases — Orca (TankoReader)
 
-Todos os prompts já mandam o agente ler o `AGENTS.md`. Cole cada um num worktree novo do Orca.
+Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronista e QA, que são reutilizáveis). Cada tarefa roda num worktree novo, criado a partir da `main` atualizada (`git pull` antes).
 
-## Antes de usar: números das issues
+## Status das fases
 
-Os números começam em #3 porque o Dependabot abriu os PRs #1 e #2 antes do script (issues e PRs dividem a mesma numeração).
-Se algum número não bater, confira no GitHub.
 
-| # | Issue | # | Issue |
-|---|---|---|---|
-| 3 | Fase 0 — Estrutura inicial | 13 | Fase 4 — Telas da biblioteca |
-| 4 | Fase 1 — Design A (AMOLED) | 14 | Fase 4 — Leitor completo |
-| 5 | Fase 1 — Design B (Papel) | 15 | Fase 4 — Configurações |
-| 6 | Fase 1 — Design C (Material You) | 16 | Fase 4 — QA visual do MVP |
-| 7 | Fase 1 — Escolher e refinar design | 17 | Diário — Fase 0 |
-| 8 | Fase 2 — Projeto Android base | 18 | Diário — Fase 1 |
-| 9 | Fase 3 — Motor PdfRenderer | 19 | Diário — Fase 2 |
-| 10 | Fase 3 — Motor PDFium | 20 | Diário — Fase 3 |
-| 11 | Fase 3 — Comparar motores | 21 | Diário — Fase 4 |
-| 12 | Fase 4 — Scanner da biblioteca | 22 | Release v0.1.0 |
+| Fase                     | Issues                   | Status                                                               |
+| ------------------------ | ------------------------ | -------------------------------------------------------------------- |
+| 0 — Base do repo         | #3                       | Concluída (PR #23, diário #24)                                       |
+| 1 — Design               | #4 a #7                  | Concluída: AMOLED venceu (PR #25), consolidado no PR #28, diário #29 |
+| 2 — Projeto Android base | #8                       | **Próxima**                                                          |
+| 3 — Duelo do motor       | #9, #10, #11             | Pendente                                                             |
+| 4 — Features             | #12 a #16                | Pendente                                                             |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 e 1 registradas                                              |
+| Release v0.1.0           | #22                      | Pendente                                                             |
 
-## Regras de entrega
 
-Todo prompt de tarefa abaixo já traz as regras de entrega no final (branch, PR com template, `Closes #N`, Registro, prints). É só copiar o bloco inteiro.
+## Fluxo de cada tarefa
+
+1. `git pull` na main → worktree novo com a branch indicada no prompt
+2. Colar o prompt da tarefa
+3. Revisor no PR (chat novo) → corrigir → Revisor de novo se entrou commit depois da revisão
+4. QA visual, se o PR mexe em tela (a partir da Fase 2)
+5. Squash and merge
+6. No fim da fase: Cronista
 
 ---
 
 ## Agentes fixos
 
-### Revisor — roda em cada PR aberto
+### Revisor — roda em cada PR (troque `<N>`)
 
 ```
 Leia o AGENTS.md inteiro. Revise o PR #<N> com `gh pr view <N>` e `gh pr diff <N>`.
 
 Verifique:
 - aderência ao AGENTS.md: escopo do MVP, stack, regras de pastas (seção 4) e do leitor (seção 5)
-- fidelidade ao design em docs/design/ (quando existir)
+- fidelidade ao design aprovado em docs/design/
 - bugs, performance (main thread, bitmaps, varredura de pastas com DocumentsContract)
 - testes exigidos pela seção 7
 - se o PR mexe só no que a issue pede (sem escopo extra)
@@ -44,15 +45,32 @@ Verifique:
 
 Publique a revisão com `gh pr review <N> --comment` (o gh usa a mesma conta que abriu o PR,
 e o GitHub não deixa aprovar nem pedir mudanças no próprio PR; o veredito vale como aprovação).
+Comece o comentário identificando a CLI e o modelo que você está usando.
 Se houver problemas, liste itens numerados e acionáveis. Não altere código. Termine com a linha:
 "Veredito: aprovado | mudanças pedidas — <motivo em 1 frase>".
-Comece o comentário identificando a CLI e o modelo que você está usando. Se entrar commit no PR
-depois da sua revisão, uma nova rodada de revisão é necessária.
+Se entrar commit no PR depois da sua revisão, uma nova rodada de revisão é necessária.
+
 ```
 
-### Cronista — roda ao fim de cada fase
+Para a 2ª rodada, no mesmo chat do Revisor:
 
-Troque `<F>` pelo número da fase e `<ISSUE>` pela issue do diário daquela fase (17 a 21).
+```
+Novos commits no PR #<N> corrigindo os itens da sua revisão anterior.
+Revise de novo seguindo as mesmas instruções e publique uma nova revisão com o veredito.
+
+```
+
+### Cronista — roda ao fim de cada fase (troque `<F>`, `<nome>` e `<ISSUE>`)
+
+
+| Fase | `<F>` | `<nome>` | `<ISSUE>` |
+| ---- | ----- | -------- | --------- |
+| 2    | 2     | fundacao | 19        |
+| 3    | 3     | motor    | 20        |
+| 4    | 4     | features | 21        |
+
+
+Branch: `docs/diario-fase-<F>`.
 
 ```
 Leia o AGENTS.md (seção 9). Você é o Cronista do TankoReader e o único que edita docs/diario/.
@@ -67,182 +85,90 @@ Reúna o que aconteceu desde a última entrada do diário usando:
 Crie/atualize:
 1. docs/diario/fase-<F>-<nome>.md: objetivo da fase, quantos agentes rodaram e com qual CLI/modelo,
    o que cada um gerou (links para PRs e prints), o que foi escolhido e por quê,
-   o que o Revisor e o QA apontaram, quantas rodadas de ajuste, resultado final.
+   o que o Revisor e o QA apontaram, quantas rodadas de ajuste, tempo de cada agente (do Registro), resultado final.
 2. docs/diario/decisoes.md: uma entrada por decisão nova (contexto, opções, escolha, motivo, link).
 3. docs/diario/estudo-orca.md: o que funcionou bem no Orca, atritos, dicas e números
-   (agentes usados, PRs abertos/mergeados/descartados, rodadas de revisão por PR).
+   (agentes usados, PRs abertos/mergeados/descartados, rodadas de revisão por PR, tempos).
 4. docs/diario/README.md: adicione a fase na linha do tempo.
 
 Português, tom de diário técnico, direto. Não invente nada: se faltar informação, escreva "não registrado".
 Abra o PR com o label `diario`, "Closes #<ISSUE>" e a seção "## Registro" preenchida.
+
 ```
 
-### QA visual — roda em PRs que mexem em tela (a partir da Fase 2)
+PR de diário não precisa de Revisor.
+
+### QA visual — roda em PRs que mexem em tela (troque `<N>`)
 
 ```
 Leia o AGENTS.md (seções 4, 5 e 6). Teste o PR #<N>.
-Baixe o APK de debug do PR (`gh run download` do artefato app-debug-pr-<N>) e instale num emulador
-em dois tamanhos: celular (412x915) e tablet em pé (800x1280).
+Baixe o APK de debug do PR (`gh run download` do artefato app-debug-pr-<N>) e instale nos emuladores
+de celular e de tablet (use o tablet em pé, que é o uso principal).
 Use PDFs de teste numa estrutura de pastas igual à da seção 4 do AGENTS.md (Mangá/Kaiju, HQ/Demolidor/Arco X).
 
 Navegue pelas telas alteradas no PR, tire prints e compare com os mockups em docs/design/.
-Teste também, quando se aplicar: RTL, toque nas bordas, zoom, fim de capítulo, pasta vazia, PDF corrompido.
+Teste também, quando se aplicar: RTL, toque nas bordas, zoom, modos de encaixe, fim de capítulo,
+pasta vazia, PDF corrompido, adicionar/remover pasta.
 
 Salve os prints em docs/diario/artefatos/qa/pr-<N>/ (num commit na própria branch do PR)
-e comente com `gh pr comment <N>`: divergências do design (com print), bugs encontrados
-e um veredito em 1 linha. Não altere código do app.
-```
+e comente com `gh pr comment <N>`: comece identificando a CLI e o modelo, depois liste
+divergências do design (com print), bugs encontrados e um veredito em 1 linha. Não altere código do app.
 
-Dica: dá pra agendar o Cronista como automação no Orca (ex.: toda noite), além de rodar no fim de cada fase.
+```
 
 ---
 
-## Fase 0 — Base do repo (1 agente)
+## Fase 2 — Projeto Android base (issue #8)
 
-```
-Leia o AGENTS.md inteiro antes de começar.
-Tarefa: Fase 0 — estrutura inicial do repositório (issue #3). Branch: chore/1-estrutura-repo.
-(Já executada: PR #23.)
-
-Crie:
-- docs/design/README.md: explica que ali ficam os mockups HTML aprovados e o design-tokens.md (Fase 1)
-- docs/diario/README.md: explica o diário do projeto (seção 9 do AGENTS.md) e começa a linha do tempo com a Fase 0
-- docs/diario/artefatos/.gitkeep
-- .gitignore para Android/Kotlin. O arquivo já existe com .DS_Store: complemente sem apagar nada.
-  Garanta que ignore: build/, .gradle/, local.properties, .idea/, *.iml, captures/,
-  *.jks, *.keystore, keystore.properties e .DS_Store
-- README.md curto (o que é, stack, status: em desenvolvimento), baseado no AGENTS.md
-
-Não crie o projeto Android ainda.
-Regras de entrega:
-- Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
-  e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
-- Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
-```
-
-Depois do merge: rode o Revisor neste PR, adicione os status checks no ruleset e rode o Cronista (Fase 0, issue #17).
-
----
-
-## Fase 1 — Design (3 agentes em paralelo)
-
-Mesmo prompt nos 3 worktrees, trocando só `<DIRECAO>`, `<slug>` e `<ISSUE>`:
-
-| Agente | DIREÇÃO | slug | issue |
-|---|---|---|---|
-| 1 | Minimalista AMOLED: preto puro, conteúdo em destaque, UI quase invisível, acentos discretos | `a-amoled` | 4 |
-| 2 | Editorial "papel": tons quentes, títulos com serifa, sensação de estante/livraria | `b-papel` | 5 |
-| 3 | Material You: cor dinâmica, superfícies tonais, formas arredondadas, cara de app nativo Samsung/Pixel | `c-material-you` | 6 |
-
-```
-Leia o AGENTS.md, principalmente as seções 2, 4, 5 e 6.
-Tarefa: Fase 1 — design na direção "<slug>" (issue #<ISSUE>). Branch: design/<ISSUE>-<slug>.
-
-Você é o designer do TankoReader. Gere mockups em HTML/CSS (um arquivo por tela, sem frameworks,
-Google Fonts permitido) em docs/design/<slug>/.
-
-DIREÇÃO: <DIRECAO>
-
-Telas obrigatórias:
-1. Biblioteca — celular (412x915): seções Mangá/HQ, "continuar lendo" no topo, grid de séries com capa e barra de progresso
-2. Biblioteca — tablet em pé (800x1280) e deitado (1280x800, 2 painéis: séries | capítulos)
-3. Série — lista de capítulos (lido / em andamento / não lido), botão continuar
-4. Agrupador — ex.: Demolidor com seus arcos
-5. Leitor — página limpa, sem UI (placeholder de página de mangá em tons de cinza), uma página por tela
-6. Leitor — controles abertos (título, slider de página, "Próximo: cap. 48", atalho de configurações)
-7. Configurações de leitura (bottom sheet): direção RTL/LTR, encaixe altura/largura, modo vertical, travar orientação
-8. Onboarding — escolher pastas raiz (Mangá, HQ)
-9. Estados: biblioteca vazia, erro ao abrir PDF
-
-Inclua docs/design/<slug>/index.html com todas as telas lado a lado.
-Escreva docs/design/<slug>/design-tokens.md com cores (claro e escuro), tipografia, espaçamentos,
-raios e elevações, num formato fácil de virar tema Material 3 em Compose.
-Tire um print de cada tela e salve em docs/diario/artefatos/fase-1/<slug>/.
-Não escreva código Android.
-Regras de entrega:
-- Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
-  e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
-- Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
-```
-
-### Fase 1 — Escolha e refinamento (issue #7)
-
-Você abre o `index.html` de cada PR e escolhe a vencedora. Depois:
-
-```
-Leia o AGENTS.md (seção 6).
-Tarefa: Fase 1 — consolidar o design escolhido (issue #7). Branch: design/7-consolidar.
-A direção vencedora é "<slug>", do PR #<N_VENCEDOR>.
-
-- Traga os arquivos de docs/design/<slug>/ para a raiz de docs/design/ (sem a subpasta)
-- Aplique os ajustes que eu pedir neste chat (vou usar o modo design do Orca)
-- Consolide docs/design/design-tokens.md como fonte única do tema
-- Mantenha os prints da vencedora em docs/diario/artefatos/fase-1/
-Regras de entrega:
-- Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
-  e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
-- Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
-```
-
-Depois: feche os PRs das direções perdedoras **sem merge** (comente o motivo, o Cronista usa isso) e rode o Cronista (Fase 1, issue #18).
-
----
-
-## Fase 2 — Fundação (1 agente, issue #8)
+**Antes de colar:** no worktree `feat/8-projeto-base`, crie o projeto pelo Android Studio (New Project → Empty Activity · Name: TankoReader · Package: dev.tiago.tankoreader · Save location: a raiz do worktree, sem subpasta · Minimum SDK: API 26 · Kotlin DSL). Depois do primeiro Gradle sync, feche o Android Studio e confira que `git diff .gitignore` está vazio.
 
 ```
 Leia o AGENTS.md inteiro e docs/design/design-tokens.md.
 Tarefa: Fase 2 — projeto Android base (issue #8). Branch: feat/8-projeto-base.
 
-Crie o projeto conforme a seção 3 do AGENTS.md (nome TankoReader, applicationId dev.tiago.tankoreader):
-- módulo app com Compose, Material 3, Hilt, Room, DataStore, Gradle wrapper e version catalog
-- tema Compose a partir dos design tokens (claro, escuro e cor dinâmica)
-- navegação: Onboarding -> Biblioteca -> Agrupador -> Série -> Leitor (telas placeholder)
+O projeto base já foi criado por mim com o template "Empty Activity" do Android Studio, na raiz deste worktree.
+Primeiro, faça um commit só com os arquivos do template, sem alterações ("chore(8): template Empty Activity do Android Studio").
+Depois adapte o projeto conforme a seção 3 do AGENTS.md (nome TankoReader, applicationId dev.tiago.tankoreader):
+- Compose, Material 3, Hilt, Room, DataStore, Gradle wrapper e version catalog
+- tema Compose a partir dos design tokens (escuro AMOLED como padrão, claro, e opção de cor dinâmica só no destaque)
+- fontes do design empacotadas no app (res/font), sem download em tempo de execução
+- navegação: Onboarding -> Biblioteca -> Agrupador -> Série -> Leitor, mais Configurações e Pastas da biblioteca (telas placeholder)
 - entidades Room iniciais: LibraryRoot, Folder (agrupador/série), Document (arquivo), ReadingProgress, SeriesSettings
 - interface PageRenderer (abrir documento, contar páginas, renderizar página N em W x H para Bitmap, fechar), sem implementação
 - signingConfig de release lendo SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS e
   SIGNING_KEY_PASSWORD de variáveis de ambiente; sem essas variáveis, o build de debug continua funcionando
 - um teste unitário simples e um @Preview por tela
 
+Rode ./gradlew lintDebug testDebugUnitTest assembleDebug e garanta que passa.
+Instale o APK no emulador e confirme que o app abre e navega entre as telas placeholder.
 O CI (.github/workflows/ci.yml) precisa ficar verde e gerar o APK de debug.
+Anote no Registro a hora de início e de fim da tarefa.
+
 Regras de entrega:
 - Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
+- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #8"
   e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
+  alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.
+- Salve prints das telas placeholder em docs/diario/artefatos/fase-2/ e cite no Registro.
 - Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
+
 ```
 
-Depois: Revisor + QA visual no PR, merge, Cronista (Fase 2, issue #19).
+Depois: Revisor (#PR) → QA visual → merge → Cronista Fase 2 (#19).
 
 ---
 
-## Fase 3 — Duelo do motor (2 agentes em paralelo)
+## Fase 3 — Duelo do motor de renderização (2 agentes em paralelo)
 
-| Agente | MOTOR | slug | issue |
-|---|---|---|---|
-| 1 | `android.graphics.pdf.PdfRenderer` do sistema, sem dependências | `pdfrenderer` | 9 |
-| 2 | PDFium via uma binding Android mantida (escolha e justifique a lib no PR) | `pdfium` | 10 |
+Crie os dois worktrees a partir da main atualizada (com a Fase 2 já mergeada) e cole um prompt em cada.
+
+### Agente 1 — PdfRenderer (issue #9) · branch `feat/9-motor-pdfrenderer`
 
 ```
 Leia o AGENTS.md (seções 3 e 5).
-Tarefa: Fase 3 — motor de renderização "<slug>" (issue #<ISSUE>). Branch: feat/<ISSUE>-motor-<slug>.
+Tarefa: Fase 3 — motor de renderização "pdfrenderer" (issue #9). Branch: feat/9-motor-pdfrenderer.
 
-Implemente a interface PageRenderer usando: <MOTOR>
+Implemente a interface PageRenderer usando android.graphics.pdf.PdfRenderer (do sistema, sem dependências).
 E um leitor mínimo de teste (tela de debug, acessível por um botão escondido na Biblioteca) que:
 - abre um PDF escolhido pelo usuário
 - mostra uma página por tela com HorizontalPager, com opção RTL
@@ -252,54 +178,93 @@ E um leitor mínimo de teste (tela de debug, acessível por um botão escondido 
 - mostra métricas: tempo médio de renderização por página e memória usada
 Inclua um teste instrumentado que vira 50 páginas seguidas medindo frames perdidos.
 Documente no PR os números obtidos e os prós/contras do motor.
-Salve prints da tela de debug em docs/diario/artefatos/fase-3/<slug>/.
+Anote no Registro a hora de início e de fim da tarefa.
+
 Regras de entrega:
 - Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
+- Rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
+- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #9"
   e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
+  alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.
+- Salve prints da tela de debug em docs/diario/artefatos/fase-3/pdfrenderer/ e cite no Registro.
 - Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
+
 ```
 
-### Fase 3 — Decisão (issue #11)
+### Agente 2 — PDFium (issue #10) · branch `feat/10-motor-pdfium`
 
-Você instala os dois APKs no tablet, abre o mesmo volume de mangá e compara. Depois faça merge do vencedor, feche o outro **sem merge** comentando os números e o motivo, e feche a issue #11 com um comentário resumindo a decisão. Em seguida, Cronista (Fase 3, issue #20).
+```
+Leia o AGENTS.md (seções 3 e 5).
+Tarefa: Fase 3 — motor de renderização "pdfium" (issue #10). Branch: feat/10-motor-pdfium.
+
+Implemente a interface PageRenderer usando PDFium via uma binding Android mantida (escolha e justifique a lib no PR).
+E um leitor mínimo de teste (tela de debug, acessível por um botão escondido na Biblioteca) que:
+- abre um PDF escolhido pelo usuário
+- mostra uma página por tela com HorizontalPager, com opção RTL
+- pré-carrega 2 páginas à frente e 1 atrás, liberando bitmaps fora da janela
+- renderiza na resolução real da tela e re-renderiza em alta ao dar zoom
+- tem pinch-zoom e double-tap
+- mostra métricas: tempo médio de renderização por página e memória usada
+Inclua um teste instrumentado que vira 50 páginas seguidas medindo frames perdidos.
+Documente no PR os números obtidos e os prós/contras do motor.
+Anote no Registro a hora de início e de fim da tarefa.
+
+Regras de entrega:
+- Trabalhe só na branch indicada. Nunca faça push na main.
+- Rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
+- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #10"
+  e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
+  alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.
+- Salve prints da tela de debug em docs/diario/artefatos/fase-3/pdfium/ e cite no Registro.
+- Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
+
+```
+
+### Decisão (issue #11) — feita por você
+
+1. Instale os dois APKs no tablet e abra o mesmo volume de mangá nos dois.
+2. Compare fluidez, nitidez e os números da tela de debug.
+3. Revisor no PR vencedor → merge.
+4. Feche o PR perdedor **sem merge**, comentando os números e o motivo.
+5. Feche a issue #11 com um comentário resumindo a decisão.
+6. Cronista Fase 3 (#20).
 
 ---
 
 ## Fase 4 — Features (coordenador + trabalhadores)
 
+Crie um worktree `chore/fase-4-coordenacao` a partir da main atualizada e cole:
+
 ```
-Leia o AGENTS.md inteiro e o design em docs/design/.
+Leia o AGENTS.md inteiro e o design aprovado em docs/design/.
 O motor de renderização já está na main. Você é o coordenador da Fase 4.
 
-Antes de iniciar os trabalhadores, defina e faça merge (branch chore/fase-4-contratos, PR com Registro)
-dos contratos entre as tarefas: interfaces de repositório, modelos de domínio e UiStates,
-para evitar conflitos entre worktrees.
+Passo 1 — contratos: na branch chore/fase-4-contratos, defina as interfaces de repositório,
+os modelos de domínio e os UiStates que as tarefas abaixo vão compartilhar, para evitar conflito entre worktrees.
+Abra um PR com a seção "## Registro" (sem "Closes"; cite que prepara as issues #12 a #15) e espere o merge.
 
-Depois inicie um agente trabalhador por tarefa, cada um no seu worktree:
+Passo 2 — trabalhadores: depois do merge dos contratos, inicie um agente trabalhador por tarefa, cada um no seu worktree:
 1. Issue #12 — branch feat/12-scanner-biblioteca: seleção de pastas raiz, varredura com DocumentsContract,
    classificação agrupador/série/arquivo, ordenação natural, cache em Room, rescan incremental,
-   geração e cache de capas. Testes unitários obrigatórios. (AGENTS.md seção 4)
+   geração e cache de capas, gerenciar pastas (regra 1b). Testes unitários obrigatórios. (AGENTS.md seção 4)
 2. Issue #13 — branch feat/13-telas-biblioteca: seções, continuar lendo, grid de séries, agrupador,
-   lista de capítulos, layout adaptativo (1 ou 2 painéis), estados vazio/erro, fiel ao design.
-3. Issue #14 — branch feat/14-leitor: UI imersiva, toque nas bordas, controles, encaixe altura/largura,
-   modo vertical, travar orientação, progresso, próximo capítulo automático. (AGENTS.md seção 5)
-4. Issue #15 — branch feat/15-configuracoes: direção padrão por seção, sobrescrita por série, preferências globais.
+   lista de capítulos, layout adaptativo (1 ou 2 painéis), estados vazio/erro, tela Pastas da biblioteca, fiel ao design.
+3. Issue #14 — branch feat/14-leitor: UI imersiva, toque nas bordas, controles, 3 modos de encaixe com os gestos
+   da seção 5, modo vertical, travar orientação, progresso, próximo capítulo automático.
+4. Issue #15 — branch feat/15-configuracoes: direção por seção e por série, tema, cor do sistema no destaque,
+   procurar arquivos novos, sobre (versão do app).
 
-Repasse a cada trabalhador estas regras, trocando <issue> pelo número da tarefa dele:
-Regras de entrega:
+Repasse a cada trabalhador estas regras de entrega, com o número da issue dele:
 - Trabalhe só na branch indicada. Nunca faça push na main.
-- Se houver projeto Android, rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
-- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<issue>"
+- Rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
+- Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<número da issue>"
   e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
-  alternativas descartadas, problemas). Sem o Registro o CI barra o PR.
-- Se gerar algo visual, salve prints em docs/diario/artefatos/<fase>/ e cite no Registro.
+  alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.
+- Salve prints das telas em docs/diario/artefatos/fase-4/<tarefa>/ e cite no Registro.
 - Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
 
 Ao final, comente na issue #16 um resumo do que cada trabalhador entregou, com links dos PRs.
+
 ```
 
-Depois: QA visual do MVP completo (issue #16), Cronista (Fase 4, issue #21) e release v0.1.0 (issue #22).
+Depois: Revisor + QA em cada PR → merges → QA visual do MVP completo (#16) → Cronista Fase 4 (#21) → release v0.1.0 (#22).

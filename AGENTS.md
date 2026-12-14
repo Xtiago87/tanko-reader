@@ -83,7 +83,7 @@ Performance (obrigatório):
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
 - **UI imersiva**: fundo preto, barras do sistema escondidas; um toque no centro mostra controles (título, slider de página, configurações rápidas).
-- **Travar orientação** dentro do leitor (opção).
+- **Travar orientação** dentro do leitor (opção). É uma **preferência global** (DataStore), não por série.
 - **Pré-carregar** pelo menos 2 páginas à frente e 1 atrás; liberar bitmaps fora da janela.
 - Renderizar na **resolução real da tela** (considerar densidade) para não borrar; re-renderizar em resolução maior quando der zoom.
 - No fim do arquivo: transição suave para o **próximo capítulo** da série (com indicação "Próximo: cap. 48").
@@ -105,6 +105,7 @@ Performance (obrigatório):
 - Nada de trabalho pesado na main thread (renderização e I/O em `Dispatchers.IO`/`Default`).
 - Testes unitários para: ordenação natural, classificação de pastas (agrupador/série/arquivo), lógica de próximo capítulo, cálculo de progresso.
 - `@Preview` para os principais composables (celular e tablet).
+- **Nenhum dado sai do aparelho:** backup automático desligado (`android:allowBackup="false"`) e `res/xml/data_extraction_rules.xml` excluindo todos os domínios do backup na nuvem e da transferência entre aparelhos (no Android 12+, `allowBackup="false"` sozinho não bloqueia a transferência). O app é 100% offline e as permissões de pasta (SAF) não sobrevivem a um restore.
 - Antes de concluir uma tarefa: o projeto compila, testes passam, lint sem erro novo.
 
 ## 8. Como trabalhar neste repo
