@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412">
+<title>04 · Agrupador — Demolidor · A AMOLED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/amoled.css">
+<style>
+  /* Agrupador = pasta que contém subpastas. Mostra a pilha de capas + os arcos (séries) dentro dele. */
+  .crumbs { display: flex; align-items: center; gap: 4px; padding: 0 var(--s-4); }
+  .crumbs .ms { font-size: 16px; color: var(--on-bg-3); }
+  .stack { position: relative; height: 180px; margin: var(--s-6) var(--s-4) 0; }
+  .stack .cover { position: absolute; width: 104px; top: 12px; }
+  .stack .cover:nth-child(1) { left: 0; transform: rotate(-6deg); opacity: .55; }
+  .stack .cover:nth-child(2) { left: 40px; transform: rotate(-2deg); opacity: .8; }
+  .stack .cover:nth-child(3) { left: 80px; top: 4px; }
+  .stack .info { position: absolute; left: 208px; right: 0; bottom: 0; }
+  .arc { display: flex; gap: var(--s-4); align-items: center; padding: var(--s-3) var(--s-4); }
+  .arc .cover { width: 64px; flex: none; border-radius: 4px; }
+  .arc .grow { flex: 1; min-width: 0; }
+  .arc .t { font: 600 16px/22px var(--font-body); }
+  .arc .s { font: 400 12px/16px var(--font-body); color: var(--on-bg-2); margin-top: 2px; }
+  .arc .prog { margin-top: var(--s-3); }
+  .arc .chev { color: var(--on-bg-3); }
+  .arc.done .t { color: var(--on-bg-2); }
+</style>
+</head>
+<body>
+<div class="screen phone">
+  <div class="statusbar"><span>21:41</span><span class="icons"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="appbar" style="padding-left:var(--s-1)">
+    <span class="iconbtn"><span class="ms">arrow_back</span></span>
+    <div class="grow"></div>
+    <span class="iconbtn muted"><span class="ms">tune</span></span>
+  </div>
+
+  <div class="crumbs label-m muted">HQ<span class="ms">chevron_right</span><span style="color:var(--on-bg)">Demolidor</span></div>
+
+  <div class="stack">
+    <div class="cover cv-demo4"></div>
+    <div class="cover cv-demo2"></div>
+    <div class="cover cv-demo big"><span class="ct" style="font-size:15px">Demolidor</span></div>
+    <div class="info">
+      <div class="headline-m">Demolidor</div>
+      <div class="body-s muted" style="margin-top:4px">4 arcos · 23 volumes</div>
+      <span class="chip" style="margin-top:var(--s-3)"><span class="ms">format_textdirection_l_to_r</span>LTR</span>
+    </div>
+  </div>
+
+  <div class="ch-head" style="padding-top:var(--s-8)"><span class="overline">Arcos</span><span class="label-m muted">Nome <span class="ms xs" style="vertical-align:-3px">arrow_downward</span></span></div>
+
+  <div class="arc done">
+    <div class="cover cv-demo3"></div>
+    <div class="grow"><div class="t">Arco 1 — Cidade Cega</div><div class="s">6 volumes · concluído</div><div class="prog done"><i style="width:100%"></i></div></div>
+    <span class="ms chev">chevron_right</span>
+  </div>
+  <div class="arc">
+    <div class="cover cv-demo"></div>
+    <div class="grow"><div class="t">Arco 2 — Inferno na Cozinha</div><div class="s accent">Lendo vol 4 · pág. 17</div><div class="prog"><i style="width:58%"></i></div></div>
+    <span class="ms chev">chevron_right</span>
+  </div>
+  <div class="arc">
+    <div class="cover cv-demo2"></div>
+    <div class="grow"><div class="t">Arco 3 — Sinos de Ferro</div><div class="s">5 volumes · não iniciado</div><div class="prog"><i style="width:0"></i></div></div>
+    <span class="ms chev">chevron_right</span>
+  </div>
+  <div class="arc">
+    <div class="cover cv-demo4"></div>
+    <div class="grow"><div class="t">Arco 4 — Tribunal Noturno</div><div class="s">6 volumes · não iniciado</div><div class="prog"><i style="width:0"></i></div></div>
+    <span class="ms chev">chevron_right</span>
+  </div>
+
+  <div style="flex:1"></div>
+  <div class="body-s faint" style="padding:0 var(--s-4) var(--s-4)"><span class="ms xs" style="vertical-align:-3px">folder</span> HQ/Demolidor · cada subpasta é um arco</div>
+  <div class="navbar"></div>
+</div>
+</body>
+</html>
