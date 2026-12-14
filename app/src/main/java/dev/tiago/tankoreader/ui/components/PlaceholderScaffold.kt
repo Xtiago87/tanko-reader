@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -125,15 +128,25 @@ fun PlaceholderNote(modifier: Modifier = Modifier) {
 
 /** Primary pill button (design: 48 dp, primary/onPrimary). */
 @Composable
-fun PrimaryButton(@StringRes text: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth().height(48.dp)) {
+fun PrimaryButton(
+    @StringRes text: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
+) {
+    Button(onClick = onClick, modifier = modifier.fillWidthIf(fillWidth).height(48.dp)) {
         Text(stringResource(text))
     }
 }
 
 @Composable
-fun SecondaryButton(@StringRes text: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier.fillMaxWidth().height(48.dp)) {
+fun SecondaryButton(
+    @StringRes text: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
+) {
+    OutlinedButton(onClick = onClick, modifier = modifier.fillWidthIf(fillWidth).height(48.dp)) {
         Text(stringResource(text), color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -146,5 +159,15 @@ fun SettingsIconButton(onClick: () -> Unit) {
             contentDescription = stringResource(R.string.action_settings),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+private fun Modifier.fillWidthIf(fill: Boolean): Modifier = if (fill) fillMaxWidth() else this
+
+/** Content column of ~640 dp, centered, for settings screens on wide windows (mockup 13a). */
+@Composable
+fun CenteredContentColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 640.dp).fillMaxWidth()) { content() }
     }
 }

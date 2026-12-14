@@ -14,6 +14,10 @@
     <string name="onboarding_open_library">Abrir biblioteca</string>
     <string name="onboarding_footer" formatted="false">Sem conta · sem anúncios · 100% offline</string>
 
+    <!-- Navigation rail (medium / expanded width) -->
+    <string name="rail_logo_letter">T</string>
+    <string name="rail_settings">Ajustes</string>
+
     <!-- Library -->
     <string name="library_overline_series">Séries</string>
     <string name="library_sample_group">Abrir agrupador (exemplo)</string>

@@ -3,6 +3,15 @@ package dev.tiago.tankoreader.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,16 +31,20 @@ import dev.tiago.tankoreader.ui.components.Overline
 import dev.tiago.tankoreader.ui.components.PlaceholderNote
 import dev.tiago.tankoreader.ui.components.PlaceholderScaffold
 import dev.tiago.tankoreader.ui.components.PrimaryButton
+import dev.tiago.tankoreader.ui.components.RailDestination
+import dev.tiago.tankoreader.ui.components.RailLayout
 import dev.tiago.tankoreader.ui.components.SecondaryButton
 import dev.tiago.tankoreader.ui.components.SettingsIconButton
 import dev.tiago.tankoreader.ui.components.TankoPreviews
 import dev.tiago.tankoreader.ui.components.Wordmark
+import dev.tiago.tankoreader.ui.components.usesNavigationRail
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 
 /**
  * Library placeholder. Layout is chosen by window size class (never "is tablet"):
- * expanded width shows the two-pane outline (series list | detail).
+ * compact = app bar with wordmark and settings; medium = navigation rail + 1 pane (mockup 02a);
+ * expanded = rail + the two-pane outline, series list | detail (mockup 02b).
  */
 @Composable
 fun LibraryScreen(
@@ -40,25 +53,50 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val expanded = sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-
-    PlaceholderScaffold(
-        title = { Wordmark() },
-        actions = { SettingsIconButton(onClick = onOpenSettings) },
-        modifier = modifier,
-    ) {
-        Overline(stringResource(R.string.library_overline_series))
-        PlaceholderNote()
-        if (expanded) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.space8)) {
-                PanePlaceholder(R.string.library_pane_list, Modifier.width(400.dp))
-                PanePlaceholder(R.string.library_pane_detail, Modifier.weight(1f))
-            }
+    if (!usesNavigationRail()) {
+        PlaceholderScaffold(
+            title = { Wordmark() },
+            actions = { SettingsIconButton(onClick = onOpenSettings) },
+            modifier = modifier,
+        ) {
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = false, expanded = false)
         }
-        PrimaryButton(text = R.string.library_sample_series, onClick = onOpenSeries)
-        SecondaryButton(text = R.string.library_sample_group, onClick = onOpenGroup)
+        return
     }
+    val expanded = currentWindowAdaptiveInfoV2().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    RailLayout(selected = RailDestination.LIBRARY, onOpenSettings = onOpenSettings, modifier = modifier) {
+        // .main in 02a: padding 24 top, 16 start, 32 end.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.space4, top = Spacing.space6, end = Spacing.space8),
+            verticalArrangement = Arrangement.spacedBy(Spacing.space4),
+        ) {
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = true, expanded = expanded)
+        }
+    }
+}
+
+@Composable
+private fun LibraryPlaceholderContent(
+    onOpenGroup: () -> Unit,
+    onOpenSeries: () -> Unit,
+    wide: Boolean,
+    expanded: Boolean,
+) {
+    Overline(stringResource(R.string.library_overline_series))
+    PlaceholderNote()
+    if (expanded) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.space8)) {
+            PanePlaceholder(R.string.library_pane_list, Modifier.width(400.dp))
+            PanePlaceholder(R.string.library_pane_detail, Modifier.weight(1f))
+        }
+    }
+    PrimaryButton(text = R.string.library_sample_series, onClick = onOpenSeries, fillWidth = !wide)
+    SecondaryButton(text = R.string.library_sample_group, onClick = onOpenGroup, fillWidth = !wide)
 }
 
 @Composable

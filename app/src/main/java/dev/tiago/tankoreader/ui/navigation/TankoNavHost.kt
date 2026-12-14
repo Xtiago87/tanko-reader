@@ -93,7 +93,11 @@ fun TankoNavHost(
             )
         }
         composable<Route.LibraryFolders> { entry ->
-            LibraryFoldersScreen(onBack = { navController.popFrom(entry) })
+            LibraryFoldersScreen(
+                onBack = { navController.popFrom(entry) },
+                // "Ajustes" in the rail goes back to Settings.
+                onOpenSettings = { navController.popFrom(entry) },
+            )
         }
     }
 }

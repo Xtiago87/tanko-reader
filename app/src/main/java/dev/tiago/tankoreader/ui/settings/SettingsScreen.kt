@@ -42,7 +42,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.data.prefs.ThemeMode
+import dev.tiago.tankoreader.ui.components.CenteredContentColumn
 import dev.tiago.tankoreader.ui.components.Overline
+import dev.tiago.tankoreader.ui.components.RailDestination
+import dev.tiago.tankoreader.ui.components.RailLayout
 import dev.tiago.tankoreader.ui.components.TankoPreviews
 import dev.tiago.tankoreader.ui.components.TankoTopAppBar
 import dev.tiago.tankoreader.ui.theme.Spacing
@@ -80,71 +83,75 @@ fun SettingsScreen(
 ) {
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TankoTopAppBar(title = { Text(stringResource(R.string.settings_title)) }, onBack = onBack)
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            SettingsGroup(R.string.settings_section_library)
-            SettingRow(
-                icon = R.drawable.ic_folder_copy,
-                title = stringResource(R.string.settings_library_folders),
-                subtitle = libraryFoldersSummary(state),
-                onClick = onOpenLibraryFolders,
-                trailing = { Chevron() },
-            )
-            SettingRow(
-                icon = R.drawable.ic_sync,
-                title = stringResource(R.string.settings_rescan),
-                subtitle = lastScanText(state.lastScan),
-            )
+    // Wide windows: rail with "Ajustes" active and a centered ~640 dp column (mockup 13a).
+    RailLayout(selected = RailDestination.SETTINGS, onOpenSettings = {}, modifier = modifier) {
+        CenteredContentColumn {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    TankoTopAppBar(title = { Text(stringResource(R.string.settings_title)) }, onBack = onBack)
+                },
+            ) { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    SettingsGroup(R.string.settings_section_library)
+                    SettingRow(
+                        icon = R.drawable.ic_folder_copy,
+                        title = stringResource(R.string.settings_library_folders),
+                        subtitle = libraryFoldersSummary(state),
+                        onClick = onOpenLibraryFolders,
+                        trailing = { Chevron() },
+                    )
+                    SettingRow(
+                        icon = R.drawable.ic_sync,
+                        title = stringResource(R.string.settings_rescan),
+                        subtitle = lastScanText(state.lastScan),
+                    )
 
-            SettingsGroup(R.string.settings_section_appearance)
-            SettingRow(
-                icon = R.drawable.ic_dark_mode,
-                title = stringResource(R.string.settings_theme),
-                subtitle = stringResource(R.string.settings_theme_summary, stringResource(state.themeMode.label)),
-                onClick = { showThemeDialog = true },
-                trailing = { Chevron() },
-            )
-            if (showDynamicAccent) {
-                SettingRow(
-                    icon = R.drawable.ic_palette,
-                    title = stringResource(R.string.settings_dynamic_accent),
-                    subtitle = stringResource(R.string.settings_dynamic_accent_subtitle),
-                    onClick = { onDynamicAccentChange(!state.dynamicAccent) },
-                    role = Role.Switch,
-                    trailing = {
-                        Switch(
-                            checked = state.dynamicAccent,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = MaterialTheme.colorScheme.tertiary,
-                                checkedThumbColor = MaterialTheme.colorScheme.onTertiary,
-                                checkedBorderColor = MaterialTheme.colorScheme.tertiary,
-                                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                            ),
+                    SettingsGroup(R.string.settings_section_appearance)
+                    SettingRow(
+                        icon = R.drawable.ic_dark_mode,
+                        title = stringResource(R.string.settings_theme),
+                        subtitle = stringResource(R.string.settings_theme_summary, stringResource(state.themeMode.label)),
+                        onClick = { showThemeDialog = true },
+                        trailing = { Chevron() },
+                    )
+                    if (showDynamicAccent) {
+                        SettingRow(
+                            icon = R.drawable.ic_palette,
+                            title = stringResource(R.string.settings_dynamic_accent),
+                            subtitle = stringResource(R.string.settings_dynamic_accent_subtitle),
+                            onClick = { onDynamicAccentChange(!state.dynamicAccent) },
+                            role = Role.Switch,
+                            trailing = {
+                                Switch(
+                                    checked = state.dynamicAccent,
+                                    onCheckedChange = null,
+                                    colors = SwitchDefaults.colors(
+                                        checkedTrackColor = MaterialTheme.colorScheme.tertiary,
+                                        checkedThumbColor = MaterialTheme.colorScheme.onTertiary,
+                                        checkedBorderColor = MaterialTheme.colorScheme.tertiary,
+                                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+                                    ),
+                                )
+                            },
                         )
-                    },
-                )
-            }
+                    }
 
-            SettingsGroup(R.string.settings_section_about)
-            SettingRow(
-                icon = R.drawable.ic_info,
-                title = stringResource(R.string.settings_about),
-                subtitle = stringResource(R.string.settings_about_summary, state.appVersion),
-            )
+                    SettingsGroup(R.string.settings_section_about)
+                    SettingRow(
+                        icon = R.drawable.ic_info,
+                        title = stringResource(R.string.settings_about),
+                        subtitle = stringResource(R.string.settings_about_summary, state.appVersion),
+                    )
+                }
+            }
         }
     }
 
