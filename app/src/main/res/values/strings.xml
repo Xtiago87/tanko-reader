@@ -56,7 +56,7 @@
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_dynamic_accent">Cor do sistema no destaque</string>
-    <string name="settings_dynamic_accent_subtitle">Usa a cor do Material You só no destaque. O fundo continua preto.</string>
+    <string name="settings_dynamic_accent_subtitle">Só a cor de destaque muda; o fundo do tema continua o mesmo.</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_about_summary">TankoReader %1$s · sem conta, sem anúncios, 100%% offline</string>
     <string name="action_cancel">Cancelar</string>
