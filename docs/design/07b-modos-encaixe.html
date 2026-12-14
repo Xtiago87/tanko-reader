@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>07b · Modos de encaixe · TankoReader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/amoled.css">
+<style>
+  /* Referência de comportamento (não é uma tela do app). Contorno = tela; área clara = parte visível da página;
+     área hachurada = parte da página fora da tela. */
+  .sheet-x { width: 1080px; height: 680px; padding: 40px 48px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 32px; }
+  .card { background: var(--surface-2); border-radius: var(--r-lg); padding: 24px; }
+  .card svg { display: block; margin: 0 auto 20px; }
+  .card .t { display: flex; align-items: center; gap: 8px; }
+  .card .t .ms { color: var(--accent); }
+  .card .tag { font: 500 11px/16px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--on-bg-3); margin-left: auto; }
+  .card p { margin-top: 8px; color: var(--on-bg-2); }
+  .card ul { margin-top: 12px; padding-left: 18px; color: var(--on-bg-3); font: 400 12px/18px var(--font-body); }
+</style>
+</head>
+<body>
+<div class="screen sheet-x">
+  <div class="overline">Leitor · referência de comportamento</div>
+  <div class="headline-m" style="margin-top:4px">Modos de encaixe</div>
+  <div class="body-m muted" style="margin-top:4px">Lembrado por série. Mesmo comportamento no celular e no tablet. Pinch-zoom funciona nos três.</div>
+
+  <div class="cards">
+    <!-- Página inteira -->
+    <div class="card">
+      <svg width="200" height="240" viewBox="0 0 200 240" aria-hidden="true">
+        <rect x="55" y="10" width="90" height="200" rx="10" fill="#000" stroke="#767676" stroke-width="1.5"/>
+        <rect x="60" y="46" width="80" height="113" fill="#EDEDED"/>
+        <rect x="66" y="52" width="68" height="44" fill="#B5B5B5"/><rect x="66" y="100" width="32" height="53" fill="#B5B5B5"/><rect x="102" y="100" width="32" height="53" fill="#CFCFCF"/>
+        <text x="100" y="232" text-anchor="middle" fill="#767676" font-family="Inter" font-size="11">sobra vira faixa preta</text>
+      </svg>
+      <div class="t"><span class="ms">fit_screen</span><span class="title-m">Página inteira</span><span class="tag">padrão</span></div>
+      <p class="body-m">A página cabe toda na tela, sem cortes. O lado que sobra fica preto.</p>
+      <ul><li>Swipe e toque nas bordas viram a página</li><li>Sem rolagem</li></ul>
+    </div>
+
+    <!-- Largura -->
+    <div class="card">
+      <svg width="200" height="240" viewBox="0 0 200 240" aria-hidden="true">
+        <defs><pattern id="h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1E1E1E"/><rect width="2" height="6" fill="#2E2E2E"/></pattern></defs>
+        <rect x="35" y="0" width="130" height="226" fill="url(#h1)"/>
+        <rect x="35" y="30" width="130" height="140" fill="#EDEDED"/>
+        <rect x="43" y="38" width="114" height="60" fill="#B5B5B5"/><rect x="43" y="104" width="54" height="60" fill="#B5B5B5"/><rect x="103" y="104" width="54" height="60" fill="#CFCFCF"/>
+        <rect x="35" y="30" width="130" height="140" rx="10" fill="none" stroke="#767676" stroke-width="1.5"/>
+        <path d="M178 70 v60 M172 78 l6 -8 l6 8 M172 122 l6 8 l6 -8" stroke="#FF6B3D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="100" y="238" text-anchor="middle" fill="#767676" font-family="Inter" font-size="11">rola na vertical</text>
+      </svg>
+      <div class="t"><span class="ms" style="transform:rotate(90deg)">height</span><span class="title-m">Largura</span></div>
+      <p class="body-m">Preenche a largura da tela. Se a página for mais alta que a tela, rola na vertical.</p>
+      <ul><li>Bom para tablet deitado e páginas longas</li><li>Toque nas bordas continua virando a página</li></ul>
+    </div>
+
+    <!-- Altura -->
+    <div class="card">
+      <svg width="200" height="240" viewBox="0 0 200 240" aria-hidden="true">
+        <defs><pattern id="h2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#1E1E1E"/><rect width="2" height="6" fill="#2E2E2E"/></pattern></defs>
+        <rect x="8" y="10" width="184" height="200" fill="url(#h2)"/>
+        <rect x="55" y="10" width="90" height="200" fill="#EDEDED"/>
+        <rect x="55" y="18" width="90" height="84" fill="#B5B5B5"/><rect x="55" y="108" width="40" height="94" fill="#B5B5B5"/><rect x="101" y="108" width="44" height="94" fill="#CFCFCF"/>
+        <rect x="55" y="10" width="90" height="200" rx="10" fill="none" stroke="#767676" stroke-width="1.5"/>
+        <path d="M70 224 h60 M78 218 l-8 6 l8 6 M122 218 l8 6 l-8 6" stroke="#FF6B3D" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="t"><span class="ms">height</span><span class="title-m">Altura</span></div>
+      <p class="body-m">Preenche a altura da tela e corta as laterais. Arraste para ver o resto da página.</p>
+      <ul><li>Bom para páginas largas (página dupla escaneada)</li><li>Toque nas bordas continua virando a página</li></ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

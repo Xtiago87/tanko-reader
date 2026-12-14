@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=800">
+<title>13a · Pastas da biblioteca — tablet em pé · TankoReader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..400,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="assets/amoled.css">
+<style>
+  /* Window size class: MEDIUM. Rail + 1 painel; Configurações → Pastas empilha como no celular. */
+  .body { flex: 1; display: flex; min-height: 0; }
+  .main { flex: 1; min-width: 0; padding: var(--s-6) var(--s-8) 0 var(--s-4); position: relative; }
+  .top { display: flex; align-items: center; gap: var(--s-2); margin-left: -12px; }
+  .lead { margin: var(--s-2) 0 var(--s-6); max-width: 520px; }
+  .folders { padding: 0; max-width: 640px; }
+  .folders .folder { padding: var(--s-4) var(--s-2) var(--s-4) var(--s-3); }
+  .folders-note { padding-left: var(--s-2); max-width: 640px; }
+  .snackbar { left: var(--s-4); bottom: var(--s-8); width: 560px; }
+</style>
+</head>
+<body>
+<div class="screen tab-p">
+  <div class="statusbar"><span>21:41</span><span class="icons"><span class="ms">wifi</span><span class="ms">battery_5_bar</span></span></div>
+  <div class="body">
+    <nav class="rail">
+      <div class="logo">T<span>.</span></div>
+      <div class="item"><div class="pill"><span class="ms">menu_book</span></div>Mangá</div>
+      <div class="item"><div class="pill"><span class="ms">auto_stories</span></div>HQ</div>
+      <div class="item"><div class="pill"><span class="ms">view_day</span></div>Webtoon</div>
+      <div class="spacer"></div>
+      <div class="item on" style="margin-bottom:var(--s-6)"><div class="pill"><span class="ms fill">settings</span></div>Ajustes</div>
+    </nav>
+    <main class="main">
+      <div class="top"><span class="iconbtn"><span class="ms">arrow_back</span></span><span class="headline-m">Pastas da biblioteca</span></div>
+      <div class="body-l muted lead">Cada pasta vira uma seção da biblioteca, nesta ordem. Arraste para reordenar.</div>
+      <div class="folders">
+        <div class="folder">
+          <span class="drag"><span class="ms">drag_indicator</span></span>
+          <span class="ic"><span class="ms fill">folder</span></span>
+          <div class="grow">
+            <div class="t">Mangá</div>
+            <div class="p">Armazenamento interno › Livros › Mangá</div>
+            <div class="m"><span class="n">10 séries</span><span class="dir rtl"><span class="ms">format_textdirection_r_to_l</span>Direita → esquerda</span></div>
+          </div>
+          <span class="iconbtn muted"><span class="ms">close</span></span>
+        </div>
+        <div class="folder">
+          <span class="drag"><span class="ms">drag_indicator</span></span>
+          <span class="ic"><span class="ms fill">folder</span></span>
+          <div class="grow">
+            <div class="t">HQ</div>
+            <div class="p">Cartão SD › Quadrinhos › HQ</div>
+            <div class="m"><span class="n">6 séries</span><span class="dir"><span class="ms">format_textdirection_l_to_r</span>Esquerda → direita</span></div>
+          </div>
+          <span class="iconbtn muted"><span class="ms">close</span></span>
+        </div>
+        <div class="folder">
+          <span class="drag"><span class="ms">drag_indicator</span></span>
+          <span class="ic"><span class="ms fill">folder</span></span>
+          <div class="grow">
+            <div class="t">Webtoon</div>
+            <div class="p">Armazenamento interno › Download › Webtoon</div>
+            <div class="m"><span class="n">Lendo pastas… 3 séries até agora</span><span class="dir"><span class="ms">format_textdirection_l_to_r</span>Esquerda → direita</span></div>
+          </div>
+          <span class="iconbtn muted"><span class="ms">close</span></span>
+        </div>
+        <div class="folder-add"><span class="ms">create_new_folder</span>Adicionar pasta</div>
+      </div>
+      <div class="folders-note"><span class="ms">info</span><span>Remover uma pasta só tira ela da biblioteca. Os arquivos continuam no aparelho. Pastas novas começam em esquerda → direita; toque na direção para trocar.</span></div>
+      <div class="snackbar"><span style="flex:1">Webtoon adicionada · esquerda → direita</span><span class="act">Trocar direção</span></div>
+    </main>
+  </div>
+  <div class="navbar"></div>
+</div>
+</body>
+</html>
