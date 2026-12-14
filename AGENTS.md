@@ -66,7 +66,7 @@ Regras:
 5. Funciona com qualquer profundidade (mangá costuma ter 2 níveis, HQ 3).
 6. **Ordenação natural** ("Cap 2" antes de "Cap 10"), ignorando maiúsculas e acentos.
 7. **Capa** = primeira página do primeiro arquivo da série (gerada uma vez e cacheada em disco).
-8. Cada seção tem **direção padrão** configurável (Mangá = RTL, HQ = LTR), sobrescrevível por série.
+8. Cada seção tem **direção padrão** configurável: direção definida pelo usuário em cada seção (padrão esquerda → direita), sobrescrevível por série. A direção nunca é deduzida do nome da pasta.
 
 Performance (obrigatório):
 - **Não usar `DocumentFile.listFiles()`/`getName()` para varrer a árvore.** Usar `DocumentsContract.buildChildDocumentsUriUsingTree` + `ContentResolver.query` pedindo só as colunas necessárias.
@@ -77,7 +77,7 @@ Performance (obrigatório):
 ## 5. Leitor (regras de UX)
 
 - **Uma página por tela** como padrão em todos os aparelhos. Tablet é usado **em pé**.
-- Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela), **"Largura"** e **"Altura"** (corta as laterais e permite arrastar); lembrado por série.
+- Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela); **"Largura"** (preenche a largura e rola na vertical, sem cortar as laterais); **"Altura"** (preenche a altura, corta as laterais e permite arrastar na horizontal). Lembrado por série.
 - Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
 - **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
@@ -92,7 +92,7 @@ Performance (obrigatório):
 ## 6. Design
 
 - Seguir os arquivos em `docs/design/` (mockups HTML aprovados) e `docs/design/design-tokens.md`.
-- Enquanto não houver design aprovado, **não inventar visual**: implementar estrutura e lógica com o tema Material 3 padrão.
+- O design aprovado está em `docs/design/`; **não inventar visual** fora dele.
 - Princípios: limpo, tipografia boa, muito respiro, conteúdo (capas e páginas) em primeiro plano, dark mode impecável.
 - Fundo sempre preto puro (#000) no tema escuro. Cor de destaque fixa por padrão; opção nas configurações para usar a cor dinâmica do sistema só no destaque.
 - Configurações tem: "Pastas da biblioteca", "Procurar arquivos novos", "Tema" (claro/escuro/sistema), "Cor do sistema no destaque" e "Sobre" (versão do app).
