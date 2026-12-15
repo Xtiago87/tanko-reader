@@ -230,3 +230,66 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Motivo:** não expor o e-mail de trabalho daqui para frente. Reescrever a `main` não tiraria o e-mail dos commits guardados nos PRs antigos; só recriando o repositório, o que não vale o trabalho. É um e-mail de trabalho que já aparece em assinaturas e documentos. O commit `8568a31` continua com ele. Decisão e motivo informados para o diário (PR #31).
 - **Cuidado:** `design/5-b-papel` e `design/6-c-material-you` não foram mergeadas e guardam os prints das direções B e C citados em [fase-1-design.md](fase-1-design.md). Apagá-las quebra esses links.
 - **Link:** [PR #30](https://github.com/Xtiago87/tanko-reader/pull/30), 1ª e 2ª rodadas do Revisor.
+
+## D-026 — Motor de renderização: PdfRenderer do sistema
+
+- **Fase:** 3
+- **Contexto:** o AGENTS.md §3 deixou o motor para a Fase 3, atrás da interface `PageRenderer`. Dois agentes implementaram um motor cada, em paralelo: PdfRenderer (#9) e PDFium (#10).
+- **Opções:** (a) `android.graphics.pdf.PdfRenderer`, do sistema e sem dependência ([PR #32](https://github.com/Xtiago87/tanko-reader/pull/32)); (b) PDFium pela binding `io.legere:pdfiumandroid` 2.0.3 ([PR #33](https://github.com/Xtiago87/tanko-reader/pull/33)). O próprio #33 já tinha descartado as bindings `barteksc` (2018) e `mhiew` (2022) por falta de manutenção.
+- **Escolha:** (a). O #33 foi fechado sem merge.
+- **Motivo:** nas palavras do Tiago, no tablet real a diferença entre os dois foi imperceptível, então ficou o nativo, que não depende de mantenedor externo, e as otimizações valem para qualquer motor. O fechamento do #33 cita ainda os +18 MB de bibliotecas nativas do PDFium. A medição posterior no mesmo harness deu empate nos frames perdidos (6,2–6,6% × 6,2–7,0%) e o PdfRenderer à frente no render por página (64,8 × 70,6 ms) e no zoom (55,9 × 63,8 ms). Ela confirmou a decisão, mas veio depois dela. O modelo do tablet e os números medidos nele: não registrados.
+- **Link:** [issue #11](https://github.com/Xtiago87/tanko-reader/issues/11) (comentário de fechamento), [PR #33](https://github.com/Xtiago87/tanko-reader/pull/33) (comentário de fechamento), merge em `f499438`.
+
+## D-027 — `PageRenderer` ganha `pageSize` e `renderRegion`; zoom re-renderiza só a região visível
+
+- **Fase:** 3
+- **Contexto:** o prompt pedia re-render em alta resolução ao dar zoom. Re-renderizar a página inteira a 2,5× no tablet daria ~90–96 MB por bitmap.
+- **Opções:** (a) re-renderizar a página inteira ampliada; (b) renderizar só a região visível, num bitmap do tamanho da tela.
+- **Escolha:** (b), nos dois PRs, cada agente por conta própria. A interface ganhou `pageSize(index)` e `renderRegion(...)`. A assinatura do #32 (`PageSize(Int)`, `PageRegion`) ficou; a do #33 (`PageSize(Float)`, `android.graphics.Rect`) não foi copiada.
+- **Motivo:** memória limitada ao tamanho da tela em qualquer nível de zoom, com 40–64 ms por tile. Trocar a assinatura seria mudança sem ganho, porque o comportamento é o mesmo. A unificação fica para o #14, se fizer falta.
+- **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32) ("Atualização de 15/12"), `render/PageRenderer.kt`.
+
+## D-028 — Upload antecipado para a GPU com `prepareToDraw()`, sem `recycle()`
+
+- **Fase:** 3
+- **Contexto:** o upload da textura caía no primeiro frame em que a página aparecia, e isso aumentava os frames perdidos e a cauda (P90/P99).
+- **Opções:** deixar o upload para o desenho ou chamar `Bitmap.prepareToDraw()` logo depois do render. Para liberar memória: `recycle()` ao sair da janela ou só soltar a referência.
+- **Escolha:** `prepareToDraw()` nas páginas da janela e no tile de zoom, com a thread de render em prioridade de background. Os bitmaps fora da janela só perdem a referência (no #33, o `recycle()` vinha 300 ms depois).
+- **Motivo:** no #32, P90/P99 caíram de 28,5/73 ms para ~20/36 ms; no #33, os frames perdidos no tablet caíram de ~9,5% para ~6,9%. O `recycle()` imediato arrisca crash se o Compose ainda estiver desenhando o bitmap. O pool de bitmaps (`inBitmap`) ficou como pendência.
+- **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32), [PR #33](https://github.com/Xtiago87/tanko-reader/pull/33) (commit `dcfa048`).
+
+## D-029 — Teste de jank com `FrameMetrics`, frames reais e linha de base na mesma execução
+
+- **Fase:** 3
+- **Contexto:** o prompt pedia um teste instrumentado que vira 50 páginas medindo frames perdidos. O emulador perde frames mesmo sem renderizar nada.
+- **Opções:** `JankStats` ou Macrobenchmark (dependência ou módulo novo) × `FrameMetrics` do sistema; relógio de teste do Compose × `ActivityScenario` com frames reais; limite absoluto × comparação com uma linha de base (o mesmo pager, sem PDF) medida na mesma execução.
+- **Escolha:** `FrameMetrics`, `ActivityScenario` e linha de base na mesma execução. O teste falha acima de +15 p.p. sobre a linha de base. Em 15/12, a animação passou para o `rememberCoroutineScope()` da composição.
+- **Motivo:** sem dependência nova (AGENTS.md §8). O relógio de teste não gera frames reais, e um limite absoluto é instável no emulador. Animar em `AndroidUiDispatcher.Main` somava um frame de latência: até a linha de base perdia ~17%, e com a correção caiu para 6,5–7,9%. O Revisor sugeriu apertar a margem para ~8 p.p., e isso não foi feito.
+- **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32), commit `00e9d43` (`test(9)`).
+
+## D-030 — Comparar os motores no mesmo harness, emulador e sessão, em sequência
+
+- **Fase:** 3
+- **Contexto:** em 14/12, o #32 mostrava ~15% de frames perdidos no tablet e o #33 ~7%. Cada agente usou o seu próprio teste e a sua própria tela de debug, e os dois disputaram o mesmo emulador.
+- **Opções:** (a) comparar os números publicados nos PRs; (b) rodar os dois motores no mesmo harness (o do #33), no mesmo emulador e na mesma sessão, em execuções alternadas.
+- **Escolha:** (b), feita pelo agente do #32 na rodada de 15/12, com 3 execuções alternadas no `Pixel_Tablet`. O adaptador ficou fora do repositório.
+- **Motivo:** com harnesses diferentes, os números não são comparáveis. A diferença vinha do teste e da tela de debug do #32, não do motor. Medir em sequência evita que um motor roube CPU do outro.
+- **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32) ("Atualização de 15/12"), commit `fe40f76` (`perf(9)`).
+
+## D-031 — Itens da revisão do #32 vão para o leitor completo (#14), não para a tela de debug
+
+- **Fase:** 3
+- **Contexto:** o Revisor aprovou o #32 com 4 problemas de robustez não bloqueantes: documento que não fecha, exceções e OOM que derrubam o app, zoom que não zera ao girar e código de debug no APK de release.
+- **Opções:** (a) corrigir na tela de debug antes do merge; (b) registrar na issue do leitor completo e corrigir lá.
+- **Escolha:** (b). Um comentário na issue #14 traz cada item com arquivo:linha no commit `652df39`, sugestão de correção e teste esperado. Os nits 5 (teste de jank) e 6 (nome dos prints) não foram levados.
+- **Motivo:** o Revisor disse que os itens 1 e 2 "devem ir junto para o leitor de verdade, #14", e a tela de debug não é o leitor do produto. Segue a dica da Fase 2: não bloqueante vira issue, não pendência no PR. Quem decidiu, e se houve outro motivo: não registrado.
+- **Link:** [comentário na issue #14](https://github.com/Xtiago87/tanko-reader/issues/14#issuecomment-7751859167), revisão do [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32).
+
+## D-032 — PDF com direitos autorais fora do repositório; prints com a página coberta; PDF sintético nos testes
+
+- **Fase:** 3
+- **Contexto:** a medição real precisava de um mangá de verdade (o "Volume 01.pdf", 197 páginas, 79 MB), que tem direitos autorais, e o repositório é público.
+- **Opções:** não registradas além da escolha.
+- **Escolha:** o PDF vai só para o emulador, por `adb push`, e nunca entra no repositório. As telas de debug têm uma chave "Cobrir página", e os prints do Volume 01 saem com a página coberta (só nome e métricas aparecem). Os testes instrumentados e os prints de nitidez e RTL usam um PDF sintético gerado com `PdfDocument`.
+- **Motivo:** não publicar conteúdo de terceiros. O Revisor conferiu os prints e que não há `.pdf` no `git ls-files`.
+- **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32), [PR #33](https://github.com/Xtiago87/tanko-reader/pull/33) (commit `c3201f6`).
