@@ -169,3 +169,70 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - Peça ao Revisor e ao QA a mesma linha de início e fim que o implementador já registra.
 - Para um não bloqueante que se repete em várias rodadas, abra uma issue em vez de levar como pendência no PR.
 - Ao decidir no chat, diga o motivo em uma frase (a dica da Fase 1 continua valendo).
+
+---
+
+## Fase 3 — Motor de renderização
+
+### Números
+
+| Métrica | Valor |
+| --- | --- |
+| Agentes que rodaram | 3: agente do PdfRenderer, agente do PDFium e Revisor. Todos com Claude Code (CLI) / Opus 5.5 |
+| PRs abertos na fase | 2 (#32, #33) |
+| PRs mergeados | 1 (#32, por squash em `f499438`) |
+| PRs descartados (fechados sem merge) | 1 (#33, PDFium) |
+| Rodadas de revisão por PR | #32: 1 (aprovado, 6 pontos não bloqueantes) · #33: 0 |
+| Itens da revisão levados para outra issue | 4 (para a #14). 2 nits não aplicados |
+| Commits depois da última revisão | 0 |
+| Tempo do agente PdfRenderer | 60 min em 3 janelas (27 + 6 + 27 min) |
+| Tempo do agente PDFium | 64 min, com uma pausa à espera do emulador (duração não registrada) |
+| Tempo do Revisor | não registrado |
+| Teste no tablet real (mantenedor) | ~8 min (14/12, ~17:40–17:48), Galaxy Tab S10 FE, subjetivo, sem números medidos no aparelho |
+| Da abertura do último PR do duelo à decisão | ~3h (14:49 → ~17:48 de 14/12); a decisão chegou ao GitHub em 15/12, às 17:34 |
+| Abertura dos 2 PRs do duelo | 14/12, 14:13 e 14:49 (36 min de diferença; os dois começaram às 13:46) |
+| Do início ao merge | ~29h40 (14/12 13:46 → 15/12 19:26) |
+| Da revisão ao merge | 1h23 (18:03 → 19:26) |
+| CI | 4 execuções nos dois PRs, todas verdes, de 1:45 a 2:11 min |
+| Tamanho | #32: 28 arquivos, +1754/−5 · #33: 25 arquivos, +1545/−4 |
+| Testes | #32: 13 unitários + 8 instrumentados · #33: 13 unitários + 1 instrumentado |
+| Prints | #32: 11 PNG (1,2 MB) na `main` · #33: 7 PNG (~786 KB) só na branch |
+| Frames perdidos no tablet, 14/12 (cada um com o seu teste) | PdfRenderer 14,7–15,2% · PDFium 6,8% |
+| Frames perdidos no tablet, 15/12 (mesmo harness) | PdfRenderer 6,2–6,6% · PDFium 6,2–7,0% |
+| APK | PdfRenderer: +0 · PDFium: +18,2 MB de `.so` |
+| Comentários humanos | 3 (fechamento do #33, da #10 e da #11) |
+| Issues fechadas | 3 (#9, #10, #11) |
+
+### O que funcionou
+
+- **O duelo em paralelo, de novo.** O mesmo prompt foi usado nos dois worktrees, trocando só o motor. Os dois PRs chegaram completos e comparáveis, cada um com motor, tela de debug, teste de 50 viradas, números e prós/contras. Os dois agentes chegaram sozinhos às mesmas duas otimizações (zoom só na região visível e `prepareToDraw`). Quando o mantenedor pediu para portar as otimizações do perdedor, elas já estavam no vencedor (D-027, D-028).
+- **A decisão ficou com o humano, no aparelho real.** O mantenedor instalou os dois APKs no tablet e decidiu pelo que sentiu lendo: diferença imperceptível, então fica o motor nativo, sem dependência externa. Os números de emulador serviram de apoio, não de árbitro (D-026).
+- **Desconfiar de uma diferença grande demais.** O PDFium "perdia metade dos frames" do PdfRenderer. Em vez de aceitar o número, o agente do #32 rodou os dois motores no mesmo harness e achou a causa no teste (`AndroidUiDispatcher.Main` com relógio próprio) e na tela de debug (recomposição do pager a cada 500 ms). O motor não tinha nada a ver. Deu empate técnico (D-029, D-030).
+- **Medir em sequência.** Os dois agentes disputaram o mesmo emulador, e a saída foi um medir depois do outro. Isso também deixa a comparação justa, sem um motor roubar CPU do outro no mesmo host.
+- **Linha de base na mesma execução.** Comparar com o pager vazio, no mesmo aparelho e na mesma execução, separou o custo do motor do custo do emulador, que já perdia frames sozinho.
+- **O cuidado com o PDF de teste.** O mangá real ficou fora do repositório, os prints dele saíram com a página coberta e os testes usam um PDF sintético. O Revisor conferiu os prints um a um (D-032).
+- **Não bloqueante virou issue.** Os 4 itens de robustez da revisão do #32 foram para a issue #14, com arquivo:linha, sugestão e teste esperado, em vez de serem corrigidos numa tela de debug que não vai para o produto. É a dica da Fase 2 aplicada (D-031).
+- **Registro com horário nos dois agentes.** É a primeira fase com a duração de todos os implementadores, inclusive do perdedor.
+
+### Atritos
+
+- **Dois agentes, um emulador.** Os dois precisavam do `Pixel_Tablet`, com o mesmo `applicationId`, e o `connectedAndroidTest` desinstala o app no fim: um agente apagaria o app do outro no meio da medição. O agente 1 tentou uma 2ª instância `-read-only` (recusada) e mediu primeiro num `Pixel` só dele. O agente 2 parou e perguntou. Os dois dependeram do mantenedor para liberar o tablet.
+- **Números incomparáveis no primeiro dia.** Cada agente escreveu o seu teste de jank e a sua tela de debug, e os percentuais publicados em 14/12 não podiam ser comparados. A diferença vinha do teste e da tela de debug do #32, não do motor. Foi preciso uma segunda rodada para descobrir isso.
+- **O empate veio depois da decisão.** O mantenedor escolheu no tablet real antes de saber que os números de emulador do dia 14 estavam distorcidos. Desta vez a medição confirmou a escolha, mas a ordem poderia ter sido a inversa.
+- **Teste no aparelho real só subjetivo.** Foram ~8 minutos lendo e virando páginas com zoom, sem números medidos no aparelho e sem comparar a nitidez de forma específica, que o prompt da #11 pedia. Foi feito num Samsung Galaxy Tab S10 FE. Bastou para ver que a diferença era imperceptível, mas não deixou números de aparelho real para o diário. E a decisão só chegou ao GitHub quase 24 horas depois do teste.
+- **O perdedor não foi revisado.** De novo, como na Fase 1, o PR do duelo que perdeu não passou pelo Revisor. O vencedor só foi revisado depois da decisão.
+- **Prints do perdedor fora da `main`.** Os 7 prints do PDFium existem só na branch `feat/10-motor-pdfium`. Resolvido como na Fase 1: a branch não será apagada, e os links do diário continuam válidos.
+- **APKs com assinaturas diferentes.** O APK da QA no emulador tinha outra chave, e a 1ª execução do teste falhou com `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (o mesmo atrito da Fase 2).
+- **Nits que ficaram.** Os prints 09–10 do #32 mostram 93 páginas com "60" no nome, e a margem do teste de jank continua em 15 p.p.
+- **Autoria escondida pela conta única.** O comentário na #14 foi escrito pelo agente do #32 a pedido do Tiago, mas aparece como do mantenedor, porque o `gh` usa a conta dele. Só dá para saber quem escreveu perguntando. O mesmo vale para as revisões (D-002).
+
+### Dicas
+
+- Num duelo com medição, **separe o emulador por agente** (um AVD com nome próprio para cada um) ou combine a ordem de uso no prompt. Os dois APKs têm o mesmo `applicationId`, e o `connectedAndroidTest` desinstala o app.
+- **Dê o harness de medição pronto aos dois agentes**, ou peça que o segundo rode o teste do primeiro. Números de testes diferentes não se comparam. É a mesma lição do script de prints da Fase 1.
+- Antes de comparar motores, **rode a linha de base** (a mesma UI sem o motor). Se ela já perde muitos frames, o problema é o teste ou o emulador.
+- Quando a diferença entre dois candidatos for grande demais, **meça os dois no mesmo harness** antes de acreditar.
+- Ao testar no aparelho real, anote **modelo, data e o que foi comparado** (fluidez, nitidez, números da tela de debug), nem que seja em um comentário na issue de decisão. Se a tela de debug já mostra métricas, um print dela no aparelho real custa pouco.
+- Quando um agente publicar algo com o `gh` da sua conta, peça que ele assine o texto ("Escrito por: Claude Code / Opus 5.5, agente do #N"), como o Revisor já faz.
+- Para conteúdo com direitos autorais: arquivo fora do repositório, chave de "cobrir página" na tela de debug desde o primeiro dia e PDF sintético nos testes.
+- Ao fechar o perdedor, decida se os prints dele vêm para `docs/diario/artefatos/` ou se a branch fica guardada. Neste projeto, a regra é não apagar as branches perdedoras.

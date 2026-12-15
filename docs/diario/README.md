@@ -27,7 +27,7 @@ docs/diario/
 | 0 | Base do repositório: AGENTS.md, CI, template de PR, estrutura de pastas | Concluída em 13/12/2026 ([fase-0-base.md](fase-0-base.md)) |
 | 1 | Design (mockups e design tokens) | Concluída em 14/12/2026 ([fase-1-design.md](fase-1-design.md)) |
 | 2 | Projeto Android base | Concluída em 14/12/2026 ([fase-2-fundacao.md](fase-2-fundacao.md)) |
-| 3 | Motor de renderização de PDF | — |
+| 3 | Motor de renderização de PDF | Concluída em 15/12/2026 ([fase-3-motor.md](fase-3-motor.md)) |
 | 4 | MVP: biblioteca, leitor, configurações | — |
 
 ### Fase 0 — Base
@@ -53,10 +53,19 @@ docs/diario/
 - 11:41–13:26: 4 rodadas do Revisor (mudanças pedidas → aprovado ×3) e, pela primeira vez, 2 rodadas do QA visual (celular e tablet). Entram no AGENTS.md a trava de orientação global (§5) e a regra de que nenhum dado sai do aparelho (§7). Os commits da branch passam para o e-mail noreply.
 - 13:28: merge por squash em `3fea20b`. Issue #8 fechada.
 
+### Fase 3 — Motor de renderização
+
+- 14/12/2026, 13:46: dois agentes (Claude Code / Opus 5.5) começam o duelo em paralelo, um com o PdfRenderer do sistema (#9) e outro com o PDFium (#10). Os dois disputam o emulador do tablet e medem em sequência.
+- 14:13: PR [#32](https://github.com/Xtiago87/tanko-reader/pull/32) (PdfRenderer, sem dependência). 14:49: PR [#33](https://github.com/Xtiago87/tanko-reader/pull/33) (PDFium via `pdfiumandroid`, +18,2 MB no APK). Nos números de cada um, o PDFium perde metade dos frames (6,8% × ~15% no tablet).
+- 14/12, ~17:40–17:48: o mantenedor testa os dois APKs de debug num Samsung Galaxy Tab S10 FE, lendo o mesmo volume, sem medir números. A diferença é imperceptível e fica o PdfRenderer, que é nativo e não depende de mantenedor externo. 15/12, 17:34: o #33 é fechado sem merge. A branch dele fica guardada, com os prints.
+- 15/12, 17:33–18:00: o agente do #32 roda os dois motores no mesmo harness e dá empate (6,2–6,6% × 6,2–7,0%). A diferença anterior vinha do teste e da tela de debug do #32. As otimizações do #33 já estavam no #32.
+- 18:03: Revisor aprova o #32 com 6 pontos não bloqueantes. 19:24: os 4 de robustez vão para a issue #14, num comentário escrito pelo agente do #32. 19:26: merge por squash em `f499438`. 20:29: issue #11 fechada.
+
 ## Índice
 
 - [Fase 0 — Base do repositório](fase-0-base.md)
 - [Fase 1 — Design](fase-1-design.md)
 - [Fase 2 — Fundação](fase-2-fundacao.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2)
+- [Fase 3 — Motor de renderização](fase-3-motor.md)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3)
 - [Estudo do Orca](estudo-orca.md)
