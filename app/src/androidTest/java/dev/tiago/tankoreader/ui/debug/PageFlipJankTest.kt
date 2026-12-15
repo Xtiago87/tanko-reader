@@ -18,17 +18,18 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.render.SyntheticPdf
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,7 +89,7 @@ class PageFlipJankTest {
             pager = { pager },
             ready = { viewModel.pages.value.keys.containsAll(listOf(0, 1, 2)) },
             cachedPages = { viewModel.pages.value.size },
-            metrics = { viewModel.uiState.value.metrics },
+            metrics = { viewModel.metrics.value },
         )
 
         assertEquals(FLIPS, baselinePager?.currentPage)
@@ -112,11 +113,15 @@ class PageFlipJankTest {
         metrics: () -> RenderMetrics,
     ): JankReport {
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            var uiScope: CoroutineScope? = null
             scenario.onActivity { activity ->
-                activity.setContent(content = content)
+                activity.setContent {
+                    uiScope = rememberCoroutineScope()
+                    content()
+                }
                 afterContentSet()
             }
-            waitUntil("pager ready") { pager() != null && ready() }
+            waitUntil("pager ready") { uiScope != null && pager() != null && ready() }
 
             val frames = Collections.synchronizedList(mutableListOf<FrameSample>())
             val metricsThread = HandlerThread("frame-metrics").apply { start() }
@@ -134,13 +139,15 @@ class PageFlipJankTest {
             var maxCachedPages = 0
             val startNs = System.nanoTime()
             runBlocking {
-                withContext(AndroidUiDispatcher.Main) {
+                // Animates on the composition's own scope (the Recomposer's frame clock), like a real
+                // UI event would; AndroidUiDispatcher.Main has a separate clock that adds a frame of latency.
+                requireNotNull(uiScope).launch {
                     val state = requireNotNull(pager())
                     for (target in 1..FLIPS) {
                         state.animateScrollToPage(target)
                         maxCachedPages = maxOf(maxCachedPages, cachedPages())
                     }
-                }
+                }.join()
             }
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000
             instrumentation.waitForIdleSync()
