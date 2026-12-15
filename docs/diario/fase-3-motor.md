@@ -137,7 +137,7 @@ Motivo, nas palavras do Tiago: no tablet real a diferença entre os dois foi imp
 
 No comentário de fechamento do #33: "No tablet real a diferença de fluidez entre PDFium e PdfRenderer foi imperceptível, e o PdfRenderer (#32) é nativo: sem dependência externa, sem os +18 MB de bibliotecas nativas e sem depender de uma lib com um mantenedor só." No fechamento da #11 entram também os números do mesmo harness: frames perdidos empatados, e o PdfRenderer à frente em render por página (64,8 × 70,6 ms) e no zoom (55,9 × 63,8 ms).
 
-Como foi o teste, segundo o Tiago: um tablet Samsung (modelo não registrado), com os APKs de debug dos PRs #32 e #33 e o mesmo Volume 01. **Não houve números medidos no aparelho.** A avaliação foi subjetiva, lendo e virando páginas com zoom, e a fluidez foi considerada imperceptivelmente diferente. A nitidez não foi comparada de forma específica, embora o prompt da #11 pedisse "fluidez, nitidez e os números da tela de debug".
+Como foi o teste, segundo o Tiago: um Samsung Galaxy Tab S10 FE, com os APKs de debug dos PRs #32 e #33 e o mesmo Volume 01. **Não houve números medidos no aparelho.** A avaliação foi subjetiva, lendo e virando páginas com zoom, e a fluidez foi considerada imperceptivelmente diferente. A nitidez não foi comparada de forma específica, embora o prompt da #11 pedisse "fluidez, nitidez e os números da tela de debug".
 
 A decisão foi tomada no fim da tarde de 14/12, mas só chegou ao GitHub em 15/12: às 17:33 começou a rodada do agente 1 e às 17:34 o #33 foi fechado.
 

@@ -188,7 +188,7 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 | Tempo do agente PdfRenderer | 60 min em 3 janelas (27 + 6 + 27 min) |
 | Tempo do agente PDFium | 64 min, com uma pausa à espera do emulador (duração não registrada) |
 | Tempo do Revisor | não registrado |
-| Teste no tablet real (mantenedor) | ~8 min (14/12, ~17:40–17:48), subjetivo, sem números medidos no aparelho |
+| Teste no tablet real (mantenedor) | ~8 min (14/12, ~17:40–17:48), Galaxy Tab S10 FE, subjetivo, sem números medidos no aparelho |
 | Da abertura do último PR do duelo à decisão | ~3h (14:49 → ~17:48 de 14/12); a decisão chegou ao GitHub em 15/12, às 17:34 |
 | Abertura dos 2 PRs do duelo | 14/12, 14:13 e 14:49 (36 min de diferença; os dois começaram às 13:46) |
 | Do início ao merge | ~29h40 (14/12 13:46 → 15/12 19:26) |
@@ -219,7 +219,7 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Dois agentes, um emulador.** Os dois precisavam do `Pixel_Tablet`, com o mesmo `applicationId`, e o `connectedAndroidTest` desinstala o app no fim: um agente apagaria o app do outro no meio da medição. O agente 1 tentou uma 2ª instância `-read-only` (recusada) e mediu primeiro num `Pixel` só dele. O agente 2 parou e perguntou. Os dois dependeram do mantenedor para liberar o tablet.
 - **Números incomparáveis no primeiro dia.** Cada agente escreveu o seu teste de jank e a sua tela de debug, e os percentuais publicados em 14/12 não podiam ser comparados. A diferença vinha do teste e da tela de debug do #32, não do motor. Foi preciso uma segunda rodada para descobrir isso.
 - **O empate veio depois da decisão.** O mantenedor escolheu no tablet real antes de saber que os números de emulador do dia 14 estavam distorcidos. Desta vez a medição confirmou a escolha, mas a ordem poderia ter sido a inversa.
-- **Teste no aparelho real só subjetivo.** Foram ~8 minutos lendo e virando páginas com zoom, sem números medidos no aparelho e sem comparar a nitidez de forma específica, que o prompt da #11 pedia. O modelo do tablet não foi registrado. Bastou para ver que a diferença era imperceptível, mas não deixou números de aparelho real para o diário. E a decisão só chegou ao GitHub quase 24 horas depois do teste.
+- **Teste no aparelho real só subjetivo.** Foram ~8 minutos lendo e virando páginas com zoom, sem números medidos no aparelho e sem comparar a nitidez de forma específica, que o prompt da #11 pedia. Foi feito num Samsung Galaxy Tab S10 FE. Bastou para ver que a diferença era imperceptível, mas não deixou números de aparelho real para o diário. E a decisão só chegou ao GitHub quase 24 horas depois do teste.
 - **O perdedor não foi revisado.** De novo, como na Fase 1, o PR do duelo que perdeu não passou pelo Revisor. O vencedor só foi revisado depois da decisão.
 - **Prints do perdedor fora da `main`.** Os 7 prints do PDFium existem só na branch `feat/10-motor-pdfium`. Resolvido como na Fase 1: a branch não será apagada, e os links do diário continuam válidos.
 - **APKs com assinaturas diferentes.** O APK da QA no emulador tinha outra chave, e a 1ª execução do teste falhou com `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (o mesmo atrito da Fase 2).
