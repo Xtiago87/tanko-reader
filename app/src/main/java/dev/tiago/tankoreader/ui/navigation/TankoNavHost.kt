@@ -10,6 +10,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.tiago.tankoreader.BuildConfig
+import dev.tiago.tankoreader.ui.debug.RendererDebugScreen
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersScreen
 import dev.tiago.tankoreader.ui.group.GroupScreen
 import dev.tiago.tankoreader.ui.library.LibraryScreen
@@ -64,6 +66,11 @@ fun TankoNavHost(
                 onOpenGroup = { navController.navigateFrom(entry, Route.Group(SAMPLE_GROUP_ID)) },
                 onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
                 onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
+                onOpenRendererDebug = if (BuildConfig.DEBUG) {
+                    { navController.navigateFrom(entry, Route.RendererDebug) }
+                } else {
+                    null
+                },
             )
         }
         composable<Route.Group> { entry ->
@@ -98,6 +105,11 @@ fun TankoNavHost(
                 // "Ajustes" in the rail goes back to Settings.
                 onOpenSettings = { navController.popFrom(entry) },
             )
+        }
+        if (BuildConfig.DEBUG) {
+            composable<Route.RendererDebug> { entry ->
+                RendererDebugScreen(onBack = { navController.popFrom(entry) })
+            }
         }
     }
 }

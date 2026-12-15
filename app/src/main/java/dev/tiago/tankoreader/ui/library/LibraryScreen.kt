@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.ui.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
@@ -41,6 +44,8 @@ import dev.tiago.tankoreader.ui.components.usesNavigationRail
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 
+const val RENDERER_DEBUG_ENTRY_TAG = "renderer_debug_entry"
+
 /**
  * Library placeholder. Layout is chosen by window size class (never "is tablet"):
  * compact = app bar with wordmark and settings; medium = navigation rail + 1 pane (mockup 02a);
@@ -52,6 +57,7 @@ fun LibraryScreen(
     onOpenSeries: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRendererDebug: (() -> Unit)? = null,
 ) {
     if (!usesNavigationRail()) {
         PlaceholderScaffold(
@@ -59,7 +65,7 @@ fun LibraryScreen(
             actions = { SettingsIconButton(onClick = onOpenSettings) },
             modifier = modifier,
         ) {
-            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = false, expanded = false)
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, onOpenRendererDebug, wide = false, expanded = false)
         }
         return
     }
@@ -75,7 +81,7 @@ fun LibraryScreen(
                 .padding(start = Spacing.space4, top = Spacing.space6, end = Spacing.space8),
             verticalArrangement = Arrangement.spacedBy(Spacing.space4),
         ) {
-            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, wide = true, expanded = expanded)
+            LibraryPlaceholderContent(onOpenGroup, onOpenSeries, onOpenRendererDebug, wide = true, expanded = expanded)
         }
     }
 }
@@ -84,10 +90,19 @@ fun LibraryScreen(
 private fun LibraryPlaceholderContent(
     onOpenGroup: () -> Unit,
     onOpenSeries: () -> Unit,
+    onOpenRendererDebug: (() -> Unit)?,
     wide: Boolean,
     expanded: Boolean,
 ) {
-    Overline(stringResource(R.string.library_overline_series))
+    // Hidden entry to the Phase 3 renderer debug screen: long-press "Séries" (debug builds only).
+    val overlineModifier = if (onOpenRendererDebug != null) {
+        Modifier
+            .testTag(RENDERER_DEBUG_ENTRY_TAG)
+            .pointerInput(onOpenRendererDebug) { detectTapGestures(onLongPress = { onOpenRendererDebug() }) }
+    } else {
+        Modifier
+    }
+    Overline(stringResource(R.string.library_overline_series), overlineModifier)
     PlaceholderNote()
     if (expanded) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.space8)) {

@@ -69,4 +69,21 @@
     <!-- Library folders -->
     <string name="folders_title">Pastas da biblioteca</string>
     <string name="folders_body">Aqui você vai adicionar, remover e reordenar as pastas raiz. Nenhum arquivo é apagado ao remover.</string>
+
+    <!-- Renderer debug screen (Phase 3, debug builds only) -->
+    <string name="debug_renderer_title">Motor: PdfRenderer</string>
+    <string name="debug_renderer_open">Escolher PDF</string>
+    <string name="debug_renderer_empty">Escolha um PDF para medir o motor de renderização.</string>
+    <string name="debug_renderer_rtl">Direita → esquerda</string>
+    <string name="debug_renderer_cover">Cobrir página</string>
+    <string name="debug_renderer_covered">Página coberta</string>
+    <string name="debug_renderer_page_error">Não foi possível renderizar esta página.</string>
+    <string name="debug_renderer_error_password">Este PDF está protegido por senha.</string>
+    <string name="debug_renderer_error_corrupted">Este PDF está corrompido ou não é suportado.</string>
+    <string name="debug_renderer_error_unreadable">Não foi possível ler este arquivo.</string>
+    <string name="debug_metric_render">Render: média %1$.1f ms · última %2$.1f ms · máx. %3$.1f ms · %4$d págs.</string>
+    <string name="debug_metric_zoom">Zoom (região): média %1$.1f ms · renders: %2$d</string>
+    <string name="debug_metric_open">Abrir: %1$.1f ms · total de págs.: %2$d · viewport %3$d × %4$d px</string>
+    <string name="debug_metric_memory">Bitmaps: %1$.1f MB (%2$d págs.) · heap nativo %3$.1f MB · heap Java %4$.1f MB</string>
+    <string name="debug_metric_page">Pág. %1$d de %2$d · zoom %3$.1f×</string>
 </resources>

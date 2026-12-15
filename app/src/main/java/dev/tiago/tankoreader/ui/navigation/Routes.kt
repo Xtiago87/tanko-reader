@@ -11,4 +11,7 @@ sealed interface Route {
     @Serializable data class Reader(val documentId: Long) : Route
     @Serializable data object Settings : Route
     @Serializable data object LibraryFolders : Route
+
+    /** Phase 3 rendering-engine debug reader (debug builds only). */
+    @Serializable data object RendererDebug : Route
 }
