@@ -57,9 +57,9 @@ docs/diario/
 
 - 14/12/2026, 13:46: dois agentes (Claude Code / Opus 5.5) começam o duelo em paralelo, um com o PdfRenderer do sistema (#9) e outro com o PDFium (#10). Os dois disputam o emulador do tablet e medem em sequência.
 - 14:13: PR [#32](https://github.com/Xtiago87/tanko-reader/pull/32) (PdfRenderer, sem dependência). 14:49: PR [#33](https://github.com/Xtiago87/tanko-reader/pull/33) (PDFium via `pdfiumandroid`, +18,2 MB no APK). Nos números de cada um, o PDFium perde metade dos frames (6,8% × ~15% no tablet).
-- 14 → 15/12: o mantenedor testa os dois APKs no tablet real. A diferença é imperceptível e fica o PdfRenderer, que é nativo e não depende de mantenedor externo. 15/12, 17:34: o #33 é fechado sem merge.
+- 14/12, ~17:40–17:48: o mantenedor testa os dois APKs de debug num tablet Samsung, lendo o mesmo volume, sem medir números. A diferença é imperceptível e fica o PdfRenderer, que é nativo e não depende de mantenedor externo. 15/12, 17:34: o #33 é fechado sem merge. A branch dele fica guardada, com os prints.
 - 15/12, 17:33–18:00: o agente do #32 roda os dois motores no mesmo harness e dá empate (6,2–6,6% × 6,2–7,0%). A diferença anterior vinha do teste e da tela de debug do #32. As otimizações do #33 já estavam no #32.
-- 18:03: Revisor aprova o #32 com 6 pontos não bloqueantes. 19:24: os 4 de robustez vão para a issue #14. 19:26: merge por squash em `f499438`. 20:29: issue #11 fechada.
+- 18:03: Revisor aprova o #32 com 6 pontos não bloqueantes. 19:24: os 4 de robustez vão para a issue #14, num comentário escrito pelo agente do #32. 19:26: merge por squash em `f499438`. 20:29: issue #11 fechada.
 
 ## Índice
 

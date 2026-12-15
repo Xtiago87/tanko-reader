@@ -23,9 +23,9 @@ A decisão (issue #11) ficava com o mantenedor: instalar os dois APKs no tablet,
 | Agente 1, PdfRenderer (#9 → PR #32) | Claude Code (CLI, dentro do Orca) / Claude Opus 5.5 | 14/12, 13:46 → 14:13 (27 min) + medição no tablet, 14:15 → 14:21 (6 min). 15/12, 17:33 → 18:00 (27 min). **Total: 60 min** |
 | Agente 2, PDFium (#10 → PR #33) | Claude Code (CLI, worktree do Orca) / Claude Opus 5.5 | 14/12, 13:46 → 14:50. **64 min**, contando uma pausa à espera do emulador (duração da pausa: não registrada) |
 | Revisor (só no PR #32) | Claude Code (CLI, dentro do Orca) / Claude Opus 5.5 | não registrado; revisão publicada em 15/12 às 18:03 |
-| Mantenedor (decisão, #11) | teste manual dos dois APKs no tablet real | não registrado |
+| Mantenedor (decisão, #11) | teste manual dos dois APKs de debug no tablet real | ~8 min (14/12, ~17:40 → 17:48) |
 
-Os dois agentes começaram no mesmo minuto (13:46). Se a rodada de 15/12 do agente 1 rodou no mesmo chat ou num chat novo: não registrado. O agente 2 não teve segunda rodada. O PR #33 não passou pelo Revisor.
+Os dois agentes começaram no mesmo minuto (13:46). Se a rodada de 15/12 do agente 1 rodou no mesmo chat ou num chat novo: não registrado. O tempo do Revisor não foi medido. O comentário com os itens herdados na issue #14 (15/12, 19:24) também é do agente 1, fora das janelas do Registro: não registrado quanto tempo levou. O agente 2 não teve segunda rodada. O PR #33 não passou pelo Revisor.
 
 ## O que cada agente gerou
 
@@ -55,7 +55,7 @@ Prints em [`artefatos/fase-3/pdfrenderer/`](artefatos/fase-3/pdfrenderer/) (11 a
 - Tela de debug com a mesma entrada (toque longo em "SÉRIES"), `PageBitmapWindow`, "Cobrir páginas" desenhada no retângulo transformado (cobre também com zoom) e nome do arquivo lido de `OpenableColumns.DISPLAY_NAME`.
 - Testes: `PageMathTest` (13 unitários) e `PageTurnJankTest` (instrumentado, PDF sintético de 60 páginas com seed fixa, limite de sanidade de 50%).
 
-Prints (páginas cobertas): ficaram só na branch `feat/10-motor-pdfium`, commit `074f042`, e não vieram para a `main`:
+Prints (páginas cobertas): ficaram só na branch `feat/10-motor-pdfium`, commit `074f042`, e não vieram para a `main`. A branch **não será apagada**, pela mesma regra das branches `design/5-b-papel` e `design/6-c-material-you` da Fase 1, então os links continuam válidos:
 [01 tablet 50 páginas](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/01-tablet-50-paginas.png), [02 tablet zoom](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/02-tablet-zoom-alta-resolucao.png), [03 tablet RTL](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/03-tablet-rtl.png), [04 nitidez com PDF sintético](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/04-tablet-zoom-nitidez-pdf-sintetico.png), [05 celular 100 páginas](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/05-celular-100-paginas.png), [06 celular zoom](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/06-celular-zoom-alta-resolucao.png) e [07 PDF corrompido](https://github.com/Xtiago87/tanko-reader/blob/074f042/docs/diario/artefatos/fase-3/pdfium/07-celular-pdf-corrompido.png). São 7 PNG, ~786 KB.
 
 ## Linha do tempo
@@ -68,20 +68,20 @@ Prints (páginas cobertas): ficaram só na branch `feat/10-motor-pdfium`, commit
 | 14/12, 14:15–14:21 | Agente 1 | Medição no tablet liberado; prints 09–10 (`5a1d32a`); CI verde |
 | 14/12, 14:28 | Agente 2 | `prepareToDraw` (`dcfa048`) |
 | 14/12, 14:49 | Agente 2 | PR #33 aberto (8 commits); CI verde |
-| 14/12 → 15/12 | Mantenedor | Testa os dois APKs no tablet real. Data e hora: não registradas |
+| 14/12, ~17:40–17:48 | Mantenedor | Testa os APKs de debug dos dois PRs no tablet real, com o Volume 01, e escolhe o PdfRenderer |
 | 15/12, 17:33 | Agente 1 | 2ª rodada: "PdfRenderer escolhido; portar as otimizações do #33 e medir de novo" |
 | 15/12, 17:34 | Mantenedor | Fecha o PR #33 sem merge, com o motivo comentado; issue #10 fechada |
 | 15/12, 17:57 | Agente 1 | Push de `perf(9)`, `test(9)` e prints refeitos (`652df39`); CI verde |
 | 15/12, 18:03 | Revisor | Revisão do `652df39`: **aprovado**, com 6 pontos não bloqueantes |
-| 15/12, 19:24 | conta do mantenedor | Comentário na issue #14 com os 4 itens herdados da revisão |
+| 15/12, 19:24 | Agente 1, pela conta do mantenedor | Comentário na issue #14 com os 4 itens herdados da revisão, a pedido do Tiago |
 | 15/12, 19:26 | Mantenedor | Merge por squash do #32 em `f499438`; issue #9 fechada |
 | 15/12, 20:29 | Mantenedor | Fecha a issue #11 com o resumo da decisão |
 
-Horários a partir do GitHub (UTC −3) e dos Registros. CI: 4 execuções nos dois PRs, todas verdes, de 1:45 a 2:11 min. O comentário da #14 saiu pela conta do mantenedor. Se o texto foi escrito por um agente, e qual: não registrado.
+Horários a partir do GitHub (UTC −3) e dos Registros. CI: 4 execuções nos dois PRs, todas verdes, de 1:45 a 2:11 min. O comentário da #14 foi escrito pelo agente 1 (Claude Code / Opus 5.5) a pedido do Tiago e publicado com o `gh` da conta dele. Por isso aparece como autor `Xtiago87`.
 
 ## Os números de cada motor
 
-Todos os números automatizados são de **emulador**. O tablet real não gerou números registrados (ver "A decisão").
+Todos os números são de **emulador**. No tablet real não houve medição, só avaliação subjetiva (ver "A decisão").
 
 ### Primeiras medições (14/12), cada agente com o seu harness
 
@@ -131,13 +131,15 @@ Os ~2 p.p. que sobram sobre a linha de base, segundo o PR, vêm da barra de topo
 
 **Escolhido: PdfRenderer do sistema** (D-026).
 
-A ordem dos fatos importa. O mantenedor decidiu **testando os dois APKs no tablet real**, antes da medição do empate. O prompt da rodada de 15/12 já começava com "PdfRenderer escolhido". O empate no mesmo harness veio depois e confirmou a decisão, sem ter sido a base dela.
+A ordem dos fatos importa. O mantenedor decidiu **testando os dois APKs no tablet real** em 14/12, por volta das 17:40–17:48, cerca de 3 horas depois de o #33 ser aberto e antes da medição do empate. O prompt da rodada de 15/12 já começava com "PdfRenderer escolhido". O empate no mesmo harness veio depois e confirmou a decisão, sem ter sido a base dela.
 
 Motivo, nas palavras do Tiago: no tablet real a diferença entre os dois foi imperceptível, então ficou o nativo, que não depende de mantenedor externo, e as otimizações valem para qualquer motor.
 
 No comentário de fechamento do #33: "No tablet real a diferença de fluidez entre PDFium e PdfRenderer foi imperceptível, e o PdfRenderer (#32) é nativo: sem dependência externa, sem os +18 MB de bibliotecas nativas e sem depender de uma lib com um mantenedor só." No fechamento da #11 entram também os números do mesmo harness: frames perdidos empatados, e o PdfRenderer à frente em render por página (64,8 × 70,6 ms) e no zoom (55,9 × 63,8 ms).
 
-Não registrados: o modelo do tablet, os números medidos nele e se a nitidez também foi comparada (o prompt da #11 pedia "fluidez, nitidez e os números da tela de debug").
+Como foi o teste, segundo o Tiago: um tablet Samsung (modelo não registrado), com os APKs de debug dos PRs #32 e #33 e o mesmo Volume 01. **Não houve números medidos no aparelho.** A avaliação foi subjetiva, lendo e virando páginas com zoom, e a fluidez foi considerada imperceptivelmente diferente. A nitidez não foi comparada de forma específica, embora o prompt da #11 pedisse "fluidez, nitidez e os números da tela de debug".
+
+A decisão foi tomada no fim da tarde de 14/12, mas só chegou ao GitHub em 15/12: às 17:33 começou a rodada do agente 1 e às 17:34 o #33 foi fechado.
 
 ### O porte das otimizações
 
@@ -209,7 +211,7 @@ Dos Registros:
 
 ## Resultado
 
-A `main` (`f499438`) tem o `PageRenderer` com o PdfRenderer do sistema, sem dependência nova, e a tela de debug do motor, acessível só em builds de debug. Entraram também testes unitários e instrumentados e os prints em `artefatos/fase-3/pdfrenderer/`. As issues #9, #10 e #11 foram fechadas. O PR #33 foi fechado sem merge, e os prints dele continuam na branch `feat/10-motor-pdfium`.
+A `main` (`f499438`) tem o `PageRenderer` com o PdfRenderer do sistema, sem dependência nova, e a tela de debug do motor, acessível só em builds de debug. Entraram também testes unitários e instrumentados e os prints em `artefatos/fase-3/pdfrenderer/`. As issues #9, #10 e #11 foram fechadas. O PR #33 foi fechado sem merge, e os prints dele continuam na branch `feat/10-motor-pdfium`, que não será apagada.
 
 Pendências declaradas (PR #32 e issue #14):
 

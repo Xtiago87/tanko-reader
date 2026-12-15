@@ -188,7 +188,8 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 | Tempo do agente PdfRenderer | 60 min em 3 janelas (27 + 6 + 27 min) |
 | Tempo do agente PDFium | 64 min, com uma pausa à espera do emulador (duração não registrada) |
 | Tempo do Revisor | não registrado |
-| Teste no tablet real (mantenedor) | data, duração e números não registrados |
+| Teste no tablet real (mantenedor) | ~8 min (14/12, ~17:40–17:48), subjetivo, sem números medidos no aparelho |
+| Da abertura do último PR do duelo à decisão | ~3h (14:49 → ~17:48 de 14/12); a decisão chegou ao GitHub em 15/12, às 17:34 |
 | Abertura dos 2 PRs do duelo | 14/12, 14:13 e 14:49 (36 min de diferença; os dois começaram às 13:46) |
 | Do início ao merge | ~29h40 (14/12 13:46 → 15/12 19:26) |
 | Da revisão ao merge | 1h23 (18:03 → 19:26) |
@@ -218,12 +219,12 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Dois agentes, um emulador.** Os dois precisavam do `Pixel_Tablet`, com o mesmo `applicationId`, e o `connectedAndroidTest` desinstala o app no fim: um agente apagaria o app do outro no meio da medição. O agente 1 tentou uma 2ª instância `-read-only` (recusada) e mediu primeiro num `Pixel` só dele. O agente 2 parou e perguntou. Os dois dependeram do mantenedor para liberar o tablet.
 - **Números incomparáveis no primeiro dia.** Cada agente escreveu o seu teste de jank e a sua tela de debug, e os percentuais publicados em 14/12 não podiam ser comparados. A diferença vinha do teste e da tela de debug do #32, não do motor. Foi preciso uma segunda rodada para descobrir isso.
 - **O empate veio depois da decisão.** O mantenedor escolheu no tablet real antes de saber que os números de emulador do dia 14 estavam distorcidos. Desta vez a medição confirmou a escolha, mas a ordem poderia ter sido a inversa.
-- **Teste no aparelho real sem registro.** Não há data, modelo do tablet, números nem se a nitidez foi comparada. Era o teste que decidia a fase.
+- **Teste no aparelho real só subjetivo.** Foram ~8 minutos lendo e virando páginas com zoom, sem números medidos no aparelho e sem comparar a nitidez de forma específica, que o prompt da #11 pedia. O modelo do tablet não foi registrado. Bastou para ver que a diferença era imperceptível, mas não deixou números de aparelho real para o diário. E a decisão só chegou ao GitHub quase 24 horas depois do teste.
 - **O perdedor não foi revisado.** De novo, como na Fase 1, o PR do duelo que perdeu não passou pelo Revisor. O vencedor só foi revisado depois da decisão.
-- **Prints do perdedor fora da `main`.** Os 7 prints do PDFium existem só na branch `feat/10-motor-pdfium`. Apagar a branch quebra os links do diário (o commit `074f042` continua acessível pelo PR #33 enquanto o GitHub o guardar).
+- **Prints do perdedor fora da `main`.** Os 7 prints do PDFium existem só na branch `feat/10-motor-pdfium`. Resolvido como na Fase 1: a branch não será apagada, e os links do diário continuam válidos.
 - **APKs com assinaturas diferentes.** O APK da QA no emulador tinha outra chave, e a 1ª execução do teste falhou com `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (o mesmo atrito da Fase 2).
 - **Nits que ficaram.** Os prints 09–10 do #32 mostram 93 páginas com "60" no nome, e a margem do teste de jank continua em 15 p.p.
-- **Autoria do comentário na #14.** Ele saiu pela conta do mantenedor. Se foi escrito por um agente, e qual: não registrado.
+- **Autoria escondida pela conta única.** O comentário na #14 foi escrito pelo agente do #32 a pedido do Tiago, mas aparece como do mantenedor, porque o `gh` usa a conta dele. Só dá para saber quem escreveu perguntando. O mesmo vale para as revisões (D-002).
 
 ### Dicas
 
@@ -231,6 +232,7 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Dê o harness de medição pronto aos dois agentes**, ou peça que o segundo rode o teste do primeiro. Números de testes diferentes não se comparam. É a mesma lição do script de prints da Fase 1.
 - Antes de comparar motores, **rode a linha de base** (a mesma UI sem o motor). Se ela já perde muitos frames, o problema é o teste ou o emulador.
 - Quando a diferença entre dois candidatos for grande demais, **meça os dois no mesmo harness** antes de acreditar.
-- Ao testar no aparelho real, anote **modelo, data e o que foi comparado** (fluidez, nitidez, números da tela de debug), nem que seja em um comentário na issue de decisão.
+- Ao testar no aparelho real, anote **modelo, data e o que foi comparado** (fluidez, nitidez, números da tela de debug), nem que seja em um comentário na issue de decisão. Se a tela de debug já mostra métricas, um print dela no aparelho real custa pouco.
+- Quando um agente publicar algo com o `gh` da sua conta, peça que ele assine o texto ("Escrito por: Claude Code / Opus 5.5, agente do #N"), como o Revisor já faz.
 - Para conteúdo com direitos autorais: arquivo fora do repositório, chave de "cobrir página" na tela de debug desde o primeiro dia e PDF sintético nos testes.
-- Ao fechar o perdedor, decida se os prints dele vêm para `docs/diario/artefatos/` (a dica da Fase 1 continua valendo).
+- Ao fechar o perdedor, decida se os prints dele vêm para `docs/diario/artefatos/` ou se a branch fica guardada. Neste projeto, a regra é não apagar as branches perdedoras.
