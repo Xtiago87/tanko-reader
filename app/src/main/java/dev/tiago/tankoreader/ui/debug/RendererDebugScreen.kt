@@ -69,6 +69,7 @@ fun RendererDebugScreen(
     val pages by viewModel.pages.collectAsStateWithLifecycle()
     val failed by viewModel.failedPages.collectAsStateWithLifecycle()
     val overlay by viewModel.zoomOverlay.collectAsStateWithLifecycle()
+    val metrics by viewModel.metrics.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
@@ -78,6 +79,7 @@ fun RendererDebugScreen(
             pages = pages,
             failedPages = failed,
             overlay = overlay,
+            metrics = { metrics },
             onBack = onBack,
             onPickFile = { picker.launch(arrayOf("application/pdf")) },
             onRtlChange = viewModel::setRtl,
@@ -97,6 +99,7 @@ private fun RendererDebugContent(
     pages: Map<Int, Bitmap>,
     failedPages: Set<Int>,
     overlay: ZoomOverlay?,
+    metrics: () -> RenderMetrics,
     onBack: () -> Unit,
     onPickFile: () -> Unit,
     onRtlChange: (Boolean) -> Unit,
@@ -163,10 +166,13 @@ private fun RendererDebugContent(
                             }
                         }
                     }
+                    // Lambdas: page, zoom and metrics are read inside the panel, so their changes
+                    // recompose only the panel and never the pager mid-swipe.
                     MetricsPanel(
                         state = state,
-                        currentPage = pagerState.currentPage,
-                        zoom = zoom,
+                        metrics = metrics,
+                        currentPage = { pagerState.currentPage },
+                        zoom = { zoom },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -226,8 +232,14 @@ private fun LabeledSwitch(label: Int, checked: Boolean, onChange: (Boolean) -> U
 }
 
 @Composable
-private fun MetricsPanel(state: RendererDebugUiState, currentPage: Int, zoom: Float, modifier: Modifier = Modifier) {
-    val m = state.metrics
+private fun MetricsPanel(
+    state: RendererDebugUiState,
+    metrics: () -> RenderMetrics,
+    currentPage: () -> Int,
+    zoom: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val m = metrics()
     val viewport = state.viewport ?: PixelSize(0, 0)
     val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS)
     Column(
@@ -238,7 +250,7 @@ private fun MetricsPanel(state: RendererDebugUiState, currentPage: Int, zoom: Fl
         verticalArrangement = Arrangement.spacedBy(Spacing.space1),
     ) {
         val lines = listOf(
-            stringResource(R.string.debug_metric_page, currentPage + 1, state.pageCount, zoom),
+            stringResource(R.string.debug_metric_page, currentPage() + 1, state.pageCount, zoom()),
             stringResource(R.string.debug_metric_render, m.averageRenderMs, m.lastRenderMs, m.maxRenderMs, m.renderCount),
             stringResource(R.string.debug_metric_zoom, m.averageZoomMs, m.zoomCount),
             stringResource(R.string.debug_metric_open, m.openMs, state.pageCount, viewport.width, viewport.height),
@@ -282,6 +294,7 @@ private fun RendererDebugEmptyPreview() {
                 pages = emptyMap(),
                 failedPages = emptySet(),
                 overlay = null,
+                metrics = { RenderMetrics() },
                 onBack = {},
                 onPickFile = {},
                 onRtlChange = {},
@@ -305,6 +318,7 @@ private fun RendererDebugErrorPreview() {
                 pages = emptyMap(),
                 failedPages = emptySet(),
                 overlay = null,
+                metrics = { RenderMetrics() },
                 onBack = {},
                 onPickFile = {},
                 onRtlChange = {},

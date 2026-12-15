@@ -57,7 +57,6 @@ data class RendererDebugUiState(
     val rtl: Boolean = false,
     val coverPages: Boolean = false,
     val viewport: PixelSize? = null,
-    val metrics: RenderMetrics = RenderMetrics(),
 )
 
 /** High-resolution render of the visible part of a zoomed page, valid only for the transform it was made for. */
@@ -86,6 +85,10 @@ class RendererDebugViewModel @Inject constructor(
 
     private val _pages = MutableStateFlow<Map<Int, Bitmap>>(emptyMap())
     val pages: StateFlow<Map<Int, Bitmap>> = _pages.asStateFlow()
+
+    /** Separate from [uiState] so its 500 ms refresh recomposes only the metrics panel, not the pager. */
+    private val _metrics = MutableStateFlow(RenderMetrics())
+    val metrics: StateFlow<RenderMetrics> = _metrics.asStateFlow()
 
     private val _zoomOverlay = MutableStateFlow<ZoomOverlay?>(null)
     val zoomOverlay: StateFlow<ZoomOverlay?> = _zoomOverlay.asStateFlow()
@@ -263,7 +266,7 @@ class RendererDebugViewModel @Inject constructor(
             nativeHeapBytes = Debug.getNativeHeapAllocatedSize(),
             javaHeapBytes = runtime.totalMemory() - runtime.freeMemory(),
         )
-        _uiState.update { it.copy(metrics = metrics) }
+        _metrics.value = metrics
     }
 
     private fun closeDocument() {
