@@ -3,6 +3,9 @@ package dev.tiago.tankoreader.data.db.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import dev.tiago.tankoreader.domain.model.FitMode
+import dev.tiago.tankoreader.domain.model.ReadingDirection
+import dev.tiago.tankoreader.domain.model.ReadingMode
 
 /**
  * Per-series overrides. Null means "use the section default". Keyed by the series folder URI so it

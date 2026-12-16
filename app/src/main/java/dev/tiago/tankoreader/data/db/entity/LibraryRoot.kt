@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import dev.tiago.tankoreader.domain.model.ReadingDirection
 
 /** A root folder picked by the user (ACTION_OPEN_DOCUMENT_TREE). Each root is a library section. */
 @Entity(
