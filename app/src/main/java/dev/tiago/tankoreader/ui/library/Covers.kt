@@ -1,6 +1,5 @@
 package dev.tiago.tankoreader.ui.library
 
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +32,6 @@ import dev.tiago.tankoreader.domain.repository.CoverRepository
 import dev.tiago.tankoreader.ui.theme.CoverShape
 import dev.tiago.tankoreader.ui.theme.TankoTheme
 import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Loads series covers for the library screens. Provided through [LocalCoverLoader]. */
 fun interface CoverLoader {
@@ -47,35 +45,22 @@ val NoCovers = CoverLoader { _, _ -> null }
 val LocalCoverLoader = staticCompositionLocalOf { NoCovers }
 
 /**
- * [CoverRepository] (#12) caches covers on disk; this keeps the decoded bitmaps in memory too, so
- * scrolling the grid back does not decode the same cover again. Shared by every library screen.
+ * Covers from [CoverRepository] (#12), which already keeps them on disk and in memory and renders
+ * a new cover when the first file of the series changes. No cache here, so the screens never hold
+ * a stale cover.
  */
-@Singleton
-class CachingCoverLoader @Inject constructor(
+class RepositoryCoverLoader @Inject constructor(
     private val covers: CoverRepository,
 ) : CoverLoader {
 
-    private val cache = object : LruCache<String, ImageBitmap>(cacheSizeKb()) {
-        override fun sizeOf(key: String, value: ImageBitmap): Int =
-            (value.width * value.height * BYTES_PER_PIXEL / 1024).coerceAtLeast(1)
-    }
-
     override suspend fun load(seriesFolderId: Long, maxWidthPx: Int): ImageBitmap? {
-        // Buckets of 64 px, so small layout differences reuse the same bitmap.
-        val bucket = ((maxWidthPx + WIDTH_BUCKET - 1) / WIDTH_BUCKET) * WIDTH_BUCKET
-        val key = "$seriesFolderId:$bucket"
-        cache.get(key)?.let { return it }
-        val bitmap = covers.cover(seriesFolderId, bucket)?.asImageBitmap() ?: return null
-        cache.put(key, bitmap)
-        return bitmap
+        // Widths in steps of 64 px, so small layout differences hit the same entry of #12's memory cache.
+        val width = ((maxWidthPx + WIDTH_STEP - 1) / WIDTH_STEP) * WIDTH_STEP
+        return covers.cover(seriesFolderId, width)?.asImageBitmap()
     }
 
     private companion object {
-        const val WIDTH_BUCKET = 64
-        const val BYTES_PER_PIXEL = 4
-
-        /** 1/8 of the app heap, in KB. */
-        fun cacheSizeKb(): Int = (Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
+        const val WIDTH_STEP = 64
     }
 }
 
@@ -117,12 +102,12 @@ fun SeriesCover(
     }
 }
 
-/** Binds [CoverLoader] to the in-memory cache over [CoverRepository]. */
+/** Binds [CoverLoader] to [CoverRepository]. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class CoverLoaderModule {
     @Binds
-    abstract fun bindCoverLoader(impl: CachingCoverLoader): CoverLoader
+    abstract fun bindCoverLoader(impl: RepositoryCoverLoader): CoverLoader
 }
 
 /** Width / height of a cover. */
