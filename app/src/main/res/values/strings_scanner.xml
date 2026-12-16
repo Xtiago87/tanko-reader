@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phase 4: new strings of #12 (scanner: storage names in folder paths, scan errors) go here (one file per task avoids merge conflicts in strings.xml). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+    <!-- Series made of the loose PDFs next to subfolders (decision 7 of docs/fase-4-contratos.md). -->
+    <string name="scanner_loose_series">Avulsos</string>
+    <!-- Start of a root folder path in "Pastas da biblioteca": "Armazenamento interno › Livros › Mangá". -->
+    <string name="scanner_storage_internal">Armazenamento interno</string>
+    <!-- Start of a root folder path on a memory card: "Cartão SD › Quadrinhos › HQ". -->
+    <string name="scanner_storage_sd_card">Cartão SD</string>
 </resources>
