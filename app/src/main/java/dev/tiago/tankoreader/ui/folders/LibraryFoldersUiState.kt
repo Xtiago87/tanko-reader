@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.ui.folders
 
 import dev.tiago.tankoreader.domain.model.LibraryRootFolder
+import dev.tiago.tankoreader.domain.model.ScanState
 
 /**
  * "Pastas da biblioteca" (12a–12c, 13a, 13b) and the folder list of the onboarding (08).
@@ -15,4 +16,13 @@ data class LibraryFoldersUiState(
     val justAddedRootId: Long? = null,
     /** The picked folder could not be added (permission not persisted / unreadable). */
     val addFailed: Boolean = false,
-)
+    /** The picked folder is already a root; nothing changed. */
+    val alreadyAddedRootId: Long? = null,
+    /** Background scan: "Lendo pastas… 3 séries até agora" on the folder being read (13a, 08). */
+    val scanState: ScanState = ScanState.Idle,
+) {
+    fun isScanning(rootId: Long): Boolean {
+        val scan = scanState as? ScanState.Scanning ?: return false
+        return scan.rootId == null || scan.rootId == rootId
+    }
+}
