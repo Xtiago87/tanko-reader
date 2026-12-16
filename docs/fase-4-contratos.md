@@ -11,13 +11,15 @@ Regra geral: **cada arquivo tem um dono**. Quem não é dono só usa (chama, imp
 | `domain/progress/SeriesProgress.kt` (regra de progresso da série, já implementada e testada) | contratos | #12 (monta os resumos), #13 (mostra), #14 (grava o progresso) |
 | `domain/repository/LibraryRepositories.kt`: `LibraryRepository`, `LibraryRootsRepository`, `LibraryScanner`, `CoverRepository` | **#12** | #13, #15 |
 | `domain/repository/ReaderRepository.kt` | **#14** | — |
-| `domain/repository/ReadingSettingsRepository.kt` | **#15** | #13 (chips da série, chip de direção da pasta), #14 |
+| `domain/repository/ReadingSettingsRepository.kt` | **#15** | #13 (chips da série via `SeriesUiState.Ready.settings`, chip de direção da pasta), #14 |
+
+`SeriesDetail` (de `LibraryRepository.observeSeries`) traz só dados da biblioteca: capítulos, progresso, caminho. As configurações de leitura da série vêm à parte de `ReadingSettingsRepository.observeSeriesSettings` (#15); a tela da série (#13) junta as duas no ViewModel, em `SeriesUiState.Ready.settings`. Assim o #12 não depende do #15.
 
 ## Implementações e injeção
 
 - `data/placeholder/PlaceholderRepositories.kt`: implementações vazias (biblioteca vazia, escritas sem efeito) para cada branch compilar e rodar sozinha. Cada dono troca a sua e apaga a classe correspondente; o último a entrar apaga o arquivo.
 - Um módulo Hilt por dono: `di/LibraryModule.kt` (#12), `di/ReaderModule.kt` (#14), `di/ReadingSettingsModule.kt` (#15).
-- **Banco (Room):** só o #12 muda o schema (versão 2 já inclui `document.added_at`, para o selo "NOVO"). Quem precisar de coluna nova pede ao #12. Queries novas nos DAOs: cada um pode adicionar, de preferência perto do fim do arquivo e em commit separado.
+- **Banco (Room):** só o #12 muda o schema. A versão 2 (criada nos contratos, `AutoMigration(1 → 2)`) inclui três colunas: `document.added_at` (selo "NOVO"), `folder.added_at` (ordenação "Adicionados recentemente") e `library_root.series_sort` (ordenação salva por seção). **O #12 continua na v2 enquanto ela não estiver na main:** se precisar de mais colunas, acrescenta na própria v2 e regenera `app/schemas/.../2.json`, sem criar v3. Quem precisar de coluna nova pede ao #12. Queries novas nos DAOs: cada um pode adicionar, de preferência perto do fim do arquivo e em commit separado (ver "Arquivos sem dono").
 
 ## UI
 
@@ -31,6 +33,18 @@ Regra geral: **cada arquivo tem um dono**. Quem não é dono só usa (chama, imp
 | `ui/readingsettings/ReadingSettingsSheet.kt` (bottom sheet "Leitura", mockup 07) | **#15** | `ReadingSettingsSheet(seriesFolderId, onDismiss)`, aberto pelo leitor (#14) e pela série (#13) |
 | `ui/navigation/*` | contratos | callbacks finais; as telas leem seus argumentos (`Route.Library.rootId`, `folderId`, `documentId`) do `SavedStateHandle` |
 
+## Arquivos sem dono
+
+Arquivos que não aparecem nas tabelas acima não têm dono na Fase 4. Eles **só mudam com combinação prévia num comentário na issue #16** (quem precisa explica o que vai mudar e por quê; o coordenador confirma antes):
+
+- `ui/components/*`, exceto `NavigationRail.kt` (dono #13);
+- `ui/theme/*`;
+- `data/prefs/*` (DataStore);
+- os DAOs (`data/db/dao/*`) — a exceção é acrescentar uma query nova, como descrito em "Banco (Room)";
+- `AndroidManifest.xml`;
+- arquivos do Gradle (`build.gradle.kts`, `app/build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`);
+- `MainActivity.kt`.
+
 ## Textos
 
 Strings novas vão no arquivo da tarefa: `values/strings_scanner.xml` (#12), `strings_library.xml` (#13), `strings_reader.xml` (#14), `strings_settings.xml` (#15). As strings `debug_*` vão para `src/debug/res` (#14).
@@ -41,7 +55,7 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
 
 1. **Progresso da série:** "lidos" conta os capítulos concluídos **e** o que está em leitura ("47 de 52 lidos" com o Cap 47 aberto, mockups 02b e 03). Barra = lidos ÷ total. Um capítulo está concluído quando a última página foi alcançada. Implementado em `domain/progress/SeriesProgress.kt`.
 2. **"Continuar":** retoma o capítulo salvo por último, na página salva. Se ele já foi terminado, vai para o próximo não lido depois dele; se não houver, para o primeiro não lido desde o início. Nunca aberta: primeiro capítulo, página 1. Série toda lida: sem "Continuar". Implementado em `SeriesProgress`.
-3. **Selo "NOVO":** a série tem um arquivo achado por um **rescan** (não pela primeira varredura da pasta) depois da última vez que foi lida (`document.added_at > 0` e mais novo que o último progresso salvo). Uma pasta recém-adicionada não aparece toda como "NOVO". Implementação: #12.
+3. **Selo "NOVO":** a série tem um arquivo achado por um **rescan** (não pela primeira varredura da pasta) depois da última vez que foi lida (`document.added_at > 0` e mais novo que o último progresso salvo). **Série nunca lida** (sem nenhum progresso): basta um arquivo achado num rescan para ganhar o selo, como "Lâmina Azul" (0/24) no mockup 01. Uma pasta recém-adicionada não aparece toda como "NOVO". Implementação: #12.
 4. **"Cap" × "Vol"** (`ChapterUnit`): VOLUME quando a maioria dos nomes de arquivo da série começa com "vol" (sem diferenciar maiúsculas e acentos); senão, CHAPTER. Só afeta os textos, nunca a direção. Implementação: #12; textos: #13.
 5. **Ordem dos capítulos** ("Crescente" / decrescente): só na tela, não é salva (`SeriesUiState.chapterOrder`). #13.
 6. **Ordenação das séries** (menu "A–Z" dos mockups 01, 02a, 02b): três opções, e a escolha é **salva por seção** (`LibrarySection.seriesSort`, coluna `library_root.series_sort`, gravada por `LibraryRepository.setSeriesSort`). Vale para os itens do topo da seção (séries e agrupadores).
