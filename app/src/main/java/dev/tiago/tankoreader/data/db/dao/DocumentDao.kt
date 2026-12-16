@@ -30,4 +30,9 @@ interface DocumentDao {
 
     @Query("DELETE FROM document WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
+
+    // Reader (#14): records the page count learned when the file is opened, without rewriting the
+    // rest of the row (the scanner may be updating it at the same time).
+    @Query("UPDATE document SET page_count = :pageCount WHERE id = :id")
+    suspend fun setPageCount(id: Long, pageCount: Int)
 }
