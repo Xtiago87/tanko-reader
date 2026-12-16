@@ -101,6 +101,7 @@ fun ReaderScreen(
                     callbacks = ReaderCallbacks(
                         onSpecChanged = viewModel.loader::setSpec,
                         onPageChanged = viewModel::onPageChanged,
+                        onTransformStarted = viewModel::onTransformStarted,
                         onTransformSettled = viewModel::onTransformSettled,
                         onRetryPage = viewModel::retryPage,
                         onOpenChapter = onOpenChapter,
@@ -121,6 +122,7 @@ fun ReaderScreen(
 class ReaderCallbacks(
     val onSpecChanged: (PageSpec) -> Unit = {},
     val onPageChanged: (index: Int) -> Unit = {},
+    val onTransformStarted: (page: Int) -> Unit = {},
     val onTransformSettled: (page: Int, PageTransform) -> Unit = { _, _ -> },
     val onRetryPage: (page: Int) -> Unit = {},
     val onOpenChapter: (documentId: Long) -> Unit = {},
@@ -312,6 +314,7 @@ private fun PagedReader(
                 rtl = rtl,
                 restore = { savedTransform(index) },
                 isCurrent = pagerState.settledPage == index,
+                onTransformStarted = { callbacks.onTransformStarted(index) },
                 onTransformSettled = { callbacks.onTransformSettled(index, it) },
                 onTap = onTap,
                 onRetry = { callbacks.onRetryPage(index) },

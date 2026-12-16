@@ -66,6 +66,8 @@ fun ReaderPage(
     restore: () -> PageTransform?,
     /** False while another page is the settled one: this page goes back to its initial position. */
     isCurrent: Boolean,
+    /** A gesture started moving the page (the sharp overlay of the previous zoom is stale). */
+    onTransformStarted: () -> Unit,
     onTransformSettled: (PageTransform) -> Unit,
     onTap: (xFraction: Float) -> Unit,
     onRetry: () -> Unit,
@@ -80,6 +82,7 @@ fun ReaderPage(
     LaunchedEffect(isCurrent, base, viewport) {
         if (!isCurrent && base != null) transform = PageTransform.initial(base, viewport, rtl)
     }
+    val latestStarted by rememberUpdatedState(onTransformStarted)
     val latestSettled by rememberUpdatedState(onTransformSettled)
     val latestTap by rememberUpdatedState(onTap)
 
@@ -133,6 +136,7 @@ fun ReaderPage(
                             if (owned != true) continue
                             transform = transform.panBy(totalX, totalY, base, viewport)
                         }
+                        if (!moved) latestStarted()
                         moved = true
                         event.changes.forEach { if (it.positionChanged()) it.consume() }
                     } while (event.changes.any { it.pressed })

@@ -122,6 +122,8 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
      */
     fun onZoomSettled(page: Int, transform: PageTransform) {
         zoomJob?.cancel()
+        // The overlay of another zoom (e.g. before a double-tap) is no longer drawn: release it now.
+        if (_overlay.value?.let { it.page != page || it.transform != transform } == true) _overlay.value = null
         val doc = document
         val currentSpec = spec
         val image = cache[page]
@@ -136,7 +138,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             scale = transform.scale,
             offsetX = transform.offsetX(layout),
             offsetY = transform.offsetY(layout),
-        ) ?: return
+        ) ?: return clearOverlay()
         zoomJob = scope.launch {
             delay(ZOOM_DEBOUNCE_MS)
             val bitmap = try {
@@ -149,6 +151,15 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             bitmap.prepareToDraw()
             _overlay.value = ZoomOverlay(page, transform, tile, bitmap)
         }
+    }
+
+    /**
+     * A gesture started moving [page]: its sharp overlay (or the one being rendered) no longer matches
+     * what is on screen, so it is dropped now instead of at the next page change.
+     */
+    fun onZoomStarted(page: Int) {
+        val pending = zoomJob?.isActive == true
+        if (pending || _overlay.value?.page == page) clearOverlay()
     }
 
     fun close() {

@@ -162,6 +162,9 @@ class ReaderViewModel @Inject constructor(
         loader.onZoomSettled(pageIndex, transform)
     }
 
+    /** A gesture started on [pageIndex]: the sharp region rendered for the previous zoom is released. */
+    fun onTransformStarted(pageIndex: Int) = loader.onZoomStarted(pageIndex)
+
     fun retryPage(pageIndex: Int) = loader.retry(pageIndex)
 
     // Quick actions (mockup 06). The direction, mode and fit are remembered per series (#15's repository).
