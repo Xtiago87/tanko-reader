@@ -185,7 +185,10 @@ fun MutedIconButton(
     }
 }
 
-/** Sync icon; spins while a scan runs. */
+/**
+ * Sync icon; spins while a scan runs. Taps during a scan are ignored, since the scanner would
+ * queue another full pass for a request the user already sees running.
+ */
 @Composable
 fun RescanButton(scanning: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val rotation = if (scanning) {
@@ -202,7 +205,7 @@ fun RescanButton(scanning: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
     MutedIconButton(
         icon = R.drawable.ic_sync,
         contentDescription = stringResource(R.string.library_rescan),
-        onClick = onClick,
+        onClick = { if (!scanning) onClick() },
         modifier = modifier,
         iconModifier = Modifier.rotate(rotation),
     )
