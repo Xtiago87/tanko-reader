@@ -192,8 +192,14 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
 
     private fun groupInfo(folder: Folder): GroupInfo = groupCache.getOrPut(folder.id) {
         val children = childrenByParent[folder.id].orEmpty()
-        val series = descendantSeries(folder).map(::seriesInfo)
+        val seriesFolders = descendantSeries(folder)
+        val series = seriesFolders.map(::seriesInfo)
         val chapterCount = series.sumOf { it.summary.chapterCount }
+        // "N arcos · M volumes" leaves out loose PDFs ("Avulsos" is not a subfolder); progress keeps them.
+        val arcCount = children.count { !LooseSeries.isLoose(it.documentUri) }
+        val arcDocumentCount = seriesFolders.zip(series)
+            .filterNot { (seriesFolder, _) -> LooseSeries.isLoose(seriesFolder.documentUri) }
+            .sumOf { (_, info) -> info.summary.chapterCount }
         val readCount = series.sumOf { it.summary.readCount }
         val status = when {
             series.isNotEmpty() && series.all { it.summary.status == SeriesStatus.COMPLETED } -> SeriesStatus.COMPLETED
@@ -204,8 +210,8 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
             summary = GroupSummary(
                 folderId = folder.id,
                 name = folder.name,
-                childCount = children.size,
-                documentCount = chapterCount,
+                childCount = arcCount,
+                documentCount = arcDocumentCount,
                 coverSeriesIds = children.mapNotNull { firstSeries(it)?.id }.distinct().take(MAX_STACKED_COVERS),
                 readCount = readCount,
                 fraction = if (chapterCount == 0) 0f else readCount.toFloat() / chapterCount,

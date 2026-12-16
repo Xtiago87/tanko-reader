@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +17,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -35,6 +36,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,8 +118,25 @@ fun TankoNavigationRail(
         verticalArrangement = Arrangement.spacedBy(Spacing.space3),
     ) {
         RailLogo(Modifier.padding(bottom = Spacing.space6))
-        // TODO(#13): one RailItem per section ([sections], [selectedSectionId], [onOpenSection]).
-        Spacer(Modifier.weight(1f))
+        // One item per library section (Mangá, HQ...); scrolls if there are more than fit.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.space3),
+        ) {
+            sections.forEachIndexed { index, section ->
+                val sectionSelected = selected == RailDestination.LIBRARY && section.rootId == selectedSectionId
+                val icons = sectionIcons(index)
+                RailItem(
+                    icon = if (sectionSelected) icons.second else icons.first,
+                    label = section.name,
+                    selected = sectionSelected,
+                    onClick = { onOpenSection(section.rootId) },
+                )
+            }
+        }
         val settingsSelected = selected == RailDestination.SETTINGS
         RailItem(
             icon = if (settingsSelected) R.drawable.ic_settings_fill else R.drawable.ic_settings,
@@ -125,6 +145,16 @@ fun TankoNavigationRail(
             onClick = onOpenSettings,
         )
     }
+}
+
+/**
+ * Section icons (outline, filled) by position, as in the mockups: 1st `menu_book` (Mangá),
+ * 2nd `auto_stories` (HQ), 3rd `view_day` (Webtoon), then again. Never deduced from the folder name.
+ */
+private fun sectionIcons(index: Int): Pair<Int, Int> = when (index % 3) {
+    0 -> R.drawable.ic_menu_book to R.drawable.ic_menu_book_fill
+    1 -> R.drawable.ic_auto_stories to R.drawable.ic_auto_stories_fill
+    else -> R.drawable.ic_view_day to R.drawable.ic_view_day_fill
 }
 
 /** "T" + "." in the accent (Inter Tight 800, 22 sp). */
@@ -182,6 +212,9 @@ private fun RailItem(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
             color = if (selected) MaterialTheme.colorScheme.onSurface else TankoTheme.colors.onSurfaceFaint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier.height(16.dp),
         )
     }

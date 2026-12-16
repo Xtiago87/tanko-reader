@@ -1,4 +1,169 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phase 4: new strings of #13 (library, group, series, onboarding, "Pastas da biblioteca") go here (one file per task avoids merge conflicts in strings.xml). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+
+    <!-- Library (mockups 01, 02a, 02b, 10) -->
+    <string name="library_continue_reading">Continuar lendo</string>
+    <string name="library_section_overline">Seção</string>
+    <plurals name="library_series_count_overline">
+        <item quantity="one">%d série</item>
+        <item quantity="many">%d séries</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
+    <string name="library_all_count">Todas · %d</string>
+    <string name="library_continue">Continuar</string>
+    <string name="library_resume_position">%1$s · pág. %2$d de %3$d</string>
+    <string name="library_resume_position_short">%1$s · pág. %2$d</string>
+    <string name="library_completed">Concluído</string>
+    <string name="library_new_badge">NOVO</string>
+    <string name="library_new_inline">novo</string>
+    <string name="library_fraction">%1$d/%2$d</string>
+    <!-- "vol" is an abbreviation, the same for 1 or many. -->
+    <string name="library_fraction_volumes" tools:ignore="PluralsCandidate">%1$d/%2$d vol</string>
+    <string name="library_read_of">%1$d de %2$d</string>
+    <string name="library_separator" translatable="false">" · "</string>
+    <string name="library_rescan">Procurar arquivos novos</string>
+    <string name="library_sort">Ordenar séries</string>
+    <string name="library_sort_name">A–Z</string>
+    <string name="library_sort_recently_read">Lidos recentemente</string>
+    <string name="library_sort_recently_added">Adicionados recentemente</string>
+
+    <plurals name="library_read_of_chapters">
+        <item quantity="one">%1$d de %2$d capítulo</item>
+        <item quantity="many">%1$d de %2$d capítulos</item>
+        <item quantity="other">%1$d de %2$d capítulos</item>
+    </plurals>
+    <plurals name="library_read_of_volumes">
+        <item quantity="one">%1$d de %2$d volume</item>
+        <item quantity="many">%1$d de %2$d volumes</item>
+        <item quantity="other">%1$d de %2$d volumes</item>
+    </plurals>
+    <plurals name="library_chapters">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="many">%d capítulos</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
+    <plurals name="library_volumes">
+        <item quantity="one">%d volume</item>
+        <item quantity="many">%d volumes</item>
+        <item quantity="other">%d volumes</item>
+    </plurals>
+    <plurals name="library_pages">
+        <item quantity="one">%s página</item>
+        <item quantity="many">%s páginas</item>
+        <item quantity="other">%s páginas</item>
+    </plurals>
+    <plurals name="library_arcs">
+        <item quantity="one">%d arco</item>
+        <item quantity="many">%d arcos</item>
+        <item quantity="other">%d arcos</item>
+    </plurals>
+
+    <!-- Empty and error states (09a) -->
+    <string name="library_empty_title">Nenhum PDF por aqui</string>
+    <string name="library_empty_body">A pasta %1$s está vazia ou só tem outros formatos. Coloque PDFs nela, ou troque a pasta em Pastas da biblioteca.</string>
+    <string name="library_no_folders_title">Nenhuma pasta na biblioteca</string>
+    <string name="library_no_folders_body">Escolha a pasta onde ficam seus PDFs. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
+    <string name="library_no_access_title">Sem acesso à pasta %1$s</string>
+    <string name="library_no_access_body">A pasta foi movida, apagada ou está num cartão de memória que saiu do aparelho. Adicione a pasta de novo em Pastas da biblioteca.</string>
+    <string name="library_open_folders">Pastas da biblioteca</string>
+    <string name="library_scan_again">Procurar de novo</string>
+
+    <!-- Series (03, detail pane of 02b) -->
+    <string name="series_continue_at">Continuar · %1$s, pág. %2$d</string>
+    <string name="series_start_at">Começar · %1$s</string>
+    <plurals name="series_read_count">
+        <item quantity="one">%1$d de %2$d lido</item>
+        <item quantity="many">%1$d de %2$d lidos</item>
+        <item quantity="other">%1$d de %2$d lidos</item>
+    </plurals>
+    <plurals name="series_read_count_remaining">
+        <item quantity="one">%1$d de %2$d lidos · %3$d restante</item>
+        <item quantity="many">%1$d de %2$d lidos · %3$d restantes</item>
+        <item quantity="other">%1$d de %2$d lidos · %3$d restantes</item>
+    </plurals>
+    <string name="series_percent">%1$d%%</string>
+    <string name="series_chapters_overline">Capítulos</string>
+    <string name="series_volumes_overline">Volumes</string>
+    <string name="series_order_ascending">Crescente</string>
+    <string name="series_order_descending">Decrescente</string>
+    <string name="series_chapter_read">Lido</string>
+    <string name="series_chapter_unread">Não lido</string>
+    <string name="series_chapter_reading">Lendo · pág. %1$d de %2$d</string>
+    <string name="series_chapter_pages">%1$d pág.</string>
+    <string name="series_reading_settings">Configurações de leitura</string>
+    <string name="series_not_found_title">Esta série saiu da biblioteca</string>
+    <string name="series_not_found_body">A pasta foi removida ou movida. Seu progresso continua guardado.</string>
+    <string name="series_select_hint">Escolha uma série para ver os capítulos.</string>
+
+    <!-- Reading settings chips -->
+    <string name="chip_direction_ltr_short">LTR</string>
+    <string name="chip_direction_rtl_short">RTL</string>
+    <string name="direction_ltr">Esquerda → direita</string>
+    <string name="direction_rtl">Direita → esquerda</string>
+    <string name="chip_fit_page">Página inteira</string>
+    <string name="chip_fit_width">Largura</string>
+    <string name="chip_fit_height">Altura</string>
+    <string name="chip_mode_vertical">Rolagem vertical</string>
+
+    <!-- Group (04) -->
+    <string name="group_arcs_overline">Arcos</string>
+    <string name="group_order_name">Nome</string>
+    <string name="group_arc_done">%1$s · concluído</string>
+    <string name="group_arc_not_started">%1$s · não iniciado</string>
+    <string name="group_arc_reading">Lendo %1$s · pág. %2$d</string>
+    <string name="group_folder_hint">%1$s · cada subpasta é um arco</string>
+    <string name="group_not_found_title">Esta pasta saiu da biblioteca</string>
+    <string name="group_not_found_body">A pasta foi removida ou movida. Seu progresso continua guardado.</string>
+
+    <!-- "Pastas da biblioteca" (12a–12c, 13a, 13b) -->
+    <string name="folders_lead">Cada pasta vira uma seção da biblioteca, nesta ordem.</string>
+    <string name="folders_lead_wide">Cada pasta vira uma seção da biblioteca, nesta ordem. Arraste para reordenar.</string>
+    <string name="folders_add">Adicionar pasta</string>
+    <string name="folders_note">Remover uma pasta só tira ela da biblioteca. Os arquivos continuam no aparelho.</string>
+    <string name="folders_note_wide">Remover uma pasta só tira ela da biblioteca. Os arquivos continuam no aparelho. Pastas novas começam em esquerda → direita; toque na direção para trocar.</string>
+    <plurals name="folders_series_count">
+        <item quantity="one">%d série</item>
+        <item quantity="many">%d séries</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
+    <plurals name="folders_scanning">
+        <item quantity="one">Lendo pastas… %d série até agora</item>
+        <item quantity="many">Lendo pastas… %d séries até agora</item>
+        <item quantity="other">Lendo pastas… %d séries até agora</item>
+    </plurals>
+    <string name="folders_no_access">Sem acesso · remova e adicione de novo</string>
+    <string name="folders_drag">Arrastar para reordenar</string>
+    <string name="folders_move_up">Mover para cima</string>
+    <string name="folders_move_down">Mover para baixo</string>
+    <string name="folders_remove">Remover %1$s</string>
+    <string name="folders_direction_toggle">Trocar direção de %1$s</string>
+    <string name="folders_drag_hint_before">Solte para mover %1$s para a %2$dª posição. A aba %1$s passa a vir antes de %3$s.</string>
+    <string name="folders_drag_hint_after">Solte para mover %1$s para a %2$dª posição. A aba %1$s passa a vir depois de %3$s.</string>
+    <string name="folders_remove_title">Remover %1$s da biblioteca?</string>
+    <string name="folders_remove_body">A seção %1$s e suas %2$s saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</string>
+    <string name="folders_remove_files_kept">Nenhum arquivo é apagado.</string>
+    <string name="folders_remove_files_where">Os PDFs continuam em %1$s.</string>
+    <string name="folders_remove_confirm">Remover</string>
+    <string name="folders_added">%1$s adicionada · esquerda → direita</string>
+    <string name="folders_switch_direction">Trocar direção</string>
+    <string name="folders_already_added">%1$s já está na biblioteca</string>
+    <string name="folders_add_failed">Não deu para adicionar esta pasta. Tente de novo.</string>
+
+    <!-- Onboarding (08) -->
+    <plurals name="onboarding_scanning_count">
+        <item quantity="one">%d série…</item>
+        <item quantity="many">%d séries…</item>
+        <item quantity="other">%d séries…</item>
+    </plurals>
+    <string name="onboarding_direction_note">Toda pasta começa em esquerda → direita. Para mangá, toque na direção e troque para direita → esquerda.</string>
+    <string name="onboarding_tree_section">Mangá/</string>
+    <string name="onboarding_tree_section_label">seção</string>
+    <string name="onboarding_tree_series">└ Kaiju/</string>
+    <string name="onboarding_tree_series_label">série</string>
+    <string name="onboarding_tree_file">"  └ cap 01.pdf"</string>
+    <string name="onboarding_tree_file_label">capítulo</string>
+    <string name="onboarding_tree_group">└ Demolidor/</string>
+    <string name="onboarding_tree_group_child">" ⟶ Arco X/"</string>
+    <string name="onboarding_tree_group_label">agrupador → série</string>
 </resources>

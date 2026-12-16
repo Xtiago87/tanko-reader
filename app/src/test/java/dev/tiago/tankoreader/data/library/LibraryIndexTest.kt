@@ -177,6 +177,25 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `group counts leave out the loose series, progress keeps it`() {
+        val demolidor = folder("Demolidor", FolderKind.GROUP)
+        series("Arco X", parent = demolidor, chapters = 3, prefix = "Vol")
+        val loose = folder("Avulsos", FolderKind.SERIES, parent = demolidor, uri = LooseSeries.uri("f/Demolidor"))
+        doc(loose, "Especial.pdf")
+        read(loose, 0, page = 9, at = 10)
+
+        val group = index().group(demolidor.id)!!
+
+        assertEquals(listOf("Arco X", "Avulsos"), group.children.map { it.name })
+        assertEquals(1, group.summary.childCount)
+        assertEquals(3, group.summary.documentCount)
+        assertEquals(1, group.summary.readCount)
+        assertEquals(0.25f, group.summary.fraction)
+        val tile = index().sectionContent().items.single() as LibraryItem.Group
+        assertEquals(1, tile.summary.childCount)
+    }
+
+    @Test
     fun `series detail lists chapters with state and total pages`() {
         val demolidor = folder("Demolidor", FolderKind.GROUP)
         val arco = folder("Arco X", FolderKind.SERIES, parent = demolidor)

@@ -85,9 +85,9 @@ data class SeriesSummary(
 data class GroupSummary(
     val folderId: Long,
     val name: String,
-    /** Direct children (series or nested groups): "4 arcos". */
+    /** Direct children (series or nested groups) except "Avulsos": "4 arcos". */
     val childCount: Int,
-    /** PDFs under this group at any depth: "23 volumes". */
+    /** PDFs under this group at any depth, except those in "Avulsos": "23 volumes". */
     val documentCount: Int,
     /** Series whose covers are stacked on the card, first child first (up to 3). */
     val coverSeriesIds: List<Long>,
