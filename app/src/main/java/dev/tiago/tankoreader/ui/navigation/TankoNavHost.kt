@@ -88,6 +88,8 @@ fun TankoNavHost(
                 onOpenGroup = { id -> navController.navigateFrom(entry, Route.Group(id)) },
                 onOpenSeries = { id -> navController.navigateFrom(entry, Route.Series(id)) },
                 onBack = { navController.popFrom(entry) },
+                onOpenSection = { id -> navController.openSectionFrom(entry, id) },
+                onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
             )
         }
         composable<Route.Series> { entry ->
@@ -96,6 +98,8 @@ fun TankoNavHost(
                 folderId = route.folderId,
                 onOpenChapter = { id -> navController.navigateFrom(entry, Route.Reader(id)) },
                 onBack = { navController.popFrom(entry) },
+                onOpenSection = { id -> navController.openSectionFrom(entry, id) },
+                onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
             )
         }
         composable<Route.Reader> { entry ->
