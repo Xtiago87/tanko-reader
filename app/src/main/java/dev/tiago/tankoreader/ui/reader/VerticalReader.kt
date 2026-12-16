@@ -48,7 +48,6 @@ import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.Spacing
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -56,9 +55,6 @@ import kotlinx.coroutines.launch
 private const val TAP_SCROLL = 0.85f
 private const val DOUBLE_TAP_SCALE = 2.5f
 private const val MAX_SCALE = 5f
-
-/** Time on the "Próximo" card before the next chapter opens. */
-private const val NEXT_CHAPTER_DELAY_MS = 900L
 
 /**
  * Continuous vertical reading (webtoon): every page fills the width, one after the other. Pinch and
@@ -97,14 +93,12 @@ internal fun VerticalReader(
             .collect { index -> if (index != null) latestOnPageChanged(index) }
     }
     LaunchedEffect(listState, hasNext, viewport) {
-        snapshotFlow { centerItem(listState, viewport.height)?.let { ChapterNavigation.isNextCard(it, state.pageCount, hasNext) } == true }
-            .distinctUntilChanged()
-            .collect { onCard ->
-                if (onCard) {
-                    delay(NEXT_CHAPTER_DELAY_MS)
-                    latestOpenNext()
-                }
-            }
+        openNextWhenSettledOnCard(
+            onCard = snapshotFlow {
+                centerItem(listState, viewport.height)?.let { ChapterNavigation.isNextCard(it, state.pageCount, hasNext) } == true
+            },
+            openNext = { latestOpenNext() },
+        )
     }
     LaunchedEffect(listState, viewport) {
         onNavigator(

@@ -46,7 +46,6 @@ import dev.tiago.tankoreader.ui.readingsettings.ReadingSettingsSheet
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -55,9 +54,6 @@ private const val CONTROLS_FADE_MS = 150
 
 /** Edge tap zones: this fraction of the width on each side turns the page; the middle toggles the controls. */
 private const val EDGE_ZONE = 0.3f
-
-/** Time on the "Próximo" card before the next chapter opens (250 ms fade + a beat to read it). */
-private const val NEXT_CHAPTER_DELAY_MS = 900L
 
 /**
  * Reader (mockups 05, 06, 07, 07b, 09b): always black and immersive. A tap in the middle shows the
@@ -280,14 +276,10 @@ private fun PagedReader(
         snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { latestOnPageChanged(it) }
     }
     LaunchedEffect(pagerState, hasNext) {
-        snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) }
-            .distinctUntilChanged()
-            .collect { onCard ->
-                if (onCard) {
-                    delay(NEXT_CHAPTER_DELAY_MS)
-                    latestOpenNext()
-                }
-            }
+        openNextWhenSettledOnCard(
+            onCard = snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) },
+            openNext = { latestOpenNext() },
+        )
     }
     LaunchedEffect(pagerState, count) {
         onNavigator(PagerNavigator(pagerState, count) { block -> scope.launch { block() } })
