@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.ui.series
 
+import dev.tiago.tankoreader.domain.model.Chapter
 import dev.tiago.tankoreader.domain.model.SeriesDetail
 import dev.tiago.tankoreader.domain.model.SeriesReadingSettings
 
@@ -22,5 +23,9 @@ sealed interface SeriesUiState {
          */
         val settings: SeriesReadingSettings? = null,
         val chapterOrder: ChapterOrder = ChapterOrder.ASCENDING,
-    ) : SeriesUiState
+    ) : SeriesUiState {
+        /** Chapters in the order shown (natural order from #12, reversed for "Decrescente"). */
+        val orderedChapters: List<Chapter>
+            get() = if (chapterOrder == ChapterOrder.ASCENDING) detail.chapters else detail.chapters.asReversed()
+    }
 }
