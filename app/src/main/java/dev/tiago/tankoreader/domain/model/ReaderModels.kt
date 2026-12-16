@@ -1,0 +1,29 @@
+package dev.tiago.tankoreader.domain.model
+
+/** Everything the reader needs to open a chapter (#14). The PDF itself is opened through PageRenderer. */
+data class ReaderDocument(
+    val documentId: Long,
+    /** SAF document URI, passed to PageRenderer.open. */
+    val uri: String,
+    val seriesFolderId: Long,
+    val seriesName: String,
+    /** "Cap 47". */
+    val chapterTitle: String,
+    /** "cap 49.pdf" (error state, mockup 09b). */
+    val fileName: String,
+    /** "Mangá/Kaiju" (error state, mockup 09b). */
+    val folderPath: String,
+    val sizeBytes: Long,
+    /** Zero-based page to open at (saved progress, or 0). Clamped by the reader once pageCount is known. */
+    val startPage: Int,
+    /** Next chapter in natural order; null on the last one. */
+    val next: ChapterRef?,
+    /** Previous chapter in natural order; null on the first one. */
+    val previous: ChapterRef?,
+)
+
+/** Pointer to a neighbouring chapter ("Próximo: cap. 48"). */
+data class ChapterRef(
+    val documentId: Long,
+    val title: String,
+)

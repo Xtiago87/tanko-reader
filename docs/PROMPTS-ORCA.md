@@ -5,15 +5,15 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 ## Status das fases
 
 
-| Fase                     | Issues                   | Status                                                               |
-| ------------------------ | ------------------------ | -------------------------------------------------------------------- |
-| 0 — Base do repo         | #3                       | Concluída (PR #23, diário #24)                                       |
-| 1 — Design               | #4 a #7                  | Concluída: AMOLED venceu (PR #25), consolidado no PR #28, diário #29 |
-| 2 — Projeto Android base | #8                       | **Próxima**                                                          |
-| 3 — Duelo do motor       | #9, #10, #11             | Pendente                                                             |
-| 4 — Features             | #12 a #16                | Pendente                                                             |
-| Diário                   | #17 a #21 (uma por fase) | Fases 0 e 1 registradas                                              |
-| Release v0.1.0           | #22                      | Pendente                                                             |
+| Fase                     | Issues                   | Status                                                                   |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------------ |
+| 0 — Base do repo         | #3                       | Concluída (PR #23, diário #24)                                           |
+| 1 — Design               | #4 a #7                  | Concluída: AMOLED venceu (PR #25), consolidado no PR #28, diário #29     |
+| 2 — Projeto Android base | #8                       | Concluída (PR #30, diário #31)                                           |
+| 3 — Duelo do motor       | #9, #10, #11             | Concluída: PdfRenderer venceu (PR #32), PDFium fechado (#33), diário #34 |
+| 4 — Features             | #12 a #16                | **Próxima**                                                              |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 3 registradas                                                  |
+| Release v0.1.0           | #22                      | Pendente                                                                 |
 
 
 ## Fluxo de cada tarefa
@@ -24,6 +24,15 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 4. QA visual, se o PR mexe em tela (a partir da Fase 2)
 5. Squash and merge
 6. No fim da fase: Cronista
+
+## Regras aprendidas
+
+- **Emulador é recurso compartilhado.** Agentes em paralelo não usam o emulador ao mesmo tempo. Quem implementa valida com build e testes unitários; quem usa emulador é o QA visual, um PR por vez.
+- **Medições de performance só com um emulador ligado**, para um agente não roubar CPU do outro.
+- **PDFs com direitos autorais nunca entram no repo.** Nos testes automáticos, PDF sintético; nos prints, página coberta.
+- **Tudo que um agente publica com o gh da sua conta começa identificando a CLI e o modelo** (comentários em PR e issue, revisões), para a autoria não ficar escondida.
+- **Branches de perdedores de duelo não são apagadas** (`design/5-b-papel`, `design/6-c-material-you`, `feat/10-motor-pdfium`): o diário aponta para os prints delas.
+- **Itens fora do escopo do PR viram comentário na issue certa** (com arquivo:linha), em vez de commit extra.
 
 ---
 
@@ -233,38 +242,75 @@ Regras de entrega:
 
 ## Fase 4 — Features (coordenador + trabalhadores)
 
-Crie um worktree `chore/fase-4-coordenacao` a partir da main atualizada e cole:
+Crie um worktree `chore/fase-4-contratos` a partir da main atualizada e cole:
 
 ```
 Leia o AGENTS.md inteiro e o design aprovado em docs/design/.
-O motor de renderização já está na main. Você é o coordenador da Fase 4.
+O motor de renderização (PdfRenderer, interface PageRenderer com pageSize/renderRegion) já está na main.
+Você é o coordenador da Fase 4.
+
+Antes de começar, leia os comentários das issues #12 a #16 com `gh issue view <N> --comments`:
+a #14 tem itens herdados da revisão do motor (PR #32), com arquivo e linha, que fazem parte da tarefa do leitor.
+Leia também as Pendências dos PRs #30 e #32 (`gh pr view <N>`): o que ficou "para a Fase 4" entra nas tarefas abaixo.
 
 Passo 1 — contratos: na branch chore/fase-4-contratos, defina as interfaces de repositório,
 os modelos de domínio e os UiStates que as tarefas abaixo vão compartilhar, para evitar conflito entre worktrees.
-Abra um PR com a seção "## Registro" (sem "Closes"; cite que prepara as issues #12 a #15) e espere o merge.
+Rode ./gradlew lintDebug testDebugUnitTest assembleDebug. Abra um PR com a seção "## Registro"
+(sem "Closes"; cite que prepara as issues #12 a #15) e pare. Eu reviso, faço o merge e te aviso.
 
-Passo 2 — trabalhadores: depois do merge dos contratos, inicie um agente trabalhador por tarefa, cada um no seu worktree:
+Passo 2 — trabalhadores: depois que eu avisar do merge dos contratos, inicie um agente trabalhador por tarefa,
+cada um no seu worktree criado a partir da main atualizada:
 1. Issue #12 — branch feat/12-scanner-biblioteca: seleção de pastas raiz, varredura com DocumentsContract,
    classificação agrupador/série/arquivo, ordenação natural, cache em Room, rescan incremental,
-   geração e cache de capas, gerenciar pastas (regra 1b). Testes unitários obrigatórios. (AGENTS.md seção 4)
+   geração e cache de capas, gerenciar pastas (regra 1b), progresso guardado ao remover pasta.
+   Testes unitários obrigatórios (ordenação natural, classificação de pastas). (AGENTS.md seção 4)
 2. Issue #13 — branch feat/13-telas-biblioteca: seções, continuar lendo, grid de séries, agrupador,
-   lista de capítulos, layout adaptativo (1 ou 2 painéis), estados vazio/erro, tela Pastas da biblioteca, fiel ao design.
-3. Issue #14 — branch feat/14-leitor: UI imersiva, toque nas bordas, controles, 3 modos de encaixe com os gestos
-   da seção 5, modo vertical, travar orientação, progresso, próximo capítulo automático.
+   lista de capítulos, layout adaptativo (rail no tablet em pé, 2 painéis no expanded), Agrupador e Série no tablet,
+   estados vazio/erro, tela Pastas da biblioteca, fiel ao design.
+3. Issue #14 — branch feat/14-leitor: leitor imersivo (sem status bar; controles só com toque no centro),
+   toque nas bordas, controles, 3 modos de encaixe com os gestos da seção 5, modo vertical, travar orientação (global),
+   progresso, próximo capítulo automático, e os 4 itens herdados do PR #32 descritos na issue #14
+   (inclui mover a tela de debug do motor para src/debug).
+   Testes unitários obrigatórios (próximo capítulo, progresso por série).
 4. Issue #15 — branch feat/15-configuracoes: direção por seção e por série, tema, cor do sistema no destaque,
-   procurar arquivos novos, sobre (versão do app).
+   procurar arquivos novos, sobre (versão do app), Configurações no tablet deitado como no mockup 13b,
+   TalkBack anunciando o estado do switch "Cor do sistema no destaque" (Modifier.toggleable).
 
-Repasse a cada trabalhador estas regras de entrega, com o número da issue dele:
+Repasse a cada trabalhador estas regras, com o número da issue dele:
 - Trabalhe só na branch indicada. Nunca faça push na main.
-- Rode ./gradlew lintDebug testDebugUnitTest assembleDebug antes de abrir o PR e garanta que passa.
+- NÃO use o emulador: outros agentes estão rodando em paralelo. Valide com ./gradlew lintDebug testDebugUnitTest assembleDebug
+  e com @Preview. A validação em emulador é feita depois pelo QA visual, um PR por vez.
 - Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<número da issue>"
   e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
   alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.
-- Salve prints das telas em docs/diario/artefatos/fase-4/<tarefa>/ e cite no Registro.
+- Se precisar de uma decisão de produto que não está no AGENTS.md ou no design, pare e pergunte em vez de inventar.
 - Não edite nada em docs/diario/ além de artefatos/ (o diário é do Cronista).
+- Tudo que publicar com o gh começa identificando a CLI e o modelo.
 
-Ao final, comente na issue #16 um resumo do que cada trabalhador entregou, com links dos PRs.
+Ao final, comente na issue #16 um resumo do que cada trabalhador entregou, com links dos PRs
+(começando o comentário com a CLI e o modelo).
 
 ```
 
-Depois: Revisor + QA em cada PR → merges → QA visual do MVP completo (#16) → Cronista Fase 4 (#21) → release v0.1.0 (#22).
+**Ordem de merge sugerida:** #12 (scanner) → #13 (telas da biblioteca) → #14 (leitor) → #15 (configurações). Cada PR: Revisor → QA visual (um por vez no emulador) → merge. Se um PR ficar em conflito depois do merge de outro, peça ao trabalhador dele para fazer rebase na main.
+
+### QA visual do MVP completo (issue #16)
+
+Depois dos 4 merges, com o emulador de tablet e de celular:
+
+```
+Leia o AGENTS.md (seções 4, 5 e 6). Faça o QA visual do MVP completo na main (issue #16).
+Gere o APK de debug da main (./gradlew assembleDebug) e instale nos emuladores de celular e de tablet (tablet em pé é o uso principal).
+PDF de teste: "/Users/tiagohalliday/Downloads/Volume 01.pdf" (fora do repo). Monte com adb push uma estrutura de pastas
+como a da seção 4 (Mangá/Kaiju com alguns capítulos copiando o mesmo PDF, HQ/Demolidor/Arco X). Nunca copie o PDF para o repositório.
+
+Percorra o app inteiro: onboarding, adicionar/remover/reordenar pastas, biblioteca, agrupador, série,
+leitor (RTL e LTR, toque nas bordas, zoom, 3 modos de encaixe, modo vertical, fim de capítulo e próximo capítulo,
+progresso ao reabrir), configurações, tema claro/escuro, girar o tablet.
+Compare com os mockups em docs/design/. Nos prints, cubra as páginas do mangá.
+Salve os prints em docs/diario/artefatos/qa/mvp/ numa branch qa/16-mvp e abra um PR com "Closes #16",
+o Registro e a lista de divergências e bugs (comece identificando a CLI e o modelo).
+
+```
+
+Depois: correções que o QA apontar → Cronista Fase 4 (#21) → release v0.1.0 (#22).

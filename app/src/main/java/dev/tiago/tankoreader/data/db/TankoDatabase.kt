@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import dev.tiago.tankoreader.data.db.dao.DocumentDao
@@ -14,6 +15,7 @@ import dev.tiago.tankoreader.data.db.entity.ReadingProgress
 import dev.tiago.tankoreader.data.db.entity.SeriesSettings
 
 // Enums are stored by name (Room's built-in enum support).
+// Schema changes during Phase 4 belong to the scanner task (#12) only, to avoid migration conflicts.
 @Database(
     entities = [
         LibraryRoot::class,
@@ -22,8 +24,13 @@ import dev.tiago.tankoreader.data.db.entity.SeriesSettings
         ReadingProgress::class,
         SeriesSettings::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        // v2 (Phase 4 contracts): document.added_at ("NOVO" badge), folder.added_at and
+        // library_root.series_sort (series sort menu, saved per section).
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 abstract class TankoDatabase : RoomDatabase() {
     abstract fun libraryRootDao(): LibraryRootDao

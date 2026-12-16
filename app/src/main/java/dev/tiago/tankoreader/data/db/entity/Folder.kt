@@ -43,4 +43,9 @@ data class Folder(
     /** Precomputed natural-sort key (case and accent insensitive). */
     @ColumnInfo(name = "sort_key") val sortKey: String,
     @ColumnInfo(name = "last_modified") val lastModified: Long,
+    /**
+     * When a scan first found this folder (epoch millis, real time also on the root's first scan).
+     * Feeds the "Adicionados recentemente" sort ([dev.tiago.tankoreader.domain.model.SeriesSort]).
+     */
+    @ColumnInfo(name = "added_at", defaultValue = "0") val addedAt: Long = 0,
 )

@@ -33,4 +33,10 @@ data class Document(
     @ColumnInfo(name = "last_modified") val lastModified: Long,
     /** Filled after the first open; null while unknown. */
     @ColumnInfo(name = "page_count") val pageCount: Int? = null,
+    /**
+     * When a rescan first found this file (epoch millis). 0 for files found by the first scan of
+     * their root, so a freshly added folder never shows everything as "NOVO". Feeds
+     * [dev.tiago.tankoreader.domain.model.SeriesSummary.isNew].
+     */
+    @ColumnInfo(name = "added_at", defaultValue = "0") val addedAt: Long = 0,
 )

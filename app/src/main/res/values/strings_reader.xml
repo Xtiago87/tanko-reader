@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 4: new strings of #14 (reader) go here (one file per task avoids merge conflicts in strings.xml). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+</resources>

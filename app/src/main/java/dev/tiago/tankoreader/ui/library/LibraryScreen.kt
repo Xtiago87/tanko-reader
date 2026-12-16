@@ -46,6 +46,10 @@ import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 
 const val RENDERER_DEBUG_ENTRY_TAG = "renderer_debug_entry"
 
+// Placeholder IDs until the library screens are built (#13).
+private const val SAMPLE_GROUP_ID = 1L
+private const val SAMPLE_SERIES_ID = 2L
+
 /**
  * Library placeholder. Layout is chosen by window size class (never "is tablet"):
  * compact = app bar with wordmark and settings; medium = navigation rail + 1 pane (mockup 02a);
@@ -53,10 +57,13 @@ const val RENDERER_DEBUG_ENTRY_TAG = "renderer_debug_entry"
  */
 @Composable
 fun LibraryScreen(
-    onOpenGroup: () -> Unit,
-    onOpenSeries: () -> Unit,
+    onOpenGroup: (folderId: Long) -> Unit,
+    onOpenSeries: (folderId: Long) -> Unit,
+    onOpenChapter: (documentId: Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLibraryFolders: () -> Unit,
     modifier: Modifier = Modifier,
+    // Debug-only entry (long press on "Séries"); #14 moves the debug screen to src/debug but keeps this parameter.
     onOpenRendererDebug: (() -> Unit)? = null,
 ) {
     if (!usesNavigationRail()) {
@@ -88,8 +95,8 @@ fun LibraryScreen(
 
 @Composable
 private fun LibraryPlaceholderContent(
-    onOpenGroup: () -> Unit,
-    onOpenSeries: () -> Unit,
+    onOpenGroup: (Long) -> Unit,
+    onOpenSeries: (Long) -> Unit,
     onOpenRendererDebug: (() -> Unit)?,
     wide: Boolean,
     expanded: Boolean,
@@ -110,8 +117,8 @@ private fun LibraryPlaceholderContent(
             PanePlaceholder(R.string.library_pane_detail, Modifier.weight(1f))
         }
     }
-    PrimaryButton(text = R.string.library_sample_series, onClick = onOpenSeries, fillWidth = !wide)
-    SecondaryButton(text = R.string.library_sample_group, onClick = onOpenGroup, fillWidth = !wide)
+    PrimaryButton(text = R.string.library_sample_series, onClick = { onOpenSeries(SAMPLE_SERIES_ID) }, fillWidth = !wide)
+    SecondaryButton(text = R.string.library_sample_group, onClick = { onOpenGroup(SAMPLE_GROUP_ID) }, fillWidth = !wide)
 }
 
 @Composable
@@ -135,5 +142,7 @@ private fun PanePlaceholder(label: Int, modifier: Modifier = Modifier) {
 @TankoPreviews
 @Composable
 private fun LibraryScreenPreview() {
-    TankoReaderTheme { LibraryScreen(onOpenGroup = {}, onOpenSeries = {}, onOpenSettings = {}) }
+    TankoReaderTheme {
+        LibraryScreen(onOpenGroup = {}, onOpenSeries = {}, onOpenChapter = {}, onOpenSettings = {}, onOpenLibraryFolders = {})
+    }
 }

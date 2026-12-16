@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 4: new strings of #15 (settings and the "Leitura" sheet) go here (one file per task avoids merge conflicts in strings.xml). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+    <string name="reading_settings_title">Leitura</string>
+</resources>
