@@ -144,4 +144,18 @@ class IndexPlannerTest {
         assertEquals(0L, oneshot.addedAt)
         assertTrue(plan.removedDocumentUris.isEmpty())
     }
+
+    @Test
+    fun `stale sort key from an older index is rewritten keeping id and progress fields`() {
+        val (folders, documents) = apply(planner.plan(1, listOf(series("Kaiju", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
+        // An index written before the key ignored ".pdf" (issue #41).
+        val stale = documents.map { it.copy(sortKey = "c01.pdf", pageCount = 30) }
+
+        val write = planner.plan(1, listOf(series("Kaiju", file("c1"))), folders, stale, false, 900).documentWrites.single().row
+
+        assertEquals(NaturalOrder.sortKey("c1"), write.sortKey)
+        assertEquals(stale.single().id, write.id)
+        assertEquals(30, write.pageCount) // same file: nothing else changes
+        assertEquals(0L, write.addedAt) // and it does not become "NOVO"
+    }
 }

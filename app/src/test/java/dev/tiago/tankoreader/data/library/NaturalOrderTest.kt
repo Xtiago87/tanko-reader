@@ -67,4 +67,38 @@ class NaturalOrderTest {
         assertEquals(names.sortedWith(NaturalOrder.comparator), names.sortedBy { NaturalOrder.sortKey(it) })
         assertTrue(NaturalOrder.sortKey("cap 9") < NaturalOrder.sortKey("Cap 10"))
     }
+
+    private val expectedChapters = listOf("Cap 1", "Cap 2", "Cap 10", "Cap 10.5", "Cap 11", "Cap 12")
+
+    @Test
+    fun `decimal chapter sorts after its integer without extension`() {
+        assertEquals(expectedChapters, sorted("Cap 12", "Cap 10.5", "Cap 2", "Cap 11", "Cap 10", "Cap 1"))
+    }
+
+    @Test
+    fun `decimal chapter sorts after its integer with pdf extension`() {
+        val files = expectedChapters.map { "$it.pdf" }
+        assertEquals(files, sorted("Cap 12.pdf", "Cap 10.5.pdf", "Cap 2.pdf", "Cap 11.pdf", "Cap 10.pdf", "Cap 1.pdf"))
+        assertEquals(files, files.reversed().sortedBy { NaturalOrder.sortKey(it) })
+    }
+
+    @Test
+    fun `extension is ignored whatever its case`() {
+        assertEquals(NaturalOrder.sortKey("Cap 10"), NaturalOrder.sortKey("Cap 10.pdf"))
+        assertEquals(NaturalOrder.sortKey("Cap 10.5"), NaturalOrder.sortKey("Cap 10.5.PDF"))
+        assertEquals(listOf("Cap 10.PDF", "Cap 10.5.pdf"), sorted("Cap 10.5.pdf", "Cap 10.PDF"))
+    }
+
+    @Test
+    fun `folder names keep their decimals`() {
+        // Folders have no extension: the ".5" is part of the name and must not be dropped.
+        assertEquals(listOf("Arco 1", "Arco 1.5", "Arco 2"), sorted("Arco 2", "Arco 1.5", "Arco 1"))
+        assertTrue(NaturalOrder.sortKey("Vol 2") < NaturalOrder.sortKey("Vol 2.5"))
+        assertTrue(NaturalOrder.sortKey("Vol 2.5") < NaturalOrder.sortKey("Vol 3"))
+    }
+
+    @Test
+    fun `files and folders with the same name share the key`() {
+        assertEquals(NaturalOrder.sortKey("Cap 10.5"), NaturalOrder.sortKey("Cap 10.5.pdf"))
+    }
 }
