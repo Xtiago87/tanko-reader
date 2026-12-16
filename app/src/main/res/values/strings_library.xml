@@ -18,7 +18,8 @@
     <string name="library_new_badge">NOVO</string>
     <string name="library_new_inline">novo</string>
     <string name="library_fraction">%1$d/%2$d</string>
-    <string name="library_fraction_volumes">%1$d/%2$d vol</string>
+    <!-- "vol" is an abbreviation, the same for 1 or many. -->
+    <string name="library_fraction_volumes" tools:ignore="PluralsCandidate">%1$d/%2$d vol</string>
     <string name="library_read_of">%1$d de %2$d</string>
     <string name="library_separator" translatable="false">" · "</string>
     <string name="library_rescan">Procurar arquivos novos</string>
@@ -71,8 +72,16 @@
     <!-- Series (03, detail pane of 02b) -->
     <string name="series_continue_at">Continuar · %1$s, pág. %2$d</string>
     <string name="series_start_at">Começar · %1$s</string>
-    <string name="series_read_count">%1$d de %2$d lidos</string>
-    <string name="series_read_count_remaining">%1$d de %2$d lidos · %3$d restantes</string>
+    <plurals name="series_read_count">
+        <item quantity="one">%1$d de %2$d lido</item>
+        <item quantity="many">%1$d de %2$d lidos</item>
+        <item quantity="other">%1$d de %2$d lidos</item>
+    </plurals>
+    <plurals name="series_read_count_remaining">
+        <item quantity="one">%1$d de %2$d lidos · %3$d restante</item>
+        <item quantity="many">%1$d de %2$d lidos · %3$d restantes</item>
+        <item quantity="other">%1$d de %2$d lidos · %3$d restantes</item>
+    </plurals>
     <string name="series_percent">%1$d%%</string>
     <string name="series_chapters_overline">Capítulos</string>
     <string name="series_volumes_overline">Volumes</string>

@@ -1,6 +1,5 @@
 package dev.tiago.tankoreader.ui.library
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -8,6 +7,7 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import dev.tiago.tankoreader.domain.model.Breadcrumb
 import dev.tiago.tankoreader.domain.model.Chapter
 import dev.tiago.tankoreader.domain.model.ChapterState
@@ -200,7 +200,7 @@ internal object LibrarySampleData {
         val w = width.coerceIn(32, 400)
         val h = w * 3 / 2
         val (top, bottom, spot) = palettes[(id % palettes.size).toInt()].let { Triple(it[0], it[1], it[2]) }
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(w, h)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.shader = LinearGradient(0f, 0f, w * 0.3f, h.toFloat(), top, bottom, Shader.TileMode.CLAMP)

@@ -332,7 +332,7 @@ private fun CompactHero(state: SeriesUiState.Ready, onOpenChapter: (Long) -> Uni
             modifier = Modifier.padding(start = Spacing.space4, end = Spacing.space4, top = Spacing.space5, bottom = 6.dp),
         ) {
             Text(
-                stringResource(R.string.series_read_count, summary.readCount, summary.chapterCount),
+                pluralStringResource(R.plurals.series_read_count, summary.chapterCount, summary.readCount, summary.chapterCount),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -398,8 +398,9 @@ private fun WideHero(
                     .widthIn(max = 360.dp),
             )
             Text(
-                stringResource(
-                    R.string.series_read_count_remaining,
+                pluralStringResource(
+                    R.plurals.series_read_count_remaining,
+                    summary.chapterCount - summary.readCount,
                     summary.readCount,
                     summary.chapterCount,
                     summary.chapterCount - summary.readCount,

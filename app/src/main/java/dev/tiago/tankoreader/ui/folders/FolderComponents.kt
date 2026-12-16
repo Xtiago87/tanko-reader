@@ -54,7 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.domain.model.LibraryRootFolder
 import dev.tiago.tankoreader.domain.model.ReadingDirection
@@ -303,9 +305,10 @@ fun ScanLine(modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(1.dp))
             .background(TankoTheme.colors.progressTrack),
     ) {
+        val widthPx = constraints.maxWidth
         Box(
             Modifier
-                .offset(x = maxWidth * position)
+                .offset { IntOffset((widthPx * position).roundToInt(), 0) }
                 .width(maxWidth * 0.35f)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.tertiary),
