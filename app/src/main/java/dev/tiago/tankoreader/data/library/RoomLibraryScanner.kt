@@ -20,18 +20,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Background scanner (AGENTS.md §4). Scans run one at a time on [Dispatchers.IO] in the
+ * Background scanner (AGENTS.md §4). Scans run one at a time ([ScanQueue]) on [Dispatchers.IO] in the
  * application scope, so leaving a screen never cancels them and the UI never waits: the library
  * reads Room, and Room re-emits when a scan writes.
  *
@@ -52,38 +48,20 @@ class RoomLibraryScanner @Inject constructor(
     private val access: RootAccess,
 ) : LibraryScanner {
 
-    private val _state = MutableStateFlow<ScanState>(ScanState.Idle)
-    override val state: StateFlow<ScanState> = _state.asStateFlow()
+    private val queue = ScanQueue(scope) { rootId ->
+        withContext(Dispatchers.IO) {
+            val roots = if (rootId == null) rootDao.getAll() else listOfNotNull(rootDao.getById(rootId))
+            roots.forEach { scanRoot(it) }
+        }
+    }
+    override val state: StateFlow<ScanState> = queue.state
 
-    private val mutex = Mutex()
-    private val lock = Any()
-
-    /** Targets queued or running; null = every root. */
-    private val inFlight = mutableSetOf<Long?>()
     private val startupScanDone = AtomicBoolean(false)
 
     override fun observeLastScanAt(): Flow<Long?> = rootDao.observeLastScanAt()
 
-    override fun requestScan(rootId: Long?) {
-        synchronized(lock) {
-            if (null in inFlight || rootId in inFlight) return
-            inFlight += rootId
-        }
-        scope.launch(Dispatchers.IO) {
-            try {
-                mutex.withLock {
-                    _state.value = ScanState.Scanning(rootId)
-                    val roots = if (rootId == null) rootDao.getAll() else listOfNotNull(rootDao.getById(rootId))
-                    roots.forEach { scanRoot(it) }
-                }
-            } finally {
-                synchronized(lock) {
-                    inFlight -= rootId
-                    if (inFlight.isEmpty()) _state.value = ScanState.Idle
-                }
-            }
-        }
-    }
+    /** See [ScanQueue]: repeated requests still waiting are dropped; one made during a running scan is queued. */
+    override fun requestScan(rootId: Long?) = queue.request(rootId)
 
     /** Rescan of every root when the app opens (AGENTS.md §4), once per process. */
     fun requestStartupScan() {
