@@ -61,8 +61,8 @@ fun ReaderPage(
     overlay: ZoomOverlay?,
     viewport: PixelSize,
     rtl: Boolean,
-    /** Restored zoom/pan; null = where the page opens ([PageTransform.initial]). */
-    restored: PageTransform?,
+    /** Last settled zoom/pan of this page (rotation, process death); null = where the page opens ([PageTransform.initial]). */
+    restore: () -> PageTransform?,
     /** False while another page is the settled one: this page goes back to its initial position. */
     isCurrent: Boolean,
     onTransformSettled: (PageTransform) -> Unit,
@@ -73,7 +73,7 @@ fun ReaderPage(
     val base = image?.layout
     var transform by remember(base, viewport) {
         mutableStateOf(
-            if (base == null) PageTransform() else restored?.clamped(base, viewport) ?: PageTransform.initial(base, viewport, rtl),
+            if (base == null) PageTransform() else restore()?.clamped(base, viewport) ?: PageTransform.initial(base, viewport, rtl),
         )
     }
     LaunchedEffect(isCurrent, base, viewport) {

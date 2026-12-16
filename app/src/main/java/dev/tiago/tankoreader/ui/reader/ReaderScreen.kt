@@ -315,7 +315,7 @@ private fun PagedReader(
                 overlay = overlay?.takeIf { it.page == index },
                 viewport = viewport,
                 rtl = rtl,
-                restored = remember(index) { savedTransform(index) },
+                restore = { savedTransform(index) },
                 isCurrent = pagerState.settledPage == index,
                 onTransformSettled = { callbacks.onTransformSettled(index, it) },
                 onTap = onTap,
