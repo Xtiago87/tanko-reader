@@ -191,6 +191,8 @@ fun OnboardingScreen(
                         text = stringResource(R.string.onboarding_open_library),
                         onClick = onOpenLibrary,
                         modifier = Modifier.fillMaxWidth(),
+                        // Nothing to show before the first folder is added.
+                        enabled = folders.roots.isNotEmpty(),
                     )
                     Text(
                         text = stringResource(R.string.onboarding_footer),

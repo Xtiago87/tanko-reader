@@ -117,6 +117,7 @@ fun PillButton(
     small: Boolean = false,
     tonal: Boolean = false,
     @DrawableRes trailingIcon: Int? = null,
+    enabled: Boolean = true,
 ) {
     val padding = PaddingValues(horizontal = if (small) Spacing.space4 else Spacing.space6)
     val height = if (small) 40.dp else 48.dp
@@ -135,6 +136,7 @@ fun PillButton(
         FilledTonalButton(
             onClick = onClick,
             modifier = modifier.heightIn(min = height),
+            enabled = enabled,
             contentPadding = padding,
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -142,7 +144,7 @@ fun PillButton(
             ),
         ) { content() }
     } else {
-        Button(onClick = onClick, modifier = modifier.heightIn(min = height), contentPadding = padding) { content() }
+        Button(onClick = onClick, modifier = modifier.heightIn(min = height), enabled = enabled, contentPadding = padding) { content() }
     }
 }
 
