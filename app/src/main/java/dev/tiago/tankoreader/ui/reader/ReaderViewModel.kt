@@ -65,6 +65,12 @@ class ReaderViewModel @Inject constructor(
 
     private var progress: ProgressSaver? = null
 
+    /** "Travar orientação" (global): applied in every state of the reader, also while loading or on error. */
+    val lockOrientation: StateFlow<Boolean> = preferencesRepository.preferences
+        .map { it.lockOrientation }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
     val uiState: StateFlow<ReaderUiState> = load
         .flatMapLatest { current ->
             when (current) {
@@ -75,7 +81,7 @@ class ReaderViewModel @Inject constructor(
                     settingsRepository.observeSeriesSettings(current.document.seriesFolderId)
                         .map { it?.effective ?: ReadingSettings() }
                         .distinctUntilChanged(),
-                    preferencesRepository.preferences.map { it.lockOrientation }.distinctUntilChanged(),
+                    lockOrientation,
                 ) { currentPage, settings, lock ->
                     ReaderUiState.Ready(
                         document = current.document,

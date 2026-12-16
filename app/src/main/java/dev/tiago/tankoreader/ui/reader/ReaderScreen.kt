@@ -1,6 +1,6 @@
 package dev.tiago.tankoreader.ui.reader
 
-import android.content.pm.ActivityInfo
+import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -47,6 +47,7 @@ import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.util.WeakHashMap
 import kotlinx.coroutines.launch
 
 /** Fade of the reader controls (design-tokens §7). */
@@ -69,6 +70,9 @@ fun ReaderScreen(
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lockOrientation by viewModel.lockOrientation.collectAsStateWithLifecycle()
+    // Applies to the whole reader (loading, error, ready), not only to an open chapter.
+    OrientationLock(lockOrientation)
     ReaderTheme {
         when (val current = state) {
             ReaderUiState.Loading -> Box(modifier.fillMaxSize().background(TankoTheme.colors.readerBackground))
@@ -87,7 +91,6 @@ fun ReaderScreen(
                 val failed by viewModel.loader.failed.collectAsStateWithLifecycle()
                 val overlay by viewModel.loader.overlay.collectAsStateWithLifecycle()
                 val sizes by viewModel.loader.sizes.collectAsStateWithLifecycle()
-                OrientationLock(current.lockOrientation)
                 ReaderReadyContent(
                     state = current,
                     pages = pages,
@@ -354,17 +357,20 @@ private fun ImmersiveSystemBars(showBars: Boolean) {
     }
 }
 
-/** "Travar orientação" (global preference, AGENTS.md §5): keeps the current orientation while reading. */
+/** One lock registry per activity: readers that overlap during a chapter change share it. */
+private val orientationLocks = WeakHashMap<Activity, OrientationLocks>()
+
+/** "Travar orientação" (global preference, AGENTS.md §5): keeps the reader in portrait ([OrientationLocks]). */
 @Composable
 private fun OrientationLock(locked: Boolean) {
     val activity = LocalActivity.current ?: return
-    DisposableEffect(activity, locked) {
-        activity.requestedOrientation = if (locked) {
-            ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-        onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    val owner = remember { Any() }
+    val locks = remember(activity) { orientationLocks.getOrPut(activity) { OrientationLocks() } }
+    DisposableEffect(activity, owner) {
+        onDispose { activity.requestedOrientation = locks.release(owner) }
+    }
+    LaunchedEffect(activity, owner, locked) {
+        activity.requestedOrientation = locks.update(owner, locked)
     }
 }
 
