@@ -1,46 +1,68 @@
 package dev.tiago.tankoreader.ui.reader
 
-import android.app.Activity
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import dev.tiago.tankoreader.R
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tiago.tankoreader.domain.model.ChapterRef
+import dev.tiago.tankoreader.domain.model.ReaderDocument
+import dev.tiago.tankoreader.domain.model.ReadingDirection
+import dev.tiago.tankoreader.domain.model.ReadingMode
+import dev.tiago.tankoreader.domain.model.ReadingSettings
+import dev.tiago.tankoreader.domain.reader.ChapterNavigation
+import dev.tiago.tankoreader.render.PageSize
+import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.components.TankoPreviews
+import dev.tiago.tankoreader.ui.readingsettings.ReadingSettingsSheet
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
-import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
-/** Reader placeholder: always black, immersive; a tap in the middle toggles the controls. */
+/** Fade of the reader controls (design-tokens §7). */
+private const val CONTROLS_FADE_MS = 150
+
+/** Edge tap zones: this fraction of the width on each side turns the page; the middle toggles the controls. */
+private const val EDGE_ZONE = 0.3f
+
+/** Time on the "Próximo" card before the next chapter opens (250 ms fade + a beat to read it). */
+private const val NEXT_CHAPTER_DELAY_MS = 900L
+
+/**
+ * Reader (mockups 05, 06, 07, 07b, 09b): always black and immersive. A tap in the middle shows the
+ * controls; edge taps and swipes turn pages (mirrored in RTL); paged or vertical (webtoon) reading.
+ */
 @Composable
 fun ReaderScreen(
     documentId: Long,
@@ -48,88 +70,389 @@ fun ReaderScreen(
     onOpenChapter: (documentId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: ReaderViewModel = hiltViewModel(),
 ) {
-    ReaderTheme { ReaderContent(documentId, onBack, modifier) }
-}
-
-@Composable
-private fun ReaderContent(documentId: Long, onBack: () -> Unit, modifier: Modifier) {
-    ImmersiveSystemBars()
-    var controlsVisible by rememberSaveable { mutableStateOf(true) }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(TankoTheme.colors.readerBackground)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { controlsVisible = !controlsVisible },
-    ) {
-        Text(
-            text = stringResource(R.string.reader_placeholder) + " #$documentId",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.align(Alignment.Center),
-        )
-        if (controlsVisible) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(TankoTheme.colors.readerScrim)
-                    .safeDrawingPadding(),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(TankoTheme.colors.readerScrim)
-                    .safeDrawingPadding()
-                    .padding(Spacing.space6),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.space3),
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_page, 1, 1),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReaderTheme {
+        when (val current = state) {
+            ReaderUiState.Loading -> Box(modifier.fillMaxSize().background(TankoTheme.colors.readerBackground))
+            is ReaderUiState.Error -> {
+                ImmersiveSystemBars(showBars = true)
+                ReaderErrorContent(
+                    error = current.error,
+                    document = current.document,
+                    onOpenNext = onOpenChapter,
+                    onBack = onBack,
+                    modifier = modifier,
                 )
-                // Page slider track (design: 4 dp, active part in the accent).
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .background(MaterialTheme.colorScheme.tertiary, CircleShape),
+            }
+            is ReaderUiState.Ready -> {
+                val pages by viewModel.loader.pages.collectAsStateWithLifecycle()
+                val failed by viewModel.loader.failed.collectAsStateWithLifecycle()
+                val overlay by viewModel.loader.overlay.collectAsStateWithLifecycle()
+                val sizes by viewModel.loader.sizes.collectAsStateWithLifecycle()
+                OrientationLock(current.lockOrientation)
+                ReaderReadyContent(
+                    state = current,
+                    pages = pages,
+                    failed = failed,
+                    overlay = overlay,
+                    sizes = sizes,
+                    savedTransform = viewModel::savedTransform,
+                    callbacks = ReaderCallbacks(
+                        onSpecChanged = viewModel.loader::setSpec,
+                        onPageChanged = viewModel::onPageChanged,
+                        onTransformSettled = viewModel::onTransformSettled,
+                        onRetryPage = viewModel::retryPage,
+                        onOpenChapter = onOpenChapter,
+                        onBack = onBack,
+                        onToggleDirection = viewModel::toggleDirection,
+                        onCycleFit = viewModel::cycleFit,
+                        onToggleVertical = viewModel::toggleVertical,
+                        onToggleOrientationLock = viewModel::toggleOrientationLock,
+                    ),
+                    modifier = modifier,
                 )
             }
         }
     }
 }
 
-/** Hides status and navigation bars while the reader is on screen; restores them on exit. */
+/** Everything the ready reader can ask for; grouped so previews can pass no-ops. */
+class ReaderCallbacks(
+    val onSpecChanged: (PageSpec) -> Unit = {},
+    val onPageChanged: (index: Int) -> Unit = {},
+    val onTransformSettled: (page: Int, PageTransform) -> Unit = { _, _ -> },
+    val onRetryPage: (page: Int) -> Unit = {},
+    val onOpenChapter: (documentId: Long) -> Unit = {},
+    val onBack: () -> Unit = {},
+    val onToggleDirection: () -> Unit = {},
+    val onCycleFit: () -> Unit = {},
+    val onToggleVertical: () -> Unit = {},
+    val onToggleOrientationLock: () -> Unit = {},
+)
+
+/** The two ways a tap or the slider moves through the chapter, for paged and vertical reading. */
+internal interface ReaderNavigator {
+    fun previous()
+    fun next()
+    fun seek(page: Int)
+}
+
 @Composable
-private fun ImmersiveSystemBars() {
+fun ReaderReadyContent(
+    state: ReaderUiState.Ready,
+    pages: Map<Int, PageImage>,
+    failed: Set<Int>,
+    overlay: ZoomOverlay?,
+    sizes: Map<Int, PageSize>,
+    savedTransform: (page: Int) -> PageTransform?,
+    callbacks: ReaderCallbacks,
+    modifier: Modifier = Modifier,
+    initialControlsVisible: Boolean = false,
+) {
+    var controlsVisible by rememberSaveable { mutableStateOf(initialControlsVisible) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var viewport by remember { mutableStateOf(PixelSize(0, 0)) }
+    val settings = state.settings
+    val rtl = settings.direction == ReadingDirection.RTL
+    val vertical = settings.mode == ReadingMode.VERTICAL
+    val next = state.document.next
+    val latestCallbacks by rememberUpdatedState(callbacks)
+    val openNext = { next?.let { latestCallbacks.onOpenChapter(it.documentId) } ?: Unit }
+
+    ImmersiveSystemBars(showBars = controlsVisible)
+    LaunchedEffect(viewport, settings.fit, vertical) {
+        latestCallbacks.onSpecChanged(PageSpec(viewport, settings.fit, vertical))
+    }
+
+    var navigator by remember { mutableStateOf<ReaderNavigator?>(null) }
+    val onTap: (Float) -> Unit = { x ->
+        val leftIsNext = rtl
+        when {
+            x < EDGE_ZONE -> if (leftIsNext) navigator?.next() else navigator?.previous()
+            x > 1f - EDGE_ZONE -> if (leftIsNext) navigator?.previous() else navigator?.next()
+            else -> controlsVisible = !controlsVisible
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(TankoTheme.colors.readerBackground)
+            .onSizeChanged { viewport = PixelSize(it.width, it.height) },
+    ) {
+        if (viewport.width > 0 && viewport.height > 0) {
+            if (vertical) {
+                VerticalReader(
+                    state = state,
+                    pages = pages,
+                    failed = failed,
+                    sizes = sizes,
+                    viewport = viewport,
+                    onPageChanged = callbacks.onPageChanged,
+                    onRetry = callbacks.onRetryPage,
+                    onTap = onTap,
+                    onOpenNext = openNext,
+                    onNavigator = { navigator = it },
+                )
+            } else {
+                PagedReader(
+                    state = state,
+                    pages = pages,
+                    failed = failed,
+                    overlay = overlay,
+                    viewport = viewport,
+                    savedTransform = savedTransform,
+                    callbacks = callbacks,
+                    onTap = onTap,
+                    onOpenNext = openNext,
+                    onNavigator = { navigator = it },
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = controlsVisible,
+            enter = fadeIn(tween(CONTROLS_FADE_MS, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(CONTROLS_FADE_MS, easing = FastOutSlowInEasing)),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            ReaderTopBar(
+                seriesName = state.document.seriesName,
+                chapterTitle = state.document.chapterTitle,
+                onBack = callbacks.onBack,
+                onOpenSettings = { showSettings = true },
+            )
+        }
+        AnimatedVisibility(
+            visible = controlsVisible,
+            enter = fadeIn(tween(CONTROLS_FADE_MS, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(CONTROLS_FADE_MS, easing = FastOutSlowInEasing)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            ReaderBottomBar(
+                page = state.currentPage,
+                pageCount = state.pageCount,
+                nextChapterTitle = next?.title,
+                settings = settings,
+                lockOrientation = state.lockOrientation,
+                onSeek = { navigator?.seek(it) },
+                onOpenNext = openNext,
+                onToggleDirection = callbacks.onToggleDirection,
+                onCycleFit = callbacks.onCycleFit,
+                onToggleVertical = callbacks.onToggleVertical,
+                onToggleOrientationLock = callbacks.onToggleOrientationLock,
+            )
+        }
+    }
+
+    if (showSettings) {
+        ReadingSettingsSheet(
+            seriesFolderId = state.document.seriesFolderId,
+            onDismiss = { showSettings = false },
+        )
+    }
+}
+
+@Composable
+private fun PagedReader(
+    state: ReaderUiState.Ready,
+    pages: Map<Int, PageImage>,
+    failed: Set<Int>,
+    overlay: ZoomOverlay?,
+    viewport: PixelSize,
+    savedTransform: (page: Int) -> PageTransform?,
+    callbacks: ReaderCallbacks,
+    onTap: (Float) -> Unit,
+    onOpenNext: () -> Unit,
+    onNavigator: (ReaderNavigator) -> Unit,
+) {
+    val hasNext = state.document.next != null
+    val count = ChapterNavigation.pagerCount(state.pageCount, hasNext)
+    val pagerState = rememberPagerState(initialPage = state.currentPage) { count }
+    val rtl = state.settings.direction == ReadingDirection.RTL
+    val scope = rememberCoroutineScope()
+    val latestOnPageChanged by rememberUpdatedState(callbacks.onPageChanged)
+    val latestOpenNext by rememberUpdatedState(onOpenNext)
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { latestOnPageChanged(it) }
+    }
+    LaunchedEffect(pagerState, hasNext) {
+        snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) }
+            .distinctUntilChanged()
+            .collect { onCard ->
+                if (onCard) {
+                    delay(NEXT_CHAPTER_DELAY_MS)
+                    latestOpenNext()
+                }
+            }
+    }
+    LaunchedEffect(pagerState, count) {
+        onNavigator(PagerNavigator(pagerState, count) { block -> scope.launch { block() } })
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        reverseLayout = rtl,
+        beyondViewportPageCount = 1,
+        key = { it },
+        modifier = Modifier.fillMaxSize(),
+    ) { index ->
+        if (ChapterNavigation.isNextCard(index, state.pageCount, hasNext)) {
+            NextChapterCard(
+                next = state.document.next ?: return@HorizontalPager,
+                seriesName = state.document.seriesName,
+                rtl = rtl,
+                visible = pagerState.settledPage == index,
+                onTap = onTap,
+            )
+        } else {
+            ReaderPage(
+                image = pages[index],
+                failed = index in failed,
+                overlay = overlay?.takeIf { it.page == index },
+                viewport = viewport,
+                rtl = rtl,
+                restored = remember(index) { savedTransform(index) },
+                isCurrent = pagerState.settledPage == index,
+                onTransformSettled = { callbacks.onTransformSettled(index, it) },
+                onTap = onTap,
+                onRetry = { callbacks.onRetryPage(index) },
+            )
+        }
+    }
+}
+
+private class PagerNavigator(
+    private val pagerState: PagerState,
+    private val count: Int,
+    private val launch: (suspend () -> Unit) -> Unit,
+) : ReaderNavigator {
+    override fun previous() = go(pagerState.currentPage - 1, animate = true)
+    override fun next() = go(pagerState.currentPage + 1, animate = true)
+    override fun seek(page: Int) = go(page, animate = false)
+
+    private fun go(target: Int, animate: Boolean) {
+        if (target !in 0 until count || target == pagerState.currentPage) return
+        launch {
+            if (animate) pagerState.animateScrollToPage(target) else pagerState.scrollToPage(target)
+        }
+    }
+}
+
+/** Hides status and navigation bars while reading; shows them with the controls; restores them on exit. */
+@Composable
+private fun ImmersiveSystemBars(showBars: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
-    DisposableEffect(view) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    val window = LocalActivity.current?.window ?: return
+    val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
+    DisposableEffect(controller) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+    LaunchedEffect(controller, showBars) {
+        if (showBars) {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
+
+/** "Travar orientação" (global preference, AGENTS.md §5): keeps the current orientation while reading. */
+@Composable
+private fun OrientationLock(locked: Boolean) {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity, locked) {
+        activity.requestedOrientation = if (locked) {
+            ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
+}
+
+// ---------- Previews (sample data; pages stay black without a document) ----------
+
+private val PreviewDocument = ReaderDocument(
+    documentId = 47,
+    uri = "content://preview/cap47.pdf",
+    seriesFolderId = 1,
+    seriesName = "Kaiju",
+    chapterTitle = "Cap 47",
+    fileName = "cap 47.pdf",
+    folderPath = "Mangá/Kaiju",
+    sizeBytes = 19_293_798,
+    startPage = 11,
+    next = ChapterRef(documentId = 48, title = "Cap 48"),
+    previous = ChapterRef(documentId = 46, title = "Cap 46"),
+)
+
+@TankoPreviews
+@Composable
+private fun ReaderControlsRtlPreview() {
+    TankoReaderTheme {
+        ReaderTheme {
+            ReaderReadyContent(
+                state = ReaderUiState.Ready(
+                    document = PreviewDocument,
+                    pageCount = 38,
+                    currentPage = 11,
+                    settings = ReadingSettings(direction = ReadingDirection.RTL),
+                    lockOrientation = false,
+                ),
+                pages = emptyMap(),
+                failed = emptySet(),
+                overlay = null,
+                sizes = emptyMap(),
+                savedTransform = { null },
+                callbacks = ReaderCallbacks(),
+                initialControlsVisible = true,
+            )
+        }
     }
 }
 
 @TankoPreviews
 @Composable
-private fun ReaderScreenPreview() {
-    TankoReaderTheme { ReaderScreen(documentId = 1, onOpenChapter = {}, onBack = {}) }
+private fun ReaderControlsLtrPreview() {
+    TankoReaderTheme {
+        ReaderTheme {
+            ReaderReadyContent(
+                state = ReaderUiState.Ready(
+                    document = PreviewDocument,
+                    pageCount = 38,
+                    currentPage = 11,
+                    settings = ReadingSettings(direction = ReadingDirection.LTR, mode = ReadingMode.VERTICAL),
+                    lockOrientation = true,
+                ),
+                pages = emptyMap(),
+                failed = setOf(11),
+                overlay = null,
+                sizes = emptyMap(),
+                savedTransform = { null },
+                callbacks = ReaderCallbacks(),
+                initialControlsVisible = true,
+            )
+        }
+    }
+}
+
+@TankoPreviews
+@Composable
+private fun ReaderErrorPreview() {
+    TankoReaderTheme {
+        ReaderTheme {
+            ReaderErrorContent(
+                error = ReaderError.CORRUPTED,
+                document = PreviewDocument.copy(chapterTitle = "Cap 49", fileName = "cap 49.pdf", next = ChapterRef(50, "Cap 50")),
+                onOpenNext = {},
+                onBack = {},
+            )
+        }
+    }
 }

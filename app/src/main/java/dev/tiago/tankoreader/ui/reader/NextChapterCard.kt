@@ -1,0 +1,80 @@
+package dev.tiago.tankoreader.ui.reader
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.domain.model.ChapterRef
+import dev.tiago.tankoreader.domain.reader.ChapterNavigation
+import dev.tiago.tankoreader.ui.theme.Spacing
+import dev.tiago.tankoreader.ui.theme.TankoTheme
+
+/** Fade of the end card (design-tokens §7: "cartão preto 'Próximo: cap. 48' com fade de 250 ms"). */
+private const val CARD_FADE_MS = 250
+
+/**
+ * Black card after the last page: "Próximo: cap. 48". Reaching it opens the next chapter
+ * automatically (the caller times it); taps keep working as on a page.
+ */
+@Composable
+internal fun NextChapterCard(
+    next: ChapterRef,
+    seriesName: String,
+    rtl: Boolean,
+    visible: Boolean,
+    onTap: (xFraction: Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val latestTap by rememberUpdatedState(onTap)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(TankoTheme.colors.readerBackground)
+            .pointerInput(Unit) { detectTapGestures { latestTap(it.x / size.width.coerceAtLeast(1)) } },
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedVisibility(visible = visible, enter = fadeIn(tween(CARD_FADE_MS)), exit = fadeOut(tween(CARD_FADE_MS))) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.space2)) {
+                    Icon(
+                        painter = painterResource(if (rtl) R.drawable.ic_arrow_back else R.drawable.ic_arrow_forward),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.reader_next_chapter, ChapterNavigation.shortLabel(next.title)),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = seriesName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,246 @@
+package dev.tiago.tankoreader.ui.reader
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.domain.model.ReadingDirection
+import dev.tiago.tankoreader.domain.reader.ChapterNavigation
+import dev.tiago.tankoreader.render.PageSize
+import dev.tiago.tankoreader.render.PixelSize
+import dev.tiago.tankoreader.ui.theme.Spacing
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/** Fraction of the screen an edge tap scrolls in vertical mode. */
+private const val TAP_SCROLL = 0.85f
+private const val DOUBLE_TAP_SCALE = 2.5f
+private const val MAX_SCALE = 5f
+
+/** Time on the "Próximo" card before the next chapter opens. */
+private const val NEXT_CHAPTER_DELAY_MS = 900L
+
+/**
+ * Continuous vertical reading (webtoon): every page fills the width, one after the other. Pinch and
+ * double-tap zoom the whole strip; while zoomed a drag pans sideways and scrolls. The page at the
+ * middle of the screen is the current one; the "Próximo" card at the end opens the next chapter.
+ */
+@Composable
+internal fun VerticalReader(
+    state: ReaderUiState.Ready,
+    pages: Map<Int, PageImage>,
+    failed: Set<Int>,
+    sizes: Map<Int, PageSize>,
+    viewport: PixelSize,
+    onPageChanged: (Int) -> Unit,
+    onRetry: (Int) -> Unit,
+    onTap: (Float) -> Unit,
+    onOpenNext: () -> Unit,
+    onNavigator: (ReaderNavigator) -> Unit,
+) {
+    val hasNext = state.document.next != null
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+    val scope = rememberCoroutineScope()
+    var scale by rememberSaveable { mutableFloatStateOf(1f) }
+    var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    val latestOnPageChanged by rememberUpdatedState(onPageChanged)
+    val latestOpenNext by rememberUpdatedState(onOpenNext)
+    val latestTap by rememberUpdatedState(onTap)
+    val density = LocalDensity.current
+    val rtl = state.settings.direction == ReadingDirection.RTL
+
+    fun maxOffsetX(s: Float) = (viewport.width * s - viewport.width) / 2f
+
+    LaunchedEffect(listState, viewport) {
+        snapshotFlow { centerItem(listState, viewport.height) }
+            .distinctUntilChanged()
+            .collect { index -> if (index != null) latestOnPageChanged(index) }
+    }
+    LaunchedEffect(listState, hasNext, viewport) {
+        snapshotFlow { centerItem(listState, viewport.height)?.let { ChapterNavigation.isNextCard(it, state.pageCount, hasNext) } == true }
+            .distinctUntilChanged()
+            .collect { onCard ->
+                if (onCard) {
+                    delay(NEXT_CHAPTER_DELAY_MS)
+                    latestOpenNext()
+                }
+            }
+    }
+    LaunchedEffect(listState, viewport) {
+        onNavigator(
+            object : ReaderNavigator {
+                override fun previous() {
+                    scope.launch { listState.animateScrollBy(-viewport.height * TAP_SCROLL / scale) }
+                }
+
+                override fun next() {
+                    scope.launch { listState.animateScrollBy(viewport.height * TAP_SCROLL / scale) }
+                }
+
+                override fun seek(page: Int) {
+                    scope.launch { listState.scrollToItem(page.coerceIn(0, state.pageCount - 1)) }
+                }
+            },
+        )
+    }
+
+    // Typical page height until a page has been measured: the first page's aspect, else A-series portrait.
+    val fallback = sizes[0]?.let { PageLayout.verticalSize(it, viewport.width) }
+        ?: PixelSize(viewport.width, (viewport.width * 1.414f).toInt())
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .pointerInput(viewport) {
+                detectTapGestures(
+                    onTap = { latestTap(it.x / viewport.width) },
+                    onDoubleTap = { tap ->
+                        if (scale > 1.01f) {
+                            scale = 1f
+                            offsetX = 0f
+                        } else {
+                            scale = DOUBLE_TAP_SCALE
+                            offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
+                                .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+                        }
+                    },
+                )
+            }
+            .pointerInput(viewport) {
+                // Initial pass: runs before the list, so a pinch or a zoomed pan never scrolls it twice.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val fingers = event.changes.count { it.pressed }
+                        if (fingers >= 2 || scale > 1.01f) {
+                            val zoom = if (fingers >= 2) event.calculateZoom() else 1f
+                            val pan = event.calculatePan()
+                            val newScale = (scale * zoom).coerceIn(1f, MAX_SCALE)
+                            val z = newScale / scale
+                            val centroidX = if (fingers >= 2) event.calculateCentroid(useCurrent = true).x else viewport.width / 2f
+                            offsetX = (offsetX * z + (centroidX - viewport.width / 2f) * (1f - z) + pan.x)
+                                .coerceIn(-maxOffsetX(newScale), maxOffsetX(newScale))
+                            scale = newScale
+                            if (pan.y != 0f) listState.dispatchRawDelta(-pan.y / scale)
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                    if (scale < 1.02f) {
+                        scale = 1f
+                        offsetX = 0f
+                    }
+                }
+            },
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offsetX
+                },
+        ) {
+            items(count = state.pageCount, key = { it }) { index ->
+                val image = pages[index]
+                val layout = image?.layout ?: sizes[index]?.let { PageLayout.verticalSize(it, viewport.width) } ?: fallback
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(with(density) { layout.height.toDp() }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when {
+                        image != null -> {
+                            val bitmap = remember(image) { image.bitmap.asImageBitmap() }
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                filterQuality = FilterQuality.Medium,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        index in failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = stringResource(R.string.reader_page_error),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = Spacing.space8),
+                            )
+                            TextButton(onClick = { onRetry(index) }) {
+                                Text(stringResource(R.string.reader_page_retry), style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            }
+            val next = state.document.next
+            if (next != null) {
+                item(key = "next") {
+                    Box(Modifier.fillMaxWidth().height(with(density) { viewport.height.toDp() })) {
+                        NextChapterCard(
+                            next = next,
+                            seriesName = state.document.seriesName,
+                            rtl = rtl,
+                            visible = true,
+                            onTap = onTap,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Index of the item crossing the middle of the screen (the "Próximo" card counts as pageCount). */
+private fun centerItem(listState: LazyListState, viewportHeight: Int): Int? {
+    val items = listState.layoutInfo.visibleItemsInfo
+    if (items.isEmpty()) return null
+    val center = viewportHeight / 2
+    return (items.firstOrNull { it.offset <= center && it.offset + it.size > center } ?: items.last()).index
+}

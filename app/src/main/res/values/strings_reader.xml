@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phase 4: new strings of #14 (reader) go here (one file per task avoids merge conflicts in strings.xml). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+    <!-- Controls (mockup 06) -->
+    <string name="reader_reading_settings">Ajustes de leitura</string>
+    <string name="reader_next_chapter">Próximo: %1$s</string>
+    <string name="reader_page_slider">Página</string>
+    <string name="reader_quick_direction_ltr">Esq. → dir.</string>
+    <string name="reader_quick_direction_rtl">Dir. → esq.</string>
+    <string name="reader_quick_fit">Encaixe</string>
+    <string name="reader_quick_vertical">Vertical</string>
+    <string name="reader_quick_orientation">Orientação</string>
+
+    <!-- Pages -->
+    <string name="reader_page_error">Não deu para mostrar esta página.</string>
+    <string name="reader_page_retry">Tentar de novo</string>
+
+    <!-- Error state (mockup 09b) -->
+    <string name="reader_error_title">Não deu para abrir este capítulo</string>
+    <string name="reader_error_corrupted">O arquivo parece estar corrompido ou protegido por senha. Seu progresso no resto da série continua salvo.</string>
+    <string name="reader_error_password">O arquivo está protegido por senha. Seu progresso no resto da série continua salvo.</string>
+    <string name="reader_error_unreadable">Não foi possível ler o arquivo. Ele pode ter sido movido ou a pasta perdeu a permissão. Seu progresso no resto da série continua salvo.</string>
+    <string name="reader_error_not_found">Este capítulo não está mais na biblioteca. Seu progresso no resto da série continua salvo.</string>
+    <string name="reader_error_file_meta">%1$s · %2$s</string>
+    <string name="reader_error_skip">Pular para %1$s</string>
+    <string name="reader_error_back">Voltar para a série</string>
+    <string name="reader_size_mb">%1$s MB</string>
+    <string name="reader_size_kb">%1$s KB</string>
 </resources>

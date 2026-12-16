@@ -1,0 +1,245 @@
+package dev.tiago.tankoreader.ui.reader
+
+import android.graphics.Bitmap
+import dev.tiago.tankoreader.domain.model.FitMode
+import dev.tiago.tankoreader.render.PageRendererException
+import dev.tiago.tankoreader.render.PageSize
+import dev.tiago.tankoreader.render.PixelSize
+import dev.tiago.tankoreader.render.RenderMath
+import dev.tiago.tankoreader.render.RenderedDocument
+import dev.tiago.tankoreader.render.ZoomTile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.max
+
+/** A rendered page. [bitmap] is drawn at [layout] (pixels); it can be smaller when the page is huge. */
+class PageImage(val bitmap: Bitmap, val layout: PixelSize)
+
+/** Sharp render of the visible part of a zoomed page, valid only for the [transform] it was made for. */
+class ZoomOverlay(val page: Int, val transform: PageTransform, val tile: ZoomTile, val bitmap: Bitmap)
+
+/** How pages are laid out: the reader area in pixels, the fit mode and paged or vertical reading. */
+data class PageSpec(val viewport: PixelSize, val fit: FitMode, val vertical: Boolean)
+
+/**
+ * Keeps the pages around the current one rendered at the screen's real pixel size: 2 ahead and
+ * 1 behind (AGENTS.md §5), dropping bitmaps that leave the window. Re-renders the visible region
+ * at full resolution when a page is zoomed. A page that fails shows an error instead of crashing;
+ * running out of memory shrinks the window and tries again (issue #14, item 2).
+ *
+ * Bitmaps live here, not in the UI state, so a render never recomposes the pager (PR #32).
+ * Must be used from the main thread; renders run on the document's own render thread.
+ */
+class ReaderPageLoader(private val scope: CoroutineScope) {
+
+    private val _pages = MutableStateFlow<Map<Int, PageImage>>(emptyMap())
+    val pages: StateFlow<Map<Int, PageImage>> = _pages.asStateFlow()
+
+    private val _failed = MutableStateFlow<Set<Int>>(emptySet())
+    val failed: StateFlow<Set<Int>> = _failed.asStateFlow()
+
+    /** Intrinsic page sizes learned so far (vertical mode lays pages out before they render). */
+    private val _sizes = MutableStateFlow<Map<Int, PageSize>>(emptyMap())
+    val sizes: StateFlow<Map<Int, PageSize>> = _sizes.asStateFlow()
+
+    private val _overlay = MutableStateFlow<ZoomOverlay?>(null)
+    val overlay: StateFlow<ZoomOverlay?> = _overlay.asStateFlow()
+
+    private var document: RenderedDocument? = null
+    private var spec: PageSpec? = null
+    private var current = 0
+    private var ahead = AHEAD
+    private var behind = BEHIND
+    private val cache = mutableMapOf<Int, PageImage>()
+    private val failedPages = mutableSetOf<Int>()
+    private val outOfMemory = mutableSetOf<Int>()
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private var zoomJob: Job? = null
+    private var worker: Job? = null
+
+    /** Takes ownership of [doc] (closed by [close]) and starts rendering around [startPage]. */
+    fun attach(doc: RenderedDocument, startPage: Int) {
+        document?.close()
+        document = doc
+        current = startPage
+        worker = worker ?: scope.launch {
+            for (signal in wake) {
+                while (isActive) {
+                    val (page, target) = nextMissing() ?: break
+                    render(page, target)
+                }
+            }
+        }
+        scope.launch {
+            // The first page's size lets vertical mode lay out the pages not measured yet.
+            runCatching { recordSize(0, doc.pageSize(0)) }
+        }
+        wake.trySend(Unit)
+    }
+
+    fun setSpec(newSpec: PageSpec) {
+        if (newSpec.viewport.width <= 0 || newSpec.viewport.height <= 0 || newSpec == spec) return
+        spec = newSpec
+        // Every page must be laid out again; the old bitmaps are dropped (the GC frees them).
+        cache.clear()
+        failedPages.clear()
+        outOfMemory.clear()
+        _failed.value = emptySet()
+        clearOverlay()
+        publish()
+        wake.trySend(Unit)
+    }
+
+    fun setCurrentPage(page: Int) {
+        if (page == current) return
+        current = page
+        val doc = document ?: return
+        val window = RenderMath.preloadWindow(page, doc.pageCount, ahead, behind)
+        if (cache.keys.retainAll { it in window }) publish()
+        if (_overlay.value?.page != page) clearOverlay()
+        wake.trySend(Unit)
+    }
+
+    /** A page failed to show: clear its error and try again (e.g. after memory was freed). */
+    fun retry(page: Int) {
+        if (failedPages.remove(page)) {
+            _failed.value = failedPages.toSet()
+            wake.trySend(Unit)
+        }
+    }
+
+    /**
+     * Zoom on [page] settled at [transform]: renders the visible region at screen resolution, so the
+     * page stays sharp (AGENTS.md §5). A new call cancels the previous one.
+     */
+    fun onZoomSettled(page: Int, transform: PageTransform) {
+        zoomJob?.cancel()
+        val doc = document
+        val currentSpec = spec
+        val image = cache[page]
+        if (!transform.isZoomed || doc == null || currentSpec == null || currentSpec.vertical || image == null) {
+            clearOverlay()
+            return
+        }
+        val layout = image.layout
+        val tile = RenderMath.zoomTile(
+            viewport = currentSpec.viewport,
+            displayed = layout,
+            scale = transform.scale,
+            offsetX = transform.offsetX(layout),
+            offsetY = transform.offsetY(layout),
+        ) ?: return
+        zoomJob = scope.launch {
+            delay(ZOOM_DEBOUNCE_MS)
+            val bitmap = try {
+                doc.renderRegion(page, tile.pageSize.width, tile.pageSize.height, tile.region)
+            } catch (e: PageRendererException) {
+                // The blurry base page stays on screen; nothing else to do.
+                return@launch
+            }
+            if (doc !== document || spec != currentSpec) return@launch
+            bitmap.prepareToDraw()
+            _overlay.value = ZoomOverlay(page, transform, tile, bitmap)
+        }
+    }
+
+    fun close() {
+        zoomJob?.cancel()
+        worker?.cancel()
+        wake.close()
+        document?.close()
+        document = null
+        cache.clear()
+        _overlay.value = null
+        publish()
+    }
+
+    private fun clearOverlay() {
+        zoomJob?.cancel()
+        _overlay.value = null
+    }
+
+    private fun nextMissing(): Pair<Int, PageSpec>? {
+        val doc = document ?: return null
+        val target = spec ?: return null
+        val page = RenderMath.loadOrder(current, doc.pageCount, ahead, behind)
+            .firstOrNull { it !in cache && it !in failedPages } ?: return null
+        return page to target
+    }
+
+    private suspend fun render(page: Int, target: PageSpec) {
+        val doc = document ?: return
+        val image = try {
+            val size = doc.pageSize(page)
+            recordSize(page, size)
+            val layout = if (target.vertical) {
+                PageLayout.verticalSize(size, target.viewport.width)
+            } else {
+                PageLayout.fitSize(size, target.viewport, target.fit)
+            }
+            val maxPixels = max(target.viewport.width.toLong() * target.viewport.height * 2, MIN_MAX_PIXELS)
+            val bitmapSize = PageLayout.renderSize(layout, maxPixels)
+            PageImage(doc.renderPage(page, bitmapSize.width, bitmapSize.height), layout)
+        } catch (e: PageRendererException.OutOfMemory) {
+            onOutOfMemory(doc, page)
+            return
+        } catch (e: PageRendererException) {
+            if (doc === document) {
+                failedPages += page
+                _failed.value = failedPages.toSet()
+            }
+            return
+        } catch (e: CancellationException) {
+            // A document closed mid-dispatch surfaces as a cancellation: only our scope may stop the worker.
+            if (!scope.isActive) throw e
+            return
+        }
+        val stillWanted = doc === document && target == spec &&
+            page in RenderMath.preloadWindow(current, doc.pageCount, ahead, behind)
+        if (stillWanted) {
+            // Starts the GPU upload now instead of on the first frame that shows the page (no jank mid-swipe).
+            image.bitmap.prepareToDraw()
+            cache[page] = image
+            publish()
+        }
+    }
+
+    /** Less pre-loading from now on, drop what is not needed and try once more; then give up on the page. */
+    private fun onOutOfMemory(doc: RenderedDocument, page: Int) {
+        if (doc !== document) return
+        ahead = 1
+        behind = 0
+        clearOverlay()
+        cache.keys.retainAll { it == current }
+        publish()
+        if (!outOfMemory.add(page)) {
+            failedPages += page
+            _failed.value = failedPages.toSet()
+        }
+    }
+
+    private fun recordSize(page: Int, size: PageSize) {
+        if (_sizes.value[page] != size) _sizes.value = _sizes.value + (page to size)
+    }
+
+    private fun publish() {
+        _pages.value = cache.toMap()
+    }
+
+    private companion object {
+        const val AHEAD = 2
+        const val BEHIND = 1
+        const val ZOOM_DEBOUNCE_MS = 120L
+
+        /** Floor for the per-page pixel budget (about 16 MB at ARGB_8888). */
+        const val MIN_MAX_PIXELS = 4_000_000L
+    }
+}
