@@ -63,6 +63,10 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
    - **"Lidos recentemente"** (`RECENTLY_READ`): último progresso salvo primeiro; as nunca lidas vão para o fim, em A–Z. Um agrupador vale pela série lida mais recentemente dentro dele.
    - **"Adicionados recentemente"** (`RECENTLY_ADDED`): pela data em que a pasta foi achada pela primeira vez numa varredura (`folder.added_at`, data real também na primeira varredura), mais nova primeiro; empates em A–Z.
    - Gravação e ordenação: #12; menu: #13. Os textos das opções vão em `strings_library.xml`.
+7. **Pastas com PDFs soltos** (decidida pelo Tiago em 16/12, no passo 2, a partir de pergunta do #12). Completa as regras 2 e 3 do AGENTS.md §4:
+   - **Pasta só com PDFs, inclusive a raiz**, vira uma série com o nome da própria pasta. Ex.: a raiz "Kaiju" é a série "Kaiju" (a seção Kaiju tem só essa série).
+   - **Pasta com subpastas e PDFs soltos juntos** (agrupador ou raiz): os PDFs soltos viram uma série chamada **"Avulsos"**, mostrada **por último** dentro daquele agrupador ou seção, em qualquer ordenação. Ex.: `Demolidor/` com `Arco X/` e `Especial.pdf` vira o agrupador Demolidor com as séries "Arco X" e "Avulsos"; `Mangá/` com `oneshot.pdf` ganha a série "Avulsos" no fim da seção Mangá.
+   - Implementação: #12 (classificação, posição no fim, nome "Avulsos" vindo de `strings_scanner.xml`). A série "Avulsos" é uma série comum para as telas (#13) e o leitor (#14): progresso, "Continuar", capa e configurações por série funcionam igual.
 
 ## Ordem de merge sugerida
 
