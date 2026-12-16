@@ -73,7 +73,8 @@ data class SeriesSummary(
     val unit: ChapterUnit,
     /**
      * "NOVO" badge: the series has a file found by a rescan (Document.addedAt > 0) after its last
-     * progress update. A root's first scan never marks anything as new.
+     * progress update; a series never read (no progress at all) gets it from any such file
+     * ("Lâmina Azul", 0/24, mockup 01). A root's first scan never marks anything as new.
      */
     val isNew: Boolean,
     /** Where "Continuar" goes; null when the series is completed. */
