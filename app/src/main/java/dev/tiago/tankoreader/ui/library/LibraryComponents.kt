@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -373,4 +375,21 @@ fun PaneDivider(modifier: Modifier = Modifier, verticalMargin: Dp = Spacing.spac
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.outlineVariant),
     )
+}
+
+/**
+ * [count] columns of exactly the same width in pixels.
+ *
+ * `GridCells.Fixed` hands the leftover pixels to the first columns, so one column can be 1–2 px
+ * narrower and its 2:3 cover shorter than the others. Here the leftover stays after the last column.
+ */
+class EqualColumns(private val count: Int) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val cell = ((availableSize - spacing * (count - 1)) / count).coerceAtLeast(0)
+        return List(count) { cell }
+    }
+
+    override fun equals(other: Any?): Boolean = other is EqualColumns && other.count == count
+
+    override fun hashCode(): Int = count
 }

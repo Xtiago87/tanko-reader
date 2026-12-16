@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -227,7 +226,7 @@ private fun CompactLibrary(state: LibraryUiState, actions: LibraryActions, modif
 private fun CompactSectionGrid(content: SectionContent, actions: LibraryActions, modifier: Modifier) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = EqualColumns(3),
         modifier = modifier.fillMaxWidth(),
         // Row gaps live on the tiles (see ItemTile), so the head is not pushed away from the grid.
         contentPadding = PaddingValues(start = Spacing.space4, end = Spacing.space4, bottom = bottom + Spacing.space6 - Spacing.space5),
@@ -526,7 +525,7 @@ private fun MediumSectionGrid(content: SectionContent, scanning: Boolean, action
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val section = content.section
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
+        columns = EqualColumns(4),
         modifier = Modifier.fillMaxSize(),
         // .main in 02a: 24 top, 16 start, 32 end; grid gap 32 vertical / 20 horizontal.
         // Row gaps live on the tiles (see ItemTile), so the head is not pushed away from the grid.
