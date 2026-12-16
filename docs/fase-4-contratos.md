@@ -67,6 +67,8 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
    - **Pasta só com PDFs, inclusive a raiz**, vira uma série com o nome da própria pasta. Ex.: a raiz "Kaiju" é a série "Kaiju" (a seção Kaiju tem só essa série).
    - **Pasta com subpastas e PDFs soltos juntos** (agrupador ou raiz): os PDFs soltos viram uma série chamada **"Avulsos"**, mostrada **por último** dentro daquele agrupador ou seção, em qualquer ordenação. Ex.: `Demolidor/` com `Arco X/` e `Especial.pdf` vira o agrupador Demolidor com as séries "Arco X" e "Avulsos"; `Mangá/` com `oneshot.pdf` ganha a série "Avulsos" no fim da seção Mangá.
    - Implementação: #12 (classificação, posição no fim, nome "Avulsos" vindo de `strings_scanner.xml`). A série "Avulsos" é uma série comum para as telas (#13) e o leitor (#14): progresso, "Continuar", capa e configurações por série funcionam igual.
+8. **"Procurar arquivos novos" durante a varredura** (decidida pelo Tiago em 16/12, a partir de pergunta do #15 no PR #37): enquanto a varredura roda (`LibraryScanner.state` é `Scanning`), o subtítulo da linha vira **"Procurando arquivos…"**, com um indicador de progresso pequeno ao lado; ao terminar, volta a mostrar quando foi a última varredura. Implementação: #15 (texto em `strings_settings.xml`).
+9. **Ajuste da série igual ao padrão da seção** (confirmada pelo Tiago em 16/12, PR #37): escolher na série o mesmo valor do padrão da seção **remove o ajuste próprio**, e a série volta a seguir a seção (se o padrão da seção mudar depois, ela acompanha). "Restaurar" só fica ativo quando há ajuste próprio. Implementação: #15.
 
 ## Ordem de merge sugerida
 
