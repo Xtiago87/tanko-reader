@@ -9,6 +9,7 @@ import dev.tiago.tankoreader.domain.model.LibrarySection
 import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.domain.model.SectionContent
 import dev.tiago.tankoreader.domain.model.SeriesDetail
+import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -32,6 +33,9 @@ interface LibraryRepository {
 
     /** Null if the folder is gone. Includes the chapters and the series' reading settings. */
     fun observeSeries(folderId: Long): Flow<SeriesDetail?>
+
+    /** Saves the series order of a section; [observeSection] re-emits its items in that order. */
+    suspend fun setSeriesSort(rootId: Long, sort: SeriesSort)
 }
 
 /** Root folders: AGENTS.md §4.1 and §4.1b ("Pastas da biblioteca", onboarding). */

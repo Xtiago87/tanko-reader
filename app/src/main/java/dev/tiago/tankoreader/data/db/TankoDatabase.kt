@@ -27,7 +27,8 @@ import dev.tiago.tankoreader.data.db.entity.SeriesSettings
     version = 2,
     exportSchema = true,
     autoMigrations = [
-        // v2 (Phase 4 contracts): document.added_at, for the "NOVO" badge.
+        // v2 (Phase 4 contracts): document.added_at ("NOVO" badge), folder.added_at and
+        // library_root.series_sort (series sort menu, saved per section).
         AutoMigration(from = 1, to = 2),
     ],
 )

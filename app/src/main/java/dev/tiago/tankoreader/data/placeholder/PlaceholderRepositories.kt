@@ -14,6 +14,7 @@ import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.domain.model.SectionContent
 import dev.tiago.tankoreader.domain.model.SeriesDetail
 import dev.tiago.tankoreader.domain.model.SeriesReadingSettings
+import dev.tiago.tankoreader.domain.model.SeriesSort
 import dev.tiago.tankoreader.domain.repository.CoverRepository
 import dev.tiago.tankoreader.domain.repository.LibraryRepository
 import dev.tiago.tankoreader.domain.repository.LibraryRootsRepository
@@ -41,6 +42,7 @@ class PlaceholderLibraryRepository @Inject constructor() : LibraryRepository {
     override fun observeSection(rootId: Long): Flow<SectionContent?> = flowOf(null)
     override fun observeGroup(folderId: Long): Flow<GroupDetail?> = flowOf(null)
     override fun observeSeries(folderId: Long): Flow<SeriesDetail?> = flowOf(null)
+    override suspend fun setSeriesSort(rootId: Long, sort: SeriesSort) = Unit
 }
 
 /** Replaced by #12. */

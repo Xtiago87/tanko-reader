@@ -19,7 +19,24 @@ data class LibrarySection(
     val defaultDirection: ReadingDirection,
     /** False when the persisted SAF permission is gone; the section shows an error state. */
     val accessible: Boolean,
+    /** Series order chosen in this section's sort menu; saved per section. */
+    val seriesSort: SeriesSort = SeriesSort.NAME,
 )
+
+/**
+ * Sort menu of the series grid/list ("A–Z" in mockups 01, 02a, 02b). Saved per section.
+ * Applies to the section's top-level items (series and groups alike).
+ */
+enum class SeriesSort {
+    /** "A–Z" (default): natural order, case and accent insensitive (AGENTS.md §4.6). */
+    NAME,
+
+    /** "Lidos recentemente": most recent progress save first; never read go last, in A–Z. A group counts its most recent series. */
+    RECENTLY_READ,
+
+    /** "Adicionados recentemente": folder first found by a scan, newest first; ties in A–Z. */
+    RECENTLY_ADDED,
+}
 
 /** What a chapter file is called in labels: "Cap 47 · pág. 12", "3/8 vol". See [SeriesSummary.unit]. */
 enum class ChapterUnit { CHAPTER, VOLUME }
@@ -105,7 +122,7 @@ data class ContinueReading(
 data class SectionContent(
     val section: LibrarySection,
     val continueReading: List<ContinueReading>,
-    /** Top-level folders of the root, natural order (AGENTS.md §4.6). */
+    /** Top-level folders of the root, in [LibrarySection.seriesSort] order. */
     val items: List<LibraryItem>,
 )
 
