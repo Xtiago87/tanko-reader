@@ -1,0 +1,89 @@
+package dev.tiago.tankoreader.domain.progress
+
+import dev.tiago.tankoreader.domain.model.ChapterState
+import dev.tiago.tankoreader.domain.model.SeriesStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SeriesProgressTest {
+
+    private fun chapter(id: Long, progress: ProgressRecord? = null, pageCount: Int? = null) =
+        ChapterProgressInput(documentId = id, title = "Cap $id", pageCount = pageCount, progress = progress)
+
+    private fun read(at: Long) = ProgressRecord(page = 9, pageCount = 10, updatedAt = at)
+    private fun reading(page: Int, at: Long) = ProgressRecord(page = page, pageCount = 10, updatedAt = at)
+
+    @Test
+    fun `never opened starts at the first chapter`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, pageCount = 30), chapter(2)))
+
+        assertEquals(SeriesStatus.NOT_STARTED, result.status)
+        assertEquals(0, result.readCount)
+        assertEquals(0f, result.fraction)
+        assertEquals(1L, result.resume?.documentId)
+        assertEquals(0, result.resume?.page)
+        assertEquals(30, result.resume?.pageCount)
+        assertNull(result.lastReadAt)
+    }
+
+    @Test
+    fun `chapter being read counts as read and is the resume point`() {
+        val result = SeriesProgress.compute(
+            listOf(chapter(1, read(1)), chapter(2, read(2)), chapter(3, reading(page = 4, at = 3)), chapter(4)),
+        )
+
+        assertEquals(SeriesStatus.READING, result.status)
+        assertEquals(3, result.readCount)
+        assertEquals(0.75f, result.fraction)
+        assertEquals(3L, result.resume?.documentId)
+        assertEquals(4, result.resume?.page)
+        assertEquals(0.5f, result.resume!!.chapterFraction)
+        assertEquals(3L, result.lastReadAt)
+    }
+
+    @Test
+    fun `finished chapter resumes at the next unread one`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, read(5)), chapter(2), chapter(3)))
+
+        assertEquals(2L, result.resume?.documentId)
+        assertEquals(0, result.resume?.page)
+    }
+
+    @Test
+    fun `most recent save wins over the furthest chapter`() {
+        // Re-reading chapter 1 after reaching chapter 3.
+        val result = SeriesProgress.compute(
+            listOf(chapter(1, reading(page = 2, at = 10)), chapter(2, read(5)), chapter(3, reading(page = 1, at = 6))),
+        )
+
+        assertEquals(1L, result.resume?.documentId)
+        assertEquals(2, result.resume?.page)
+    }
+
+    @Test
+    fun `finishing the last chapter wraps to the first not read one`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, read(1)), chapter(2), chapter(3, read(9))))
+
+        assertEquals(SeriesStatus.READING, result.status)
+        assertEquals(2L, result.resume?.documentId)
+    }
+
+    @Test
+    fun `everything read is completed with no resume point`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, read(1)), chapter(2, read(2))))
+
+        assertEquals(SeriesStatus.COMPLETED, result.status)
+        assertEquals(1f, result.fraction)
+        assertNull(result.resume)
+    }
+
+    @Test
+    fun `chapter state follows the last page`() {
+        assertEquals(ChapterState.Unread, SeriesProgress.chapterState(null))
+        assertEquals(ChapterState.Read, SeriesProgress.chapterState(read(1)))
+        assertEquals(ChapterState.Reading(3, 10), SeriesProgress.chapterState(reading(page = 3, at = 1)))
+        // Page count unknown (0) is never "read".
+        assertEquals(ChapterState.Reading(0, 0), SeriesProgress.chapterState(ProgressRecord(0, 0, 1)))
+    }
+}
