@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -267,12 +268,27 @@ private fun SettingsList(
         SettingRow(
             icon = R.drawable.ic_sync,
             title = stringResource(R.string.settings_rescan),
-            subtitle = lastScanText(state.lastScan),
+            // Decision 8 (docs/fase-4-contratos.md): "Procurando arquivos…" + small progress while scanning.
+            subtitle = if (state.scanning) {
+                stringResource(R.string.settings_rescan_scanning)
+            } else {
+                lastScanText(state.lastScan)
+            },
             modifier = Modifier.clickable(
                 enabled = !state.scanning,
                 role = Role.Button,
                 onClick = actions.onRescan,
             ),
+            trailing = {
+                if (state.scanning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        trackColor = TankoTheme.colors.progressTrack,
+                        strokeWidth = 2.dp,
+                    )
+                }
+            },
         )
 
         SettingsGroup(R.string.settings_section_appearance, expanded)
@@ -533,6 +549,22 @@ private fun SettingsScreenExpandedPreview() {
             onBack = {},
             expanded = true,
             foldersPane = { PreviewFoldersPane(it) },
+        )
+    }
+}
+
+@Preview(name = "Celular, procurando arquivos", device = "id:pixel_7", showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun SettingsScreenScanningPreview() {
+    TankoReaderTheme {
+        SettingsScreen(
+            state = PreviewState.copy(scanning = true),
+            showDynamicAccent = true,
+            onOpenLibraryFolders = {},
+            onThemeModeChange = {},
+            onDynamicAccentChange = {},
+            onBack = {},
+            expanded = false,
         )
     }
 }

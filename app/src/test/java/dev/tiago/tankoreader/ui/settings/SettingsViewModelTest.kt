@@ -92,6 +92,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `scanning shows while the scan runs and the last scan comes back when it ends`() = runTest {
+        val vm = viewModel()
+        vm.uiState.first { it.sections.isNotEmpty() && !it.scanning }
+
+        scanner.mutableState.value = ScanState.Scanning(rootId = null)
+        vm.uiState.first { it.scanning }
+
+        scanner.lastScanAt.value = System.currentTimeMillis()
+        scanner.mutableState.value = ScanState.Idle
+        val done = vm.uiState.first { !it.scanning && it.lastScan is LastScanLabel.Today }
+        assertFalse(done.scanning)
+    }
+
+    @Test
     fun `last scan comes from the scanner`() = runTest {
         val vm = viewModel()
         assertEquals(LastScanLabel.Never, vm.uiState.first { it.sections.isNotEmpty() }.lastScan)
