@@ -5,7 +5,13 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -71,5 +77,53 @@ class SystemPdfPageRendererTest {
         } catch (e: PageRendererException) {
             assertTrue(e is PageRendererException.Unreadable)
         }
+    }
+
+    @Test
+    fun pageOutOfRangeThrowsPageFailed() = runBlocking {
+        val file = SyntheticPdf.create(File(context.cacheDir, "range-test.pdf"), pages = 2)
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            for (index in listOf(-1, 2, 99)) {
+                try {
+                    doc.renderPage(index, 100, 100)
+                    fail("Expected PageFailed for page $index")
+                } catch (e: PageRendererException.PageFailed) {
+                    // expected
+                }
+            }
+            // The document is still usable after a failed page.
+            assertEquals(100, doc.renderPage(1, 100, 141).width)
+        }
+    }
+
+    @Test
+    fun absurdBitmapSizeThrowsPageFailed() = runBlocking {
+        val file = SyntheticPdf.create(File(context.cacheDir, "size-test.pdf"), pages = 1)
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            try {
+                doc.renderPage(0, 100_000, 100_000)
+                fail("Expected PageFailed")
+            } catch (e: PageRendererException.PageFailed) {
+                // expected
+            }
+        }
+    }
+
+    /** Issue #14, item 1: an open cancelled mid-way must not leave its render thread (and file) behind. */
+    @Test
+    fun cancelledOpensDoNotLeakRenderThreads() = runBlocking {
+        val file = SyntheticPdf.create(File(context.cacheDir, "cancel-test.pdf"), pages = 3)
+        fun renderThreads() = Thread.getAllStackTraces().keys.count { it.name == "pdf-render" && it.isAlive }
+        val before = renderThreads()
+        repeat(20) { attempt ->
+            val job = launch(Dispatchers.Default) { renderer.open(Uri.fromFile(file)).close() }
+            if (attempt % 2 == 0) yield()
+            job.cancelAndJoin()
+        }
+        // Executors shut down asynchronously: give the threads a moment to exit.
+        withTimeout(5_000) {
+            while (renderThreads() > before) delay(50)
+        }
+        assertEquals(before, renderThreads())
     }
 }
