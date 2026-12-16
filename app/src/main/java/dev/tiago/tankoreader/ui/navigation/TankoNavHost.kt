@@ -20,17 +20,21 @@ import dev.tiago.tankoreader.ui.reader.ReaderScreen
 import dev.tiago.tankoreader.ui.series.SeriesScreen
 import dev.tiago.tankoreader.ui.settings.SettingsRoute
 
-// Placeholder IDs until the library scan exists (Phase 4).
-private const val SAMPLE_GROUP_ID = 1L
-private const val SAMPLE_SERIES_ID = 2L
-private const val SAMPLE_DOCUMENT_ID = 1L
-
 /**
  * Navigates only while [entry] is the resumed destination. A second tap during the transition
  * (entry no longer resumed) is ignored, so double taps never stack the same screen twice.
  */
 private fun NavController.navigateFrom(entry: NavBackStackEntry, route: Route) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
+}
+
+/** Shows section [rootId] of the library, reusing the library entry already in the back stack. */
+private fun NavController.openSectionFrom(entry: NavBackStackEntry, rootId: Long) {
+    if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    navigate(Route.Library(rootId)) {
+        popUpTo<Route.Library> { inclusive = true }
+        launchSingleTop = true
+    }
 }
 
 /** Back only from the resumed destination, so a double tap on "Voltar" pops just one screen. */
@@ -54,18 +58,22 @@ fun TankoNavHost(
             // jump is never dropped if the save finishes while the entry is not yet resumed.
             OnboardingRoute(
                 onFinished = {
-                    navController.navigate(Route.Library) {
+                    navController.navigate(Route.Library()) {
                         popUpTo<Route.Onboarding> { inclusive = true }
                         launchSingleTop = true
                     }
                 },
             )
         }
+        // Phase 4 contract: these callbacks are final. Screens read their own arguments
+        // (Route.Library.rootId, folderId, documentId) from SavedStateHandle in their ViewModels.
         composable<Route.Library> { entry ->
             LibraryScreen(
-                onOpenGroup = { navController.navigateFrom(entry, Route.Group(SAMPLE_GROUP_ID)) },
-                onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
+                onOpenGroup = { id -> navController.navigateFrom(entry, Route.Group(id)) },
+                onOpenSeries = { id -> navController.navigateFrom(entry, Route.Series(id)) },
+                onOpenChapter = { id -> navController.navigateFrom(entry, Route.Reader(id)) },
                 onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
+                onOpenLibraryFolders = { navController.navigateFrom(entry, Route.LibraryFolders) },
                 onOpenRendererDebug = if (BuildConfig.DEBUG) {
                     { navController.navigateFrom(entry, Route.RendererDebug) }
                 } else {
@@ -77,7 +85,8 @@ fun TankoNavHost(
             val route = entry.toRoute<Route.Group>()
             GroupScreen(
                 folderId = route.folderId,
-                onOpenSeries = { navController.navigateFrom(entry, Route.Series(SAMPLE_SERIES_ID)) },
+                onOpenGroup = { id -> navController.navigateFrom(entry, Route.Group(id)) },
+                onOpenSeries = { id -> navController.navigateFrom(entry, Route.Series(id)) },
                 onBack = { navController.popFrom(entry) },
             )
         }
@@ -85,17 +94,29 @@ fun TankoNavHost(
             val route = entry.toRoute<Route.Series>()
             SeriesScreen(
                 folderId = route.folderId,
-                onOpenChapter = { navController.navigateFrom(entry, Route.Reader(SAMPLE_DOCUMENT_ID)) },
+                onOpenChapter = { id -> navController.navigateFrom(entry, Route.Reader(id)) },
                 onBack = { navController.popFrom(entry) },
             )
         }
         composable<Route.Reader> { entry ->
             val route = entry.toRoute<Route.Reader>()
-            ReaderScreen(documentId = route.documentId, onBack = { navController.popFrom(entry) })
+            ReaderScreen(
+                documentId = route.documentId,
+                // Next chapter / "Pular para cap. N": replaces this reader, so Back returns to the series.
+                onOpenChapter = { id ->
+                    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                        navController.navigate(Route.Reader(id)) {
+                            popUpTo<Route.Reader> { inclusive = true }
+                        }
+                    }
+                },
+                onBack = { navController.popFrom(entry) },
+            )
         }
         composable<Route.Settings> { entry ->
             SettingsRoute(
                 onOpenLibraryFolders = { navController.navigateFrom(entry, Route.LibraryFolders) },
+                onOpenSection = { id -> navController.openSectionFrom(entry, id) },
                 onBack = { navController.popFrom(entry) },
             )
         }
@@ -104,6 +125,7 @@ fun TankoNavHost(
                 onBack = { navController.popFrom(entry) },
                 // "Ajustes" in the rail goes back to Settings.
                 onOpenSettings = { navController.popFrom(entry) },
+                onOpenSection = { id -> navController.openSectionFrom(entry, id) },
             )
         }
         if (BuildConfig.DEBUG) {

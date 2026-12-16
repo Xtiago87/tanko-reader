@@ -12,10 +12,15 @@ import dev.tiago.tankoreader.ui.components.PrimaryButton
 import dev.tiago.tankoreader.ui.components.TankoPreviews
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 
+// Placeholder ID until the group screen is built (#13).
+private const val SAMPLE_SERIES_ID = 2L
+
 @Composable
 fun GroupScreen(
     folderId: Long,
-    onOpenSeries: () -> Unit,
+    /** A group can contain other groups (any depth, AGENTS.md §4.5). */
+    onOpenGroup: (folderId: Long) -> Unit,
+    onOpenSeries: (folderId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -35,12 +40,12 @@ fun GroupScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PlaceholderNote()
-        PrimaryButton(text = R.string.library_sample_series, onClick = onOpenSeries)
+        PrimaryButton(text = R.string.library_sample_series, onClick = { onOpenSeries(SAMPLE_SERIES_ID) })
     }
 }
 
 @TankoPreviews
 @Composable
 private fun GroupScreenPreview() {
-    TankoReaderTheme { GroupScreen(folderId = 1, onOpenSeries = {}, onBack = {}) }
+    TankoReaderTheme { GroupScreen(folderId = 1, onOpenGroup = {}, onOpenSeries = {}, onBack = {}) }
 }

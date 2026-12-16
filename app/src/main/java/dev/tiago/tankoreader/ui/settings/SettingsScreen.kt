@@ -58,6 +58,8 @@ import dev.tiago.tankoreader.ui.theme.isDynamicAccentSupported
 @Composable
 fun SettingsRoute(
     onOpenLibraryFolders: () -> Unit,
+    /** Rail item of a library section (medium / expanded). */
+    onOpenSection: (rootId: Long) -> Unit,
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -66,6 +68,7 @@ fun SettingsRoute(
         state = state,
         showDynamicAccent = isDynamicAccentSupported,
         onOpenLibraryFolders = onOpenLibraryFolders,
+        onOpenSection = onOpenSection,
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicAccentChange = viewModel::setDynamicAccent,
         onBack = onBack,
@@ -82,11 +85,17 @@ fun SettingsScreen(
     onDynamicAccentChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSection: (rootId: Long) -> Unit = {},
 ) {
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
     // Wide windows: rail with "Ajustes" active and a centered ~640 dp column (mockup 13a).
-    RailLayout(selected = RailDestination.SETTINGS, onOpenSettings = {}, modifier = modifier) {
+    RailLayout(
+        selected = RailDestination.SETTINGS,
+        onOpenSettings = {},
+        onOpenSection = onOpenSection,
+        modifier = modifier,
+    ) {
         CenteredContentColumn {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,

@@ -40,11 +40,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.window.core.layout.WindowSizeClass
 import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.domain.model.LibrarySection
 import dev.tiago.tankoreader.ui.theme.InterTight
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoTheme
 
-/** Which rail item is active. Library sections (one per root folder) arrive with the scan (Phase 4). */
+/**
+ * Which rail item is active. With [LIBRARY], the active section is `selectedSectionId` of
+ * [RailLayout] (one rail item per root folder, mockups 02a, 02b, 13a, 13b).
+ */
 enum class RailDestination { LIBRARY, SETTINGS }
 
 /**
@@ -56,12 +60,19 @@ fun usesNavigationRail(): Boolean =
     currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
-/** Puts the rail beside [content] on medium/expanded widths; compact shows [content] alone. */
+/**
+ * Puts the rail beside [content] on medium/expanded widths; compact shows [content] alone.
+ * [sections] are the library sections (Mangá, HQ...), drawn between the logo and "Ajustes"
+ * (contract for Phase 4: #13 draws them, #15 passes them from Settings).
+ */
 @Composable
 fun RailLayout(
     selected: RailDestination,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    sections: List<LibrarySection> = emptyList(),
+    selectedSectionId: Long? = null,
+    onOpenSection: (rootId: Long) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     if (!usesNavigationRail()) {
@@ -73,7 +84,13 @@ fun RailLayout(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        TankoNavigationRail(selected = selected, onOpenSettings = onOpenSettings)
+        TankoNavigationRail(
+            selected = selected,
+            onOpenSettings = onOpenSettings,
+            sections = sections,
+            selectedSectionId = selectedSectionId,
+            onOpenSection = onOpenSection,
+        )
         Box(Modifier.weight(1f)) { content() }
     }
 }
@@ -84,6 +101,9 @@ fun TankoNavigationRail(
     selected: RailDestination,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    sections: List<LibrarySection> = emptyList(),
+    selectedSectionId: Long? = null,
+    onOpenSection: (rootId: Long) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -95,7 +115,7 @@ fun TankoNavigationRail(
         verticalArrangement = Arrangement.spacedBy(Spacing.space3),
     ) {
         RailLogo(Modifier.padding(bottom = Spacing.space6))
-        // Section items (Mangá, HQ...) come from the library roots in Phase 4.
+        // TODO(#13): one RailItem per section ([sections], [selectedSectionId], [onOpenSection]).
         Spacer(Modifier.weight(1f))
         val settingsSelected = selected == RailDestination.SETTINGS
         RailItem(

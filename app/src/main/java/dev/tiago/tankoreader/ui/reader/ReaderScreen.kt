@@ -42,7 +42,13 @@ import dev.tiago.tankoreader.ui.theme.TankoTheme
 
 /** Reader placeholder: always black, immersive; a tap in the middle toggles the controls. */
 @Composable
-fun ReaderScreen(documentId: Long, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ReaderScreen(
+    documentId: Long,
+    /** Opens another chapter in place of this one (next chapter, "Pular para cap. N"). */
+    onOpenChapter: (documentId: Long) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     ReaderTheme { ReaderContent(documentId, onBack, modifier) }
 }
 
@@ -125,5 +131,5 @@ private fun ImmersiveSystemBars() {
 @TankoPreviews
 @Composable
 private fun ReaderScreenPreview() {
-    TankoReaderTheme { ReaderScreen(documentId = 1, onBack = {}) }
+    TankoReaderTheme { ReaderScreen(documentId = 1, onOpenChapter = {}, onBack = {}) }
 }

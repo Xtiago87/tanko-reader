@@ -12,10 +12,13 @@ import dev.tiago.tankoreader.ui.components.PrimaryButton
 import dev.tiago.tankoreader.ui.components.TankoPreviews
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 
+// Placeholder ID until the series screen is built (#13).
+private const val SAMPLE_DOCUMENT_ID = 1L
+
 @Composable
 fun SeriesScreen(
     folderId: Long,
-    onOpenChapter: () -> Unit,
+    onOpenChapter: (documentId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -35,7 +38,7 @@ fun SeriesScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PlaceholderNote()
-        PrimaryButton(text = R.string.series_read_chapter, onClick = onOpenChapter)
+        PrimaryButton(text = R.string.series_read_chapter, onClick = { onOpenChapter(SAMPLE_DOCUMENT_ID) })
     }
 }
 

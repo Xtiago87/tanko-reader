@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
                     val prefs = current.preferences
                     // Start destination is decided once; later preference changes must not reset navigation.
                     val start = remember {
-                        if (prefs.onboardingCompleted) Route.Library else Route.Onboarding
+                        if (prefs.onboardingCompleted) Route.Library() else Route.Onboarding
                     }
                     val darkTheme = prefs.themeMode.isDark()
                     LaunchedEffect(prefs.themeMode) { persistSplashTheme(prefs.themeMode) }
