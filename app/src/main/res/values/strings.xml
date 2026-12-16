@@ -22,7 +22,6 @@
     <string name="library_overline_series">Séries</string>
 
     <!-- Reader -->
-    <string name="reader_placeholder">Leitor</string>
     <string name="reader_page">Pág. %1$d de %2$d</string>
 
     <!-- Settings (docs/design/11-configuracoes.html) -->
