@@ -4,10 +4,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -142,11 +145,14 @@ fun OnboardingScreen(
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+            // One scrolling column; the foot sits at the bottom when everything fits (08 `.foot`
+            // margin-top: auto) and after the folder tree when it doesn't, never on top of it.
+            BoxWithConstraints(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
                 Column(
                     Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight),
                 ) {
                     Column(Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = Spacing.space12)) {
                         OnboardingWordmark()
@@ -185,24 +191,25 @@ fun OnboardingScreen(
                         modifier = Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = Spacing.space5),
                     )
                     FolderTree(Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = Spacing.space4, bottom = Spacing.space6))
-                }
-                Column(Modifier.padding(start = Spacing.space4, end = Spacing.space4, bottom = Spacing.space2)) {
-                    PillButton(
-                        text = stringResource(R.string.onboarding_open_library),
-                        onClick = onOpenLibrary,
-                        modifier = Modifier.fillMaxWidth(),
-                        // Nothing to show before the first folder is added.
-                        enabled = folders.roots.isNotEmpty(),
-                    )
-                    Text(
-                        text = stringResource(R.string.onboarding_footer),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TankoTheme.colors.onSurfaceFaint,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.space3),
-                    )
+                    Spacer(Modifier.weight(1f))
+                    Column(Modifier.padding(start = Spacing.space4, end = Spacing.space4, bottom = Spacing.space2)) {
+                        PillButton(
+                            text = stringResource(R.string.onboarding_open_library),
+                            onClick = onOpenLibrary,
+                            modifier = Modifier.fillMaxWidth(),
+                            // Nothing to show before the first folder is added.
+                            enabled = folders.roots.isNotEmpty(),
+                        )
+                        Text(
+                            text = stringResource(R.string.onboarding_footer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TankoTheme.colors.onSurfaceFaint,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = Spacing.space3),
+                        )
+                    }
                 }
             }
             SnackbarHost(
