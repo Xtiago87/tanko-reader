@@ -29,7 +29,11 @@ data class Chapter(
     val state: ChapterState,
 )
 
-/** Series screen / detail pane (mockups 03 and 02b). */
+/**
+ * Library data of the series screen / detail pane (mockups 03 and 02b), from LibraryRepository
+ * (#12). The reading settings (chips, sheet) come separately from ReadingSettingsRepository (#15);
+ * the screen (#13) combines both in its UiState.
+ */
 data class SeriesDetail(
     val summary: SeriesSummary,
     val sectionName: String,
@@ -38,7 +42,6 @@ data class SeriesDetail(
     /** Sum of known page counts; null while any chapter's page count is unknown ("1.986 páginas"). */
     val totalPages: Int?,
     val chapters: List<Chapter>,
-    val settings: SeriesReadingSettings,
 )
 
 /** Group screen (mockup 04). */

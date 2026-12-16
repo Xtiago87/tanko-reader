@@ -31,7 +31,9 @@ interface LibraryRepository {
     /** Null if the folder is gone (removed by a rescan or its root was removed). */
     fun observeGroup(folderId: Long): Flow<GroupDetail?>
 
-    /** Null if the folder is gone. Includes the chapters and the series' reading settings. */
+    /** Null if the folder is gone. Chapters and progress only; reading settings come from
+     * [ReadingSettingsRepository.observeSeriesSettings] (#15).
+     */
     fun observeSeries(folderId: Long): Flow<SeriesDetail?>
 
     /** Saves the series order of a section; [observeSection] re-emits its items in that order. */
