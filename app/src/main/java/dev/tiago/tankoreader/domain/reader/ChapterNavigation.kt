@@ -2,7 +2,7 @@ package dev.tiago.tankoreader.domain.reader
 
 import java.text.Normalizer
 
-/** Chapter-to-chapter rules of the reader (#14): neighbours, titles and the end-of-chapter card. */
+/** Chapter-to-chapter rules of the reader (#14): neighbours, short labels and the end-of-chapter card. */
 object ChapterNavigation {
 
     /** Previous and next item around the one matching [isCurrent] in [ordered] (natural order). */
@@ -10,12 +10,6 @@ object ChapterNavigation {
         val index = ordered.indexOfFirst(isCurrent)
         if (index < 0) return null to null
         return ordered.getOrNull(index - 1) to ordered.getOrNull(index + 1)
-    }
-
-    /** "cap 47.pdf" -> "cap 47": the file name without its extension. */
-    fun chapterTitle(fileName: String): String {
-        val dot = fileName.lastIndexOf('.')
-        return if (dot > 0) fileName.substring(0, dot) else fileName
     }
 
     /**

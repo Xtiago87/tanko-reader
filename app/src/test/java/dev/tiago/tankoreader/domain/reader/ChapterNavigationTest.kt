@@ -20,14 +20,6 @@ class ChapterNavigationTest {
     }
 
     @Test
-    fun `chapter title drops the extension only`() {
-        assertEquals("cap 47", ChapterNavigation.chapterTitle("cap 47.pdf"))
-        assertEquals("vol 1.5", ChapterNavigation.chapterTitle("vol 1.5.PDF"))
-        assertEquals("sem extensao", ChapterNavigation.chapterTitle("sem extensao"))
-        assertEquals(".pdf", ChapterNavigation.chapterTitle(".pdf"))
-    }
-
-    @Test
     fun `short label follows the mockups`() {
         assertEquals("cap. 48", ChapterNavigation.shortLabel("Cap 48"))
         assertEquals("cap. 48", ChapterNavigation.shortLabel("cap 48"))

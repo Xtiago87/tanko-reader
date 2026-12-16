@@ -5,6 +5,8 @@ import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.FolderKind
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
 import dev.tiago.tankoreader.data.db.entity.ReadingProgress
+import dev.tiago.tankoreader.data.library.LooseSeries
+import dev.tiago.tankoreader.data.library.NaturalOrder
 import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.progress.ChapterProgressInput
@@ -29,8 +31,9 @@ class RoomReaderRepositoryTest {
         override suspend fun document(id: Long) = documents[id]
         override suspend fun folder(id: Long) = folders[id]
         override suspend fun root(id: Long) = roots[id]
+        // Like DocumentDao.getByFolder: no order; the repository sorts.
         override suspend fun documentsOf(folderId: Long) =
-            documents.values.filter { it.folderId == folderId }.sortedBy { it.sortKey }
+            documents.values.filter { it.folderId == folderId }.shuffled(java.util.Random(7))
         override suspend fun progress(documentUri: String) = progress[documentUri]
         override suspend fun saveProgress(progress: ReadingProgress) {
             progressWrites++
@@ -47,10 +50,10 @@ class RoomReaderRepositoryTest {
         roots[1] = LibraryRoot(id = 1, treeUri = "tree://hq", displayName = "HQ", position = 0)
         folders[10] = folder(id = 10, parent = null, name = "Demolidor", kind = FolderKind.GROUP)
         folders[11] = folder(id = 11, parent = 10, name = "Arco X", kind = FolderKind.SERIES)
-        // Natural order comes from sort_key: "vol 2" before "vol 10".
-        documents[100] = document(id = 100, name = "vol 1.pdf", sortKey = "vol 0000000001")
-        documents[102] = document(id = 102, name = "vol 10.pdf", sortKey = "vol 0000000010")
-        documents[101] = document(id = 101, name = "vol 2.pdf", sortKey = "vol 0000000002", pageCount = 24)
+        // Natural order comes from the scanner's sort_key: "vol 2" before "vol 10".
+        documents[100] = document(id = 100, name = "vol 1.pdf")
+        documents[102] = document(id = 102, name = "vol 10.pdf")
+        documents[101] = document(id = 101, name = "vol 2.pdf", pageCount = 24)
     }
     private val repository = RoomReaderRepository(store) { clock }
 
@@ -59,9 +62,9 @@ class RoomReaderRepositoryTest {
         sortKey = name.lowercase(), lastModified = 0,
     )
 
-    private fun document(id: Long, name: String, sortKey: String, pageCount: Int? = null) = Document(
-        id = id, folderId = 11, documentUri = "doc://$name", name = name, mimeType = "application/pdf",
-        sortKey = sortKey, sizeBytes = 2_000_000, lastModified = 0, pageCount = pageCount,
+    private fun document(id: Long, name: String, pageCount: Int? = null, folderId: Long = 11) = Document(
+        id = id, folderId = folderId, documentUri = "doc://$name", name = name, mimeType = "application/pdf",
+        sortKey = NaturalOrder.sortKey(name), sizeBytes = 2_000_000, lastModified = 0, pageCount = pageCount,
     )
 
     @Test
@@ -76,6 +79,37 @@ class RoomReaderRepositoryTest {
         assertEquals(ChapterRef(100, "vol 1"), document.previous)
         assertEquals(ChapterRef(102, "vol 10"), document.next)
         assertEquals(0, document.startPage)
+    }
+
+    @Test
+    fun `next chapter follows the natural order of the series, decimals included`() = runTest {
+        store.documents[103] = document(id = 103, name = "vol 10.5.pdf")
+        store.documents[104] = document(id = 104, name = "Vol 3.pdf")
+
+        assertEquals(ChapterRef(104, "Vol 3"), repository.loadDocument(101)!!.next)
+        assertEquals(ChapterRef(103, "vol 10.5"), repository.loadDocument(102)!!.next)
+        assertNull(repository.loadDocument(103)!!.next)
+    }
+
+    @Test
+    fun `loose PDFs are a series of their own, saved under the Avulsos URI`() = runTest {
+        // Decision 7: "Avulsos" is a folder row "<parent>#avulsos" inside the group "Demolidor".
+        val looseUri = LooseSeries.uri("doc://Demolidor")
+        store.folders[12] = Folder(
+            id = 12, rootId = 1, parentId = 10, documentUri = looseUri, name = "Avulsos",
+            kind = FolderKind.SERIES, sortKey = "avulsos", lastModified = 0,
+        )
+        store.documents[200] = document(id = 200, name = "especial 2.pdf", folderId = 12)
+        store.documents[201] = document(id = 201, name = "especial 1.pdf", folderId = 12)
+
+        val loose = repository.loadDocument(201)!!
+        assertEquals("Avulsos", loose.seriesName)
+        assertEquals("HQ/Demolidor", loose.folderPath) // where the file really is
+        assertEquals(ChapterRef(200, "especial 2"), loose.next)
+        assertNull(loose.previous)
+
+        repository.saveProgress(documentId = 201, page = 3, pageCount = 10)
+        assertEquals(looseUri, store.progress.getValue("doc://especial 1.pdf").seriesUri)
     }
 
     @Test

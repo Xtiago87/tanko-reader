@@ -1,6 +1,9 @@
 package dev.tiago.tankoreader.data.reader
 
+import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.ReadingProgress
+import dev.tiago.tankoreader.data.library.ChapterUnits
+import dev.tiago.tankoreader.data.library.LooseSeries
 import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
@@ -10,7 +13,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reader data over Room. Progress is keyed by document and series URI (no foreign key), so it
+ * Reader data over the library index of #12. Progress is saved with document_uri = the file's URI
+ * and series_uri = the URI of its folder row (Document.folderId; "<parent>#avulsos" for loose PDFs),
+ * the same keys the library reads progress by. No foreign key, so it
  * survives removing and re-adding a root (AGENTS.md §4.1b).
  */
 @Singleton
@@ -29,9 +34,10 @@ class RoomReaderRepository internal constructor(
     override suspend fun loadDocument(documentId: Long): ReaderDocument? {
         val document = store.document(documentId) ?: return null
         val series = store.folder(document.folderId) ?: return null
-        val chapters = store.documentsOf(series.id).map {
-            ChapterRef(documentId = it.id, title = ChapterNavigation.chapterTitle(it.name))
-        }
+        // Same chapter order and titles as the series screen (#12): natural order (sort_key, then name).
+        val chapters = store.documentsOf(series.id)
+            .sortedWith(compareBy<Document> { it.sortKey }.thenBy { it.name })
+            .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
         val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
         val progress = store.progress(document.documentUri)
         keys[documentId] = SaveKeys(document.documentUri, series.documentUri, document.pageCount)
@@ -41,7 +47,7 @@ class RoomReaderRepository internal constructor(
             uri = document.documentUri,
             seriesFolderId = series.id,
             seriesName = series.name,
-            chapterTitle = ChapterNavigation.chapterTitle(document.name),
+            chapterTitle = ChapterUnits.title(document.name),
             fileName = document.name,
             folderPath = folderPath(series.id, series.rootId),
             sizeBytes = document.sizeBytes,
@@ -76,14 +82,15 @@ class RoomReaderRepository internal constructor(
             .also { keys[documentId] = it }
     }
 
-    /** "Mangá/Kaiju" or "HQ/Demolidor/Arco X": the root's name, then each folder down to the series. */
+    /** "Mangá/Kaiju" or "HQ/Demolidor/Arco X": the root's name, then each folder down to where the file is. */
     private suspend fun folderPath(seriesId: Long, rootId: Long): String {
         val names = ArrayDeque<String>()
         var folderId: Long? = seriesId
         var guard = 0
         while (folderId != null && guard++ < MAX_DEPTH) {
             val folder = store.folder(folderId) ?: break
-            names.addFirst(folder.name)
+            // "Avulsos" (loose PDFs) is not a real folder: the files live in its parent.
+            if (!LooseSeries.isLoose(folder.documentUri)) names.addFirst(folder.name)
             folderId = folder.parentId
         }
         store.root(rootId)?.let { names.addFirst(it.displayName) }
