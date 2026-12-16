@@ -41,6 +41,10 @@ class SystemPdfPageRenderer @Inject constructor(
             }, "pdf-render")
         }
         val dispatcher = executor.asCoroutineDispatcher()
+        // Set on the render thread as soon as the document exists. If the caller is cancelled while
+        // the PdfRenderer is being created, withContext throws on return and the result is lost:
+        // the document is then closed here instead of leaking the file, the renderer and the thread.
+        var created: SystemPdfDocument? = null
         return try {
             withContext(dispatcher) {
                 val fd = openDescriptor(uri)
@@ -55,11 +59,15 @@ class SystemPdfPageRenderer @Inject constructor(
                 } catch (e: IllegalArgumentException) {
                     fd.close()
                     throw PageRendererException.Corrupted(e)
+                } catch (e: OutOfMemoryError) {
+                    fd.close()
+                    throw PageRendererException.OutOfMemory(e)
                 }
-                SystemPdfDocument(renderer, fd, dispatcher)
+                SystemPdfDocument(renderer, fd, dispatcher).also { created = it }
             }
         } catch (e: Throwable) {
-            dispatcher.close()
+            // Closing the document also shuts the dispatcher down (after its own cleanup task).
+            created?.close() ?: dispatcher.close()
             throw e
         }
     }
@@ -88,16 +96,22 @@ private class SystemPdfDocument(
     @Volatile private var closed = false
 
     override suspend fun pageSize(index: Int): PageSize = onRenderThread {
-        sizes[index] ?: renderer.openPage(index).use { page ->
-            PageSize(page.width, page.height).also { sizes[index] = it }
+        checkIndex(index)
+        sizes[index] ?: guarded(null) {
+            renderer.openPage(index).use { page ->
+                PageSize(page.width, page.height).also { sizes[index] = it }
+            }
         }
     }
 
     override suspend fun renderPage(index: Int, width: Int, height: Int): Bitmap = onRenderThread {
+        checkIndex(index)
         val bitmap = createWhiteBitmap(width, height)
-        renderer.openPage(index).use { page ->
-            if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        guarded(bitmap) {
+            renderer.openPage(index).use { page ->
+                if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            }
         }
         bitmap
     }
@@ -108,15 +122,19 @@ private class SystemPdfDocument(
         pageHeight: Int,
         region: PageRegion,
     ): Bitmap = onRenderThread {
+        checkIndex(index)
+        if (pageWidth <= 0 || pageHeight <= 0) throw PageRendererException.PageFailed()
         val bitmap = createWhiteBitmap(region.width, region.height)
-        renderer.openPage(index).use { page ->
-            if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
-            // Maps page points to the scaled page, then shifts so the region starts at (0, 0).
-            val transform = Matrix().apply {
-                setScale(pageWidth / page.width.toFloat(), pageHeight / page.height.toFloat())
-                postTranslate(-region.left.toFloat(), -region.top.toFloat())
+        guarded(bitmap) {
+            renderer.openPage(index).use { page ->
+                if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
+                // Maps page points to the scaled page, then shifts so the region starts at (0, 0).
+                val transform = Matrix().apply {
+                    setScale(pageWidth / page.width.toFloat(), pageHeight / page.height.toFloat())
+                    postTranslate(-region.left.toFloat(), -region.top.toFloat())
+                }
+                page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             }
-            page.render(bitmap, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
         }
         bitmap
     }
@@ -148,7 +166,48 @@ private class SystemPdfDocument(
         if (closed) throw PageRendererException.Unreadable(IllegalStateException("Document is closed"))
     }
 
+    private fun checkIndex(index: Int) {
+        if (index !in 0 until pageCount) {
+            throw PageRendererException.PageFailed(IndexOutOfBoundsException("Page $index of $pageCount"))
+        }
+    }
+
+    /**
+     * Runs a PdfRenderer call, turning its unchecked failures into [PageRendererException] and
+     * recycling [bitmap] when the render did not finish (AGENTS.md §7: a bad page never crashes the app).
+     */
+    private inline fun <T> guarded(bitmap: Bitmap?, block: () -> T): T = try {
+        block()
+    } catch (e: IllegalArgumentException) {
+        bitmap?.recycle()
+        throw PageRendererException.PageFailed(e)
+    } catch (e: IllegalStateException) {
+        bitmap?.recycle()
+        throw PageRendererException.PageFailed(e)
+    } catch (e: OutOfMemoryError) {
+        bitmap?.recycle()
+        throw PageRendererException.OutOfMemory(e)
+    }
+
     // PdfRenderer draws over a transparent bitmap: pages without a background would come out black.
-    private fun createWhiteBitmap(width: Int, height: Int): Bitmap =
-        createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1)).apply { eraseColor(Color.WHITE) }
+    private fun createWhiteBitmap(width: Int, height: Int): Bitmap {
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        // An absurd size (a huge page, a bad caller) is refused before trying to allocate it.
+        if (w.toLong() * h > MAX_BITMAP_PIXELS) {
+            throw PageRendererException.PageFailed(IllegalArgumentException("Bitmap $w x $h is too large"))
+        }
+        return try {
+            createBitmap(w, h).apply { eraseColor(Color.WHITE) }
+        } catch (e: OutOfMemoryError) {
+            throw PageRendererException.OutOfMemory(e)
+        } catch (e: IllegalArgumentException) {
+            throw PageRendererException.PageFailed(e)
+        }
+    }
+
+    private companion object {
+        /** 64 MB at ARGB_8888; far above any screen-sized render, below what crashes a phone. */
+        const val MAX_BITMAP_PIXELS = 16L * 1024 * 1024
+    }
 }
