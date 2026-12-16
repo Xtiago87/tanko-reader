@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Phase 4: new strings of #15 (settings and the "Leitura" sheet) go here (one file per task avoids merge conflicts in strings.xml). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-BR">
+    <!-- "Leitura" bottom sheet (mockup 07, fit hints from 07b). -->
     <string name="reading_settings_title">Leitura</string>
+    <string name="reading_settings_subtitle">%1$s · vale só para esta série</string>
+    <string name="reading_settings_subtitle_unnamed">Vale só para esta série</string>
+    <string name="reading_settings_direction">Direção</string>
+    <string name="reading_settings_direction_rtl">Direita → esquerda</string>
+    <string name="reading_settings_direction_ltr">Esquerda → direita</string>
+    <string name="reading_settings_direction_rtl_short">RTL</string>
+    <string name="reading_settings_direction_ltr_short">LTR</string>
+    <string name="reading_settings_mode">Modo</string>
+    <string name="reading_settings_mode_paged">Página a página</string>
+    <string name="reading_settings_mode_vertical">Rolagem vertical</string>
+    <string name="reading_settings_fit">Encaixe</string>
+    <string name="reading_settings_fit_page">Página inteira</string>
+    <string name="reading_settings_fit_width">Largura</string>
+    <string name="reading_settings_fit_height">Altura</string>
+    <string name="reading_settings_fit_page_hint">A página cabe toda na tela, sem cortes.</string>
+    <string name="reading_settings_fit_width_hint">Preenche a largura da tela, sem cortar as laterais. Se a página for mais alta que a tela, rola na vertical.</string>
+    <string name="reading_settings_fit_height_hint">Preenche a altura da tela e corta as laterais. Arraste para ver o resto da página.</string>
+    <string name="reading_settings_lock_orientation">Travar orientação</string>
+    <string name="reading_settings_lock_orientation_subtitle">Mantém em pé enquanto lê</string>
+    <string name="reading_settings_section_default">Padrão da seção %1$s: %2$s · %3$s</string>
+    <string name="reading_settings_restore">Restaurar</string>
 </resources>
