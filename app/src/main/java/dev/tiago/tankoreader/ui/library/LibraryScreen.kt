@@ -229,9 +229,9 @@ private fun CompactSectionGrid(content: SectionContent, actions: LibraryActions,
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(start = Spacing.space4, end = Spacing.space4, bottom = bottom + Spacing.space6),
+        // Row gaps live on the tiles (see ItemTile), so the head is not pushed away from the grid.
+        contentPadding = PaddingValues(start = Spacing.space4, end = Spacing.space4, bottom = bottom + Spacing.space6 - Spacing.space5),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space3),
-        verticalArrangement = Arrangement.spacedBy(Spacing.space5),
     ) {
         val continueReading = content.continueReading
         if (continueReading.isNotEmpty()) {
@@ -265,7 +265,8 @@ private fun CompactSectionGrid(content: SectionContent, actions: LibraryActions,
         if (content.items.isNotEmpty()) {
             fullSpan("head") {
                 Row(
-                    modifier = Modifier.padding(top = if (continueReading.isEmpty()) Spacing.space6 else Spacing.space8 - Spacing.space5),
+                    // 40 dp row with the overline centered: 12 dp under the text, as .head in 01.
+                    modifier = Modifier.padding(top = if (continueReading.isEmpty()) Spacing.space6 else Spacing.space8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SeriesOverline(stringResource(R.string.library_overline_series), actions, Modifier.weight(1f))
@@ -280,7 +281,7 @@ private fun CompactSectionGrid(content: SectionContent, actions: LibraryActions,
                 }
             }
             items(content.items, key = { it.folderId }) { item ->
-                ItemTile(item, actions)
+                ItemTile(item, actions, Modifier.padding(bottom = Spacing.space5))
             }
         }
     }
@@ -466,10 +467,10 @@ private val TileTitleStyle
     @Composable get() = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
 @Composable
-private fun ItemTile(item: LibraryItem, actions: LibraryActions) {
+private fun ItemTile(item: LibraryItem, actions: LibraryActions, modifier: Modifier = Modifier) {
     val isNew = (item as? LibraryItem.Series)?.summary?.isNew == true
     Column(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(6.dp))
             .clickable {
                 when (item) {
@@ -528,9 +529,9 @@ private fun MediumSectionGrid(content: SectionContent, scanning: Boolean, action
         columns = GridCells.Fixed(4),
         modifier = Modifier.fillMaxSize(),
         // .main in 02a: 24 top, 16 start, 32 end; grid gap 32 vertical / 20 horizontal.
-        contentPadding = PaddingValues(start = Spacing.space4, top = Spacing.space6, end = Spacing.space8, bottom = bottom + Spacing.space8),
+        // Row gaps live on the tiles (see ItemTile), so the head is not pushed away from the grid.
+        contentPadding = PaddingValues(start = Spacing.space4, top = Spacing.space6, end = Spacing.space8, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space5),
-        verticalArrangement = Arrangement.spacedBy(Spacing.space8),
     ) {
         fullSpan("top") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -553,7 +554,7 @@ private fun MediumSectionGrid(content: SectionContent, scanning: Boolean, action
         val continueReading = content.continueReading.take(2)
         if (continueReading.isNotEmpty()) {
             fullSpan("continue") {
-                Column {
+                Column(Modifier.padding(top = Spacing.space8)) {
                     Overline(stringResource(R.string.library_continue_reading))
                     Row(
                         modifier = Modifier.padding(top = Spacing.space4),
@@ -577,8 +578,8 @@ private fun MediumSectionGrid(content: SectionContent, scanning: Boolean, action
         if (content.items.isNotEmpty()) {
             fullSpan("head") {
                 Row(
-                    // 40 dp above the head in 02a (the grid already adds 32).
-                    modifier = Modifier.padding(top = Spacing.space2),
+                    // 40 dp above the head in 02a; 40 dp row with the overline centered leaves 12 dp under it.
+                    modifier = Modifier.padding(top = Spacing.space8 + Spacing.space2),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SeriesOverline(
@@ -591,7 +592,9 @@ private fun MediumSectionGrid(content: SectionContent, scanning: Boolean, action
                     }
                 }
             }
-            items(content.items, key = { it.folderId }) { item -> ItemTile(item, actions) }
+            items(content.items, key = { it.folderId }) { item ->
+                ItemTile(item, actions, Modifier.padding(bottom = Spacing.space8))
+            }
         }
     }
 }
