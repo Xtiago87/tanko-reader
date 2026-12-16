@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,4 +26,31 @@ interface LibraryRootDao {
 
     @Delete
     suspend fun delete(root: LibraryRoot)
+
+    // Phase 4 / #12 (scanner, roots)
+
+    @Query("SELECT * FROM library_root ORDER BY position")
+    suspend fun getAll(): List<LibraryRoot>
+
+    @Query("SELECT * FROM library_root WHERE id = :id")
+    suspend fun getById(id: Long): LibraryRoot?
+
+    @Query("SELECT * FROM library_root WHERE id = :id")
+    fun observeById(id: Long): Flow<LibraryRoot?>
+
+    @Query("SELECT * FROM library_root WHERE tree_uri = :treeUri")
+    suspend fun getByTreeUri(treeUri: String): LibraryRoot?
+
+    @Query("SELECT MAX(position) FROM library_root")
+    suspend fun maxPosition(): Int?
+
+    @Query("UPDATE library_root SET position = :position WHERE id = :id")
+    suspend fun updatePosition(id: Long, position: Int)
+
+    /** Targeted update, so a scan never overwrites direction/sort changed meanwhile. */
+    @Query("UPDATE library_root SET display_name = :displayName, last_scan_at = :scannedAt WHERE id = :id")
+    suspend fun markScanned(id: Long, displayName: String, scannedAt: Long)
+
+    @Query("UPDATE library_root SET series_sort = :sort WHERE id = :id")
+    suspend fun updateSeriesSort(id: Long, sort: SeriesSort)
 }

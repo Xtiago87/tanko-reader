@@ -1,0 +1,131 @@
+package dev.tiago.tankoreader.data.library
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Log
+import android.util.LruCache
+import androidx.core.net.toUri
+import androidx.core.graphics.scale
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.tiago.tankoreader.data.db.dao.DocumentDao
+import dev.tiago.tankoreader.data.db.entity.Document
+import dev.tiago.tankoreader.domain.repository.CoverRepository
+import dev.tiago.tankoreader.render.PageRenderer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Covers (AGENTS.md §4.7): first page of the first file of the series, rendered once through
+ * [PageRenderer] and kept as a JPEG in `cacheDir/covers`. The file name hashes the document URI,
+ * size and last modified, so replacing the first file produces a new cover. Decoded bitmaps of the
+ * requested width are kept in a small memory cache; callers must not recycle them.
+ */
+@Singleton
+class DiskCoverRepository @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val documentDao: DocumentDao,
+    private val renderer: PageRenderer,
+) : CoverRepository {
+
+    private val directory by lazy { File(context.cacheDir, DIRECTORY).apply { mkdirs() } }
+    private val generation = Semaphore(MAX_PARALLEL_RENDERS)
+    private val keyLocks = ConcurrentHashMap<String, Mutex>()
+
+    /** Keys whose file failed to render (corrupted, password): not retried until the app restarts. */
+    private val failed = ConcurrentHashMap.newKeySet<String>()
+
+    private val memory = object : LruCache<String, Bitmap>(MEMORY_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
+
+    override suspend fun cover(seriesFolderId: Long, maxWidthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
+        val first = documentDao.getByFolder(seriesFolderId)
+            .minWithOrNull(compareBy<Document> { it.sortKey }.thenBy { it.name })
+            ?: return@withContext null
+        val key = keyOf(first)
+        val width = maxWidthPx.coerceIn(1, COVER_WIDTH_PX)
+        memory.get("$key@$width")?.let { return@withContext it }
+        if (key in failed) return@withContext null
+
+        val file = File(directory, "$key.jpg")
+        if (!file.exists()) {
+            keyLocks.getOrPut(key) { Mutex() }.withLock {
+                if (!file.exists() && key !in failed) generation.withPermit { generate(first, key, file) }
+            }
+        }
+        if (!file.exists()) return@withContext null
+        decode(file, width)?.also { memory.put("$key@$width", it) }
+    }
+
+    private suspend fun generate(document: Document, key: String, file: File) {
+        try {
+            renderer.open(document.documentUri.toUri()).use { pdf ->
+                if (pdf.pageCount == 0) {
+                    failed += key
+                    return
+                }
+                val size = pdf.pageSize(0)
+                val height = (COVER_WIDTH_PX.toLong() * size.height / size.width.coerceAtLeast(1))
+                    .toInt().coerceIn(1, COVER_WIDTH_PX * MAX_ASPECT)
+                val bitmap = pdf.renderPage(0, COVER_WIDTH_PX, height)
+                val tmp = File(directory, "$key.tmp")
+                FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                bitmap.recycle()
+                if (!tmp.renameTo(file)) tmp.delete()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Corrupted, password-protected or unreadable file: the UI shows the cover placeholder.
+            Log.w(TAG, "No cover for ${document.documentUri}", e)
+            failed += key
+        }
+    }
+
+    private fun decode(file: File, maxWidth: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0) {
+            file.delete()
+            return null
+        }
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxWidth) sample *= 2
+        val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        if (bitmap.width <= maxWidth) return bitmap
+        val scaled = bitmap.scale(maxWidth, (bitmap.height.toLong() * maxWidth / bitmap.width).toInt().coerceAtLeast(1))
+        if (scaled !== bitmap) bitmap.recycle()
+        return scaled
+    }
+
+    private fun keyOf(document: Document): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest("${document.documentUri}|${document.sizeBytes}|${document.lastModified}".toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private companion object {
+        const val TAG = "Covers"
+        const val DIRECTORY = "covers"
+
+        /** Wide enough for the large cover on a tablet; smaller requests are downsampled. */
+        const val COVER_WIDTH_PX = 720
+        const val MAX_ASPECT = 3
+        const val JPEG_QUALITY = 88
+        const val MAX_PARALLEL_RENDERS = 2
+        const val MEMORY_CACHE_BYTES = 24 * 1024 * 1024
+    }
+}

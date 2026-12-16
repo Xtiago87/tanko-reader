@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.data.db.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
@@ -22,4 +23,27 @@ interface FolderDao {
 
     @Upsert
     suspend fun upsert(folder: Folder): Long
+
+    // Phase 4 / #12 (scanner, library)
+
+    @Query("SELECT * FROM folder WHERE root_id = :rootId")
+    suspend fun getByRoot(rootId: Long): List<Folder>
+
+    @Query("SELECT * FROM folder WHERE root_id = :rootId")
+    fun observeByRoot(rootId: Long): Flow<List<Folder>>
+
+    @Query("SELECT * FROM folder WHERE id = :id")
+    fun observeById(id: Long): Flow<Folder?>
+
+    @Query("SELECT root_id, COUNT(*) AS series_count FROM folder WHERE kind = 'SERIES' GROUP BY root_id")
+    fun observeSeriesCountByRoot(): Flow<List<RootSeriesCount>>
+
+    @Query("DELETE FROM folder WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }
+
+/** Series per root ("Mangá 10" tab badge, "Pastas da biblioteca"). */
+data class RootSeriesCount(
+    @ColumnInfo(name = "root_id") val rootId: Long,
+    @ColumnInfo(name = "series_count") val seriesCount: Int,
+)

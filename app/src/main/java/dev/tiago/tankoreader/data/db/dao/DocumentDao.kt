@@ -16,4 +16,18 @@ interface DocumentDao {
 
     @Upsert
     suspend fun upsert(document: Document): Long
+
+    // Phase 4 / #12 (scanner, library, covers)
+
+    @Query("SELECT d.* FROM document d JOIN folder f ON f.id = d.folder_id WHERE f.root_id = :rootId")
+    suspend fun getByRoot(rootId: Long): List<Document>
+
+    @Query("SELECT d.* FROM document d JOIN folder f ON f.id = d.folder_id WHERE f.root_id = :rootId")
+    fun observeByRoot(rootId: Long): Flow<List<Document>>
+
+    @Query("SELECT * FROM document WHERE folder_id = :folderId")
+    suspend fun getByFolder(folderId: Long): List<Document>
+
+    @Query("DELETE FROM document WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }
