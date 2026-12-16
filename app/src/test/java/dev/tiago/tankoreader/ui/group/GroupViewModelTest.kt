@@ -52,14 +52,31 @@ class GroupViewModelTest {
 
         val ready = vm.uiState.value as GroupUiState.Ready
         // "Avulsos" stays where #12 puts it (last, decision 7).
-        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), ready.orderedChildren.map { it.name })
+        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), ready.orderedChildren("Avulsos").map { it.name })
 
         vm.toggleChildOrder()
         val reversed = vm.uiState.value as GroupUiState.Ready
         assertEquals(ChapterOrder.DESCENDING, reversed.childOrder)
-        assertEquals(listOf("Avulsos", "Arco 2", "Arco 1"), reversed.orderedChildren.map { it.name })
+        // "Avulsos" stays last in any order (decision 7).
+        assertEquals(listOf("Arco 2", "Arco 1", "Avulsos"), reversed.orderedChildren("Avulsos").map { it.name })
 
         library.groups.value = emptyMap()
         assertEquals(GroupUiState.NotFound, vm.uiState.value)
+    }
+
+    @Test
+    fun `reverses every child when the last one is not the loose series`() {
+        val children = listOf(Samples.summary(11, "Arco 1"), Samples.summary(12, "Arco 2")).map(LibraryItem::Series)
+        val state = GroupUiState.Ready(
+            detail = GroupDetail(
+                summary = GroupSummary(1, "Demolidor", 2, 20, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
+                sectionName = "HQ",
+                breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Demolidor")),
+                children = children,
+                direction = ReadingDirection.LTR,
+            ),
+            childOrder = ChapterOrder.DESCENDING,
+        )
+        assertEquals(listOf("Arco 2", "Arco 1"), state.orderedChildren("Avulsos").map { it.name })
     }
 }
