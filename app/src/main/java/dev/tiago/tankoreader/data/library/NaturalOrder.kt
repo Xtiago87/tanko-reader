@@ -13,7 +13,10 @@ import java.util.Locale
  *
  * A known document extension (".pdf") is dropped before the key is built: otherwise "Cap 10.pdf"
  * would sort after "Cap 10.5.pdf", because the "0" of ".5" comes before the "p" of ".pdf".
- * Only known extensions are dropped, so a folder like "Arco 1.5" keeps its decimal.
+ * Only known extensions are dropped, so a folder like "Arco 1.5" keeps its decimal. The key does
+ * not know whether the name is a file or a folder: a folder whose name ends in ".pdf" (e.g.
+ * "Extras.pdf") also loses that ending in its key and sorts as "Extras". Only the order changes;
+ * the displayed name stays intact.
  */
 object NaturalOrder {
 
