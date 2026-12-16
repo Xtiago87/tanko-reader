@@ -97,7 +97,7 @@ internal object LibrarySampleData {
 
     // HQ: a group (Demolidor, with "Avulsos" last, decision 7) and loose series.
     private val arc1 = series(211, "Arco 1 — Cidade Cega", 6, 6, ChapterUnit.VOLUME)
-    private val arc2 = series(
+    val arc2 = series(
         212, "Arco 2 — Inferno na Cozinha", 4, 7, ChapterUnit.VOLUME,
         resume = resume(2124, "vol 4", 17, 30),
     )
@@ -172,6 +172,38 @@ internal object LibrarySampleData {
         sectionName = "Mangá",
         sectionDefault = ReadingSettings(direction = ReadingDirection.RTL),
         fitOverride = FitMode.PAGE,
+    )
+
+    /** Arc 2 of Demolidor, the series in the detail pane of the HQ section (02b). */
+    val arc2Detail = SeriesDetail(
+        summary = arc2,
+        sectionName = "HQ",
+        breadcrumbs = listOf(
+            Breadcrumb(null, "HQ"),
+            Breadcrumb(DEMOLIDOR_ID, "Demolidor"),
+            Breadcrumb(arc2.folderId, arc2.name),
+        ),
+        totalPages = 7 * 30,
+        chapters = (1..7).map { n ->
+            Chapter(
+                documentId = 2120L + n,
+                title = "vol $n",
+                fileName = "vol $n.pdf",
+                pageCount = 30,
+                sizeBytes = 60_000_000,
+                state = when {
+                    n < 4 -> ChapterState.Read
+                    n == 4 -> ChapterState.Reading(page = 16, pageCount = 30)
+                    else -> ChapterState.Unread
+                },
+            )
+        },
+    )
+
+    val arc2Settings = SeriesReadingSettings(
+        seriesFolderId = arc2.folderId,
+        sectionName = "HQ",
+        sectionDefault = ReadingSettings(direction = ReadingDirection.LTR),
     )
 
     val roots = listOf(

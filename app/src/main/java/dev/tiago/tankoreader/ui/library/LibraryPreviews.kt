@@ -43,6 +43,7 @@ private fun SampleLibrary(
     content: SectionContent,
     sections: List<LibrarySection> = LibrarySampleData.sections,
     scanning: Boolean = false,
+    detail: SeriesUiState.Ready = SeriesUiState.Ready(LibrarySampleData.kaijuDetail, LibrarySampleData.kaijuSettings),
 ) {
     LibraryContent(
         state = LibraryUiState.Ready(
@@ -56,7 +57,7 @@ private fun SampleLibrary(
         layout = libraryLayout(),
         seriesPane = {
             SeriesBody(
-                state = SeriesUiState.Ready(LibrarySampleData.kaijuDetail, LibrarySampleData.kaijuSettings),
+                state = detail,
                 wide = true,
                 onOpenChapter = {},
                 onToggleOrder = {},
@@ -81,11 +82,16 @@ private fun LibraryLightPreview() {
     LibraryPreviewTheme(ThemeMode.LIGHT) { SampleLibrary(LibrarySampleData.mangaContent) }
 }
 
-/** HQ section: a group (Demolidor) and loose series. */
+/** HQ section: a group (Demolidor) and loose series; on 02b the detail shows Arco 2, being read. */
 @LibraryPreviews
 @Composable
 private fun LibraryHqPreview() {
-    LibraryPreviewTheme { SampleLibrary(LibrarySampleData.hqContent) }
+    LibraryPreviewTheme {
+        SampleLibrary(
+            LibrarySampleData.hqContent,
+            detail = SeriesUiState.Ready(LibrarySampleData.arc2Detail, LibrarySampleData.arc2Settings),
+        )
+    }
 }
 
 /** Root that is itself a series folder: one series named after it (decision 7). */
