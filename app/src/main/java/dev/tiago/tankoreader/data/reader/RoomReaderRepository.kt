@@ -26,8 +26,16 @@ class RoomReaderRepository internal constructor(
 
     @Inject constructor(store: ReaderStore) : this(store, System::currentTimeMillis)
 
-    /** What saveProgress needs, cached by loadDocument so a page change costs a single upsert. */
-    private data class SaveKeys(val documentUri: String, val seriesUri: String, val pageCount: Int?)
+    /**
+     * What saveProgress needs, cached by loadDocument so a page change costs a single upsert.
+     * [completed]: the chapter's last page was reached; it stays read while it is read again.
+     */
+    private data class SaveKeys(
+        val documentUri: String,
+        val seriesUri: String,
+        val pageCount: Int?,
+        val completed: Boolean,
+    )
 
     private val keys = ConcurrentHashMap<Long, SaveKeys>()
 
@@ -40,7 +48,12 @@ class RoomReaderRepository internal constructor(
             .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
         val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
         val progress = store.progress(document.documentUri)
-        keys[documentId] = SaveKeys(document.documentUri, series.documentUri, document.pageCount)
+        keys[documentId] = SaveKeys(
+            document.documentUri,
+            series.documentUri,
+            document.pageCount,
+            completed = progress?.isCompleted == true,
+        )
 
         return ReaderDocument(
             documentId = document.id,
@@ -60,25 +73,29 @@ class RoomReaderRepository internal constructor(
     override suspend fun saveProgress(documentId: Long, page: Int, pageCount: Int) {
         if (pageCount <= 0) return
         val saveKeys = keys[documentId] ?: lookUpKeys(documentId) ?: return
-        store.saveProgress(
-            ReadingProgress(
-                documentUri = saveKeys.documentUri,
-                seriesUri = saveKeys.seriesUri,
-                page = page.coerceIn(0, pageCount - 1),
-                pageCount = pageCount,
-                updatedAt = now(),
-            ),
+        val progress = ReadingProgress(
+            documentUri = saveKeys.documentUri,
+            seriesUri = saveKeys.seriesUri,
+            page = page.coerceIn(0, pageCount - 1),
+            pageCount = pageCount,
+            updatedAt = now(),
         )
+        // AGENTS.md §5: a finished chapter read again stays read (its saved progress is not
+        // rolled back to an earlier page); a chapter in progress saves every page.
+        if (!saveKeys.completed) store.saveProgress(progress)
+        var updated = saveKeys.copy(completed = saveKeys.completed || progress.isCompleted)
         if (saveKeys.pageCount != pageCount) {
             store.setPageCount(documentId, pageCount)
-            keys[documentId] = saveKeys.copy(pageCount = pageCount)
+            updated = updated.copy(pageCount = pageCount)
         }
+        if (updated != saveKeys) keys[documentId] = updated
     }
 
     private suspend fun lookUpKeys(documentId: Long): SaveKeys? {
         val document = store.document(documentId) ?: return null
         val series = store.folder(document.folderId) ?: return null
-        return SaveKeys(document.documentUri, series.documentUri, document.pageCount)
+        val completed = store.progress(document.documentUri)?.isCompleted == true
+        return SaveKeys(document.documentUri, series.documentUri, document.pageCount, completed)
             .also { keys[documentId] = it }
     }
 
@@ -101,8 +118,8 @@ class RoomReaderRepository internal constructor(
         const val MAX_DEPTH = 64
 
         /**
-         * Saved page, or the first page when there is none. A finished chapter opened again starts
-         * over (re-reading); opening alone saves nothing, so it stays finished until a page changes.
+         * AGENTS.md §5: a chapter in progress reopens at its saved page; a finished one (or one never
+         * opened) at page 1. A finished chapter stays read while it is read again (see saveProgress).
          */
         fun startPage(progress: ReadingProgress?): Int = when {
             progress == null || progress.isCompleted -> 0

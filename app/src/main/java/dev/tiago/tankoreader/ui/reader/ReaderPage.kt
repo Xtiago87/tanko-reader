@@ -48,7 +48,8 @@ import kotlin.math.roundToInt
  *
  * Gestures: a drag first moves the page (zoomed, or larger than the screen in "Largura"/"Altura");
  * a drag that starts with the page already at its edge in that direction is left unconsumed, so
- * the pager turns the page. While zoomed every drag pans (no page turn). Taps go to [onTap] with
+ * the pager turns the page. Only horizontal swipes turn pages: in "Largura" a vertical drag only
+ * scrolls the page, also at its bottom edge (AGENTS.md §5; only vertical mode pages vertically). While zoomed every drag pans (no page turn). Taps go to [onTap] with
  * the x position as a fraction of the width (edge taps turn pages, the center toggles controls).
  *
  * [transform] is page-relative ([PageTransform]); [onTransformSettled] reports it when a gesture

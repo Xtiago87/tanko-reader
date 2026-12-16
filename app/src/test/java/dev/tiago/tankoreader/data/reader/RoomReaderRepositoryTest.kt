@@ -137,6 +137,39 @@ class RoomReaderRepositoryTest {
     }
 
     @Test
+    fun `a finished chapter read again stays read`() = runTest {
+        val finished = ReadingProgress("doc://vol 2.pdf", "doc://Arco X", page = 23, pageCount = 24, updatedAt = 1)
+        store.progress["doc://vol 2.pdf"] = finished
+
+        assertEquals(0, repository.loadDocument(101)!!.startPage)
+        repository.saveProgress(documentId = 101, page = 1, pageCount = 24)
+        repository.saveProgress(documentId = 101, page = 2, pageCount = 24)
+
+        assertEquals(finished, store.progress["doc://vol 2.pdf"])
+        assertEquals(ChapterState.Read, seriesStates()[1])
+    }
+
+    @Test
+    fun `a finished chapter stays read without loading first too`() = runTest {
+        store.progress["doc://vol 10.pdf"] = ReadingProgress("doc://vol 10.pdf", "doc://Arco X", page = 19, pageCount = 20, updatedAt = 1)
+
+        repository.saveProgress(documentId = 102, page = 4, pageCount = 20)
+
+        assertEquals(19, store.progress.getValue("doc://vol 10.pdf").page)
+    }
+
+    @Test
+    fun `reaching the last page then going back keeps the chapter read`() = runTest {
+        repository.loadDocument(101)
+        repository.saveProgress(documentId = 101, page = 22, pageCount = 24)
+        repository.saveProgress(documentId = 101, page = 23, pageCount = 24)
+        repository.saveProgress(documentId = 101, page = 20, pageCount = 24)
+
+        assertEquals(23, store.progress.getValue("doc://vol 2.pdf").page)
+        assertEquals(ChapterState.Read, seriesStates()[1])
+    }
+
+    @Test
     fun `saving progress writes the page keyed by document and series URI`() = runTest {
         repository.loadDocument(101)
         clock = 5_000L
