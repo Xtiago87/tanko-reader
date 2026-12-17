@@ -91,18 +91,22 @@ fun ReaderScreen(
                 val failed by viewModel.loader.failed.collectAsStateWithLifecycle()
                 val overlay by viewModel.loader.overlay.collectAsStateWithLifecycle()
                 val sizes by viewModel.loader.sizes.collectAsStateWithLifecycle()
+                val stripOverlay by viewModel.loader.stripOverlay.collectAsStateWithLifecycle()
                 ReaderReadyContent(
                     state = current,
                     pages = pages,
                     failed = failed,
                     overlay = overlay,
                     sizes = sizes,
+                    stripOverlay = stripOverlay,
                     savedTransform = viewModel::savedTransform,
                     callbacks = ReaderCallbacks(
                         onSpecChanged = viewModel.loader::setSpec,
                         onPageChanged = viewModel::onPageChanged,
                         onTransformStarted = viewModel::onTransformStarted,
                         onTransformSettled = viewModel::onTransformSettled,
+                        onTransformRestored = viewModel::onTransformRestored,
+                        onStripZoom = viewModel.loader::onStripZoom,
                         onRetryPage = viewModel::retryPage,
                         onOpenChapter = onOpenChapter,
                         onBack = onBack,
@@ -124,6 +128,8 @@ class ReaderCallbacks(
     val onPageChanged: (index: Int) -> Unit = {},
     val onTransformStarted: (page: Int) -> Unit = {},
     val onTransformSettled: (page: Int, PageTransform) -> Unit = { _, _ -> },
+    val onTransformRestored: (page: Int, PageTransform) -> Unit = { _, _ -> },
+    val onStripZoom: (StripView?, List<StripItem>) -> Unit = { _, _ -> },
     val onRetryPage: (page: Int) -> Unit = {},
     val onOpenChapter: (documentId: Long) -> Unit = {},
     val onBack: () -> Unit = {},
@@ -150,6 +156,7 @@ fun ReaderReadyContent(
     savedTransform: (page: Int) -> PageTransform?,
     callbacks: ReaderCallbacks,
     modifier: Modifier = Modifier,
+    stripOverlay: StripOverlay? = null,
     initialControlsVisible: Boolean = false,
 ) {
     var controlsVisible by rememberSaveable { mutableStateOf(initialControlsVisible) }
@@ -191,7 +198,9 @@ fun ReaderReadyContent(
                     failed = failed,
                     sizes = sizes,
                     viewport = viewport,
+                    stripOverlay = stripOverlay,
                     onPageChanged = callbacks.onPageChanged,
+                    onStripZoom = callbacks.onStripZoom,
                     onRetry = callbacks.onRetryPage,
                     onTap = onTap,
                     onOpenNext = openNext,
@@ -318,6 +327,7 @@ private fun PagedReader(
                 isCurrent = pagerState.settledPage == index,
                 onTransformStarted = { callbacks.onTransformStarted(index) },
                 onTransformSettled = { callbacks.onTransformSettled(index, it) },
+                onTransformRestored = { callbacks.onTransformRestored(index, it) },
                 onTap = onTap,
                 onRetry = { callbacks.onRetryPage(index) },
             )

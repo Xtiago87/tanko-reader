@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Double-tap on [ReaderPage] when the layout changes under it (PR #39 review, item 4). */
+/** [ReaderPage] when the layout changes under it (PR #39 review, items 4 and 5). */
 @RunWith(AndroidJUnit4::class)
 class ReaderPageTest {
 
@@ -34,6 +34,8 @@ class ReaderPageTest {
     private val heightFit = PixelSize(429, 600)
     private var image by mutableStateOf<PageImage?>(null)
     private var settled: PageTransform? = null
+    private var restored: PageTransform? = null
+    private var saved: PageTransform? = null
 
     private fun page(layout: PixelSize) =
         PageImage(createBitmap(layout.width, layout.height).apply { eraseColor(Color.WHITE) }, layout)
@@ -48,10 +50,11 @@ class ReaderPageTest {
                     overlay = null,
                     viewport = viewport,
                     rtl = false,
-                    restore = { null },
+                    restore = { saved },
                     isCurrent = true,
                     onTransformStarted = {},
                     onTransformSettled = { settled = it },
+                    onTransformRestored = { restored = it },
                     onTap = {},
                     onRetry = {},
                     modifier = Modifier.testTag("page"),
@@ -92,5 +95,20 @@ class ReaderPageTest {
         doubleTapCenter()
 
         assertEquals(PageTransform.DOUBLE_TAP_SCALE, settled?.scale)
+    }
+
+    @Test
+    fun aZoomRestoredAfterRotationAsksForItsSharpRegionWithoutAGesture() {
+        saved = PageTransform(scale = 3f, centerX = 0.4f, centerY = 0.6f)
+        setPage()
+        composeRule.waitForIdle()
+        assertNull(restored)
+
+        // The page arrives at its new layout (e.g. after rotation): no touch at all.
+        image = page(pageFit)
+        composeRule.waitForIdle()
+
+        assertEquals(saved!!.clamped(pageFit, viewport), restored)
+        assertNull(settled)
     }
 }

@@ -69,6 +69,8 @@ fun ReaderPage(
     /** A gesture started moving the page (the sharp overlay of the previous zoom is stale). */
     onTransformStarted: () -> Unit,
     onTransformSettled: (PageTransform) -> Unit,
+    /** The page is current and shows a zoom restored from [restore] (no gesture): ask for its sharp region. */
+    onTransformRestored: (PageTransform) -> Unit,
     onTap: (xFraction: Float) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -79,11 +81,19 @@ fun ReaderPage(
             if (base == null) PageTransform() else restore()?.clamped(base, viewport) ?: PageTransform.initial(base, viewport, rtl),
         )
     }
-    LaunchedEffect(isCurrent, base, viewport) {
-        if (!isCurrent && base != null) transform = PageTransform.initial(base, viewport, rtl)
-    }
     val latestStarted by rememberUpdatedState(onTransformStarted)
     val latestSettled by rememberUpdatedState(onTransformSettled)
+    val latestRestored by rememberUpdatedState(onTransformRestored)
+    LaunchedEffect(isCurrent, base, viewport) {
+        if (base == null) return@LaunchedEffect
+        if (!isCurrent) {
+            transform = PageTransform.initial(base, viewport, rtl)
+        } else if (transform.isZoomed) {
+            // A new layout (rotation, fit) or a page coming back zoomed: the sharp region of the
+            // old layout is gone, so the visible region is rendered again without waiting for a gesture.
+            latestRestored(transform)
+        }
+    }
     val latestTap by rememberUpdatedState(onTap)
 
     Box(

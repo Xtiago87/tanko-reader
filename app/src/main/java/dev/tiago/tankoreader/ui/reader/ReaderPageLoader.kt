@@ -53,6 +53,10 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private val _overlay = MutableStateFlow<ZoomOverlay?>(null)
     val overlay: StateFlow<ZoomOverlay?> = _overlay.asStateFlow()
 
+    /** Vertical mode: sharp render of what is on screen of the zoomed strip. */
+    private val _stripOverlay = MutableStateFlow<StripOverlay?>(null)
+    val stripOverlay: StateFlow<StripOverlay?> = _stripOverlay.asStateFlow()
+
     private var document: RenderedDocument? = null
     private var spec: PageSpec? = null
     private var current = 0
@@ -63,6 +67,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private val outOfMemory = mutableSetOf<Int>()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var zoomJob: Job? = null
+    private var stripJob: Job? = null
     private var worker: Job? = null
 
     /** Takes ownership of [doc] (closed by [close]) and starts rendering around [startPage]. */
@@ -94,6 +99,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         outOfMemory.clear()
         _failed.value = emptySet()
         clearOverlay()
+        clearStrip()
         publish()
         wake.trySend(Unit)
     }
@@ -162,8 +168,44 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         if (pending || _overlay.value?.page == page) clearOverlay()
     }
 
+    /**
+     * Vertical mode: the zoomed strip stopped at [view] with [items] on screen; renders the visible
+     * part of each page at screen resolution (AGENTS.md §5), like [onZoomSettled] does for one page.
+     * A null [view] means the strip is moving or not zoomed: the sharp render is dropped.
+     */
+    fun onStripZoom(view: StripView?, items: List<StripItem>) {
+        stripJob?.cancel()
+        if (_stripOverlay.value?.view != view) _stripOverlay.value = null
+        val doc = document
+        val currentSpec = spec
+        if (view == null || !PageTransform(scale = view.scale).isZoomed || doc == null || currentSpec == null || !currentSpec.vertical) {
+            return clearStrip()
+        }
+        val wanted = items.mapNotNull { item ->
+            if (item.page !in cache) return@mapNotNull null
+            StripZoom.tile(currentSpec.viewport, item, view.scale, view.offsetX)?.let { item.page to it }
+        }
+        if (wanted.isEmpty()) return clearStrip()
+        stripJob = scope.launch {
+            delay(ZOOM_DEBOUNCE_MS)
+            val tiles = try {
+                wanted.map { (page, tile) ->
+                    StripTile(page, tile, doc.renderRegion(page, tile.pageSize.width, tile.pageSize.height, tile.region))
+                }
+            } catch (e: PageRendererException) {
+                // The blurry pages stay on screen; nothing else to do.
+                return@launch
+            }
+            if (doc !== document || spec != currentSpec) return@launch
+            tiles.forEach { it.bitmap.prepareToDraw() }
+            _stripOverlay.value = StripOverlay(view, tiles)
+        }
+    }
+
     fun close() {
         zoomJob?.cancel()
+        stripJob?.cancel()
+        _stripOverlay.value = null
         worker?.cancel()
         wake.close()
         document?.close()
@@ -176,6 +218,11 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private fun clearOverlay() {
         zoomJob?.cancel()
         _overlay.value = null
+    }
+
+    private fun clearStrip() {
+        stripJob?.cancel()
+        _stripOverlay.value = null
     }
 
     private fun nextMissing(): Pair<Int, PageSpec>? {
@@ -229,6 +276,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         ahead = 1
         behind = 0
         clearOverlay()
+        clearStrip()
         cache.keys.retainAll { it == current }
         publish()
         if (!outOfMemory.add(page)) {

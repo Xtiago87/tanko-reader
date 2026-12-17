@@ -170,6 +170,12 @@ class ReaderViewModel @Inject constructor(
         loader.onZoomSettled(pageIndex, transform)
     }
 
+    /**
+     * [pageIndex] came back zoomed (rotation, process death): its sharp region was dropped with the
+     * old layout and no gesture will ask for it, so it is rendered again. Already saved: not written.
+     */
+    fun onTransformRestored(pageIndex: Int, transform: PageTransform) = loader.onZoomSettled(pageIndex, transform)
+
     /** A gesture started on [pageIndex]: the sharp region rendered for the previous zoom is released. */
     fun onTransformStarted(pageIndex: Int) = loader.onZoomStarted(pageIndex)
 

@@ -9,19 +9,22 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +46,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.Spacing
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -59,7 +64,8 @@ private const val MAX_SCALE = 5f
 
 /**
  * Continuous vertical reading (webtoon): every page fills the width, one after the other. Pinch and
- * double-tap zoom the whole strip; while zoomed a drag pans sideways and scrolls. The page at the
+ * double-tap zoom the whole strip; while zoomed a drag pans sideways and scrolls, and once it stops
+ * the visible part of the pages is rendered sharp ([ReaderPageLoader.onStripZoom]). The page at the
  * middle of the screen is the current one; the "Próximo" card at the end opens the next chapter.
  */
 @Composable
@@ -69,7 +75,10 @@ internal fun VerticalReader(
     failed: Set<Int>,
     sizes: Map<Int, PageSize>,
     viewport: PixelSize,
+    stripOverlay: StripOverlay?,
     onPageChanged: (Int) -> Unit,
+    /** The zoomed strip stopped (view and pages on screen, for a sharp render) or started moving (null). */
+    onStripZoom: (StripView?, List<StripItem>) -> Unit,
     onRetry: (Int) -> Unit,
     onTap: (Float) -> Unit,
     onOpenNext: () -> Unit,
@@ -85,10 +94,39 @@ internal fun VerticalReader(
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
     val latestTap by rememberUpdatedState(onTap)
+    val latestStripZoom by rememberUpdatedState(onStripZoom)
+    val latestPages by rememberUpdatedState(pages)
     val density = LocalDensity.current
     val rtl = state.settings.direction == ReadingDirection.RTL
 
     fun maxOffsetX(s: Float) = (viewport.width * s - viewport.width) / 2f
+
+    fun currentView() = StripView(scale, offsetX, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+
+    // The zoom survives rotation (saveable) but its sideways offset is in pixels of the old width.
+    LaunchedEffect(viewport) {
+        offsetX = offsetX.coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+    }
+    // Sharp zoom (AGENTS.md §5): once the zoomed strip stands still, the visible part of each page on
+    // screen is rendered at full resolution; again when its pages are rendered anew (e.g. after rotation).
+    LaunchedEffect(listState, viewport) {
+        snapshotFlow {
+            if (listState.isScrollInProgress || gestureMoving || scale <= 1.01f) {
+                null
+            } else {
+                val shown = latestPages
+                currentView() to listState.layoutInfo.visibleItemsInfo
+                    .filter { it.index < state.pageCount && it.index in shown }
+                    .map { StripItem(page = it.index, top = it.offset, height = it.size) }
+            }
+        }
+            .distinctUntilChanged()
+            .collect { request -> latestStripZoom(request?.first, request?.second.orEmpty()) }
+    }
+    // Drawn only while the strip is exactly where it was rendered for.
+    val sharp by remember(stripOverlay) {
+        derivedStateOf { stripOverlay?.takeIf { it.view == currentView() } }
+    }
 
     LaunchedEffect(listState, viewport) {
         snapshotFlow { centerItem(listState, viewport.height) }
@@ -239,6 +277,27 @@ internal fun VerticalReader(
                         )
                     }
                 }
+            }
+        }
+        sharp?.let { StripOverlayLayer(it) }
+    }
+}
+
+@Composable
+private fun StripOverlayLayer(overlay: StripOverlay) {
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize()) {
+        overlay.tiles.forEach { strip ->
+            val bitmap = remember(strip) { strip.bitmap.asImageBitmap() }
+            with(density) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .offset { IntOffset(strip.tile.screenLeft.roundToInt(), strip.tile.screenTop.roundToInt()) }
+                        .requiredSize(strip.tile.region.width.toDp(), strip.tile.region.height.toDp()),
+                )
             }
         }
     }
