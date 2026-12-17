@@ -25,15 +25,17 @@ class ProgressSaver(
     private var latest: Int? = null
     private var saved: Int? = null
 
-    /** The last page was requested and may have been replaced in the queue before being written. */
+    /** The last page was requested and is not written yet (replaced in the queue, or its write was cut short). */
     private var reachedEnd = false
 
     init {
         scope.launch {
             for (page in requests) {
                 if (reachedEnd) {
-                    reachedEnd = false
                     if (saved != lastPage) write(lastPage)
+                    // Cleared only once the write returned: if the reader closes mid-write (cancelled),
+                    // flush still knows the chapter was finished.
+                    reachedEnd = false
                 }
                 if (page != saved) write(page)
             }

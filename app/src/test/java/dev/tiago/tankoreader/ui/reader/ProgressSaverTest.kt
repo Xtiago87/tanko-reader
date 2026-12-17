@@ -135,6 +135,30 @@ class ProgressSaverTest {
         assertEquals(listOf(LAST, LAST - 1), saved)
     }
 
+    @Test
+    fun `closing while the last page is being written still finishes the chapter`() = runTest {
+        val saved = mutableListOf<Int>()
+        val readerScope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val gate = CompletableDeferred<Unit>()
+        var attempts = 0
+        val saver = ProgressSaver(readerScope, lastPage = LAST) {
+            // Only the reader's own write of the last page hangs; the one after closing goes through.
+            if (it == LAST && attempts++ == 0) gate.await()
+            saved += it
+        }
+
+        saver.onPage(LAST - 1)
+        // The last page starts being written and the write is still running...
+        saver.onPage(LAST)
+        // ...when the user goes back one page and closes the reader (the write is cancelled).
+        saver.onPage(LAST - 1)
+        readerScope.cancel()
+        saver.flush(outlive = this)
+        runCurrent()
+
+        assertEquals(listOf(LAST - 1, LAST, LAST - 1), saved)
+    }
+
     private companion object {
         const val LAST = 9
     }
