@@ -283,6 +283,8 @@ private fun PagedReader(
     LaunchedEffect(pagerState, hasNext) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) },
+            // A swipe or the animation of an edge tap: settledPage is still the card while it runs.
+            moving = snapshotFlow { pagerState.isScrollInProgress },
             openNext = { latestOpenNext() },
         )
     }

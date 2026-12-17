@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -79,6 +80,8 @@ internal fun VerticalReader(
     val scope = rememberCoroutineScope()
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    // A zoomed pan or a pinch moves the strip without the list's own scrolling (isScrollInProgress).
+    var gestureMoving by remember { mutableStateOf(false) }
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
     val latestTap by rememberUpdatedState(onTap)
@@ -97,6 +100,7 @@ internal fun VerticalReader(
             onCard = snapshotFlow {
                 centerItem(listState, viewport.height)?.let { ChapterNavigation.isNextCard(it, state.pageCount, hasNext) } == true
             },
+            moving = snapshotFlow { listState.isScrollInProgress || gestureMoving },
             openNext = { latestOpenNext() },
         )
     }
@@ -158,9 +162,11 @@ internal fun VerticalReader(
                                 .coerceIn(-maxOffsetX(newScale), maxOffsetX(newScale))
                             scale = newScale
                             if (pan.y != 0f) listState.dispatchRawDelta(-pan.y / scale)
+                            gestureMoving = true
                             event.changes.forEach { it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    gestureMoving = false
                     if (scale < 1.02f) {
                         scale = 1f
                         offsetX = 0f
