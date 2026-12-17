@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -76,6 +77,8 @@ internal fun VerticalReader(
     viewport: PixelSize,
     stripOverlay: StripOverlay?,
     onPageChanged: (Int) -> Unit,
+    /** Pages laid out on screen: the loader keeps all of them rendered (several short pages can show at once). */
+    onVisiblePages: (IntRange) -> Unit,
     /** The zoomed strip stopped (view and pages on screen, for a sharp render) or started moving (null). */
     onStripZoom: (StripView?, List<StripItem>) -> Unit,
     onRetry: (Int) -> Unit,
@@ -95,6 +98,7 @@ internal fun VerticalReader(
     // The "Próximo" card counts only after the user moved through the strip (never right on opening).
     var userScrolled by rememberSaveable { mutableStateOf(false) }
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
+    val latestVisiblePages by rememberUpdatedState(onVisiblePages)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
     val latestTap by rememberUpdatedState(onTap)
     val latestStripZoom by rememberUpdatedState(onStripZoom)
@@ -137,6 +141,18 @@ internal fun VerticalReader(
     fun slots() = listState.layoutInfo.visibleItemsInfo.map { StripSlot(it.index, it.offset, it.size) }
     fun atEnd(items: List<StripSlot>) = StripPosition.atEnd(items, listState.layoutInfo.totalItemsCount, viewport.height)
 
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val pages = listState.layoutInfo.visibleItemsInfo.map { it.index }.filter { it < state.pageCount }
+            if (pages.isEmpty()) IntRange.EMPTY else pages.min()..pages.max()
+        }
+            .distinctUntilChanged()
+            .collect { latestVisiblePages(it) }
+    }
+    DisposableEffect(Unit) {
+        // Back to paged reading: only the pre-load window stays.
+        onDispose { latestVisiblePages(IntRange.EMPTY) }
+    }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress || gestureMoving }.first { it }
         userScrolled = true

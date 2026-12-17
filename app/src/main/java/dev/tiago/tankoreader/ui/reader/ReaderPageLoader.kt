@@ -60,6 +60,9 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private var document: RenderedDocument? = null
     private var spec: PageSpec? = null
     private var current = 0
+
+    /** Pages on screen besides [current] (vertical mode can show several), always kept rendered. */
+    private var visible: IntRange = IntRange.EMPTY
     private var ahead = AHEAD
     private var behind = BEHIND
     private val cache = mutableMapOf<Int, PageImage>()
@@ -108,9 +111,19 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         if (page == current) return
         current = page
         val doc = document ?: return
-        val window = RenderMath.preloadWindow(page, doc.pageCount, ahead, behind)
+        val window = PageWindow.keep(page, doc.pageCount, ahead, behind, visible)
         if (cache.keys.retainAll { it in window }) publish()
         if (_overlay.value?.page != page) clearOverlay()
+        wake.trySend(Unit)
+    }
+
+    /** Vertical mode: the pages on screen; they stay rendered even when [current] is the last of them. */
+    fun setVisiblePages(pages: IntRange) {
+        if (pages == visible) return
+        visible = pages
+        val doc = document ?: return
+        val window = PageWindow.keep(current, doc.pageCount, ahead, behind, visible)
+        if (cache.keys.retainAll { it in window }) publish()
         wake.trySend(Unit)
     }
 
@@ -228,7 +241,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private fun nextMissing(): Pair<Int, PageSpec>? {
         val doc = document ?: return null
         val target = spec ?: return null
-        val page = RenderMath.loadOrder(current, doc.pageCount, ahead, behind)
+        val page = PageWindow.loadOrder(current, doc.pageCount, ahead, behind, visible)
             .firstOrNull { it !in cache && it !in failedPages } ?: return null
         return page to target
     }
@@ -261,7 +274,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             return
         }
         val stillWanted = doc === document && target == spec &&
-            page in RenderMath.preloadWindow(current, doc.pageCount, ahead, behind)
+            page in PageWindow.keep(current, doc.pageCount, ahead, behind, visible)
         if (stillWanted) {
             // Starts the GPU upload now instead of on the first frame that shows the page (no jank mid-swipe).
             image.bitmap.prepareToDraw()
@@ -277,7 +290,8 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         behind = 0
         clearOverlay()
         clearStrip()
-        cache.keys.retainAll { it == current }
+        // The pages on screen stay: dropping them would only show blank space and render them again.
+        cache.keys.retainAll { it == current || it in visible }
         publish()
         if (!outOfMemory.add(page)) {
             failedPages += page
