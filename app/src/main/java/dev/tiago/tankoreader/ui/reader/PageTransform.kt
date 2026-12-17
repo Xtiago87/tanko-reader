@@ -51,6 +51,13 @@ data class PageTransform(
         ).clamped(base, viewport)
     }
 
+    /**
+     * Double-tap at ([x], [y]) on a page laid out at [base] (its current fit size): back to where the
+     * page opens when zoomed, else [DOUBLE_TAP_SCALE] around the tap.
+     */
+    fun doubleTap(x: Float, y: Float, base: PixelSize, viewport: PixelSize, rtl: Boolean): PageTransform =
+        if (isZoomed) initial(base, viewport, rtl) else zoomAround(DOUBLE_TAP_SCALE, x, y, base, viewport)
+
     /** Keeps the page covering the viewport on each axis where it is larger; centers it where it is smaller. */
     fun clamped(base: PixelSize, viewport: PixelSize): PageTransform = copy(
         scale = scale.coerceIn(1f, MAX_SCALE),

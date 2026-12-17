@@ -90,21 +90,20 @@ fun ReaderPage(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(viewport) {
+            // Keyed on everything the gestures read: a new fit (base) or direction restarts them with
+            // the current page size and transform state, never the ones of the layout before.
+            .pointerInput(base, viewport, rtl) {
                 detectTapGestures(
                     onTap = { latestTap(if (viewport.width > 0) it.x / viewport.width else 0.5f) },
                     onDoubleTap = { tap ->
+                        // Before the bitmap arrives there is no page to zoom; the next base restarts this detector.
                         if (base == null) return@detectTapGestures
-                        transform = if (transform.isZoomed) {
-                            PageTransform.initial(base, viewport, rtl)
-                        } else {
-                            transform.zoomAround(PageTransform.DOUBLE_TAP_SCALE, tap.x, tap.y, base, viewport)
-                        }
+                        transform = transform.doubleTap(tap.x, tap.y, base, viewport, rtl)
                         latestSettled(transform)
                     },
                 )
             }
-            .pointerInput(base, viewport) {
+            .pointerInput(base, viewport, rtl) {
                 if (base == null) return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)

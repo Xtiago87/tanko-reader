@@ -1,0 +1,96 @@
+package dev.tiago.tankoreader.ui.reader
+
+import android.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.core.graphics.createBitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tiago.tankoreader.render.PixelSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Double-tap on [ReaderPage] when the layout changes under it (PR #39 review, item 4). */
+@RunWith(AndroidJUnit4::class)
+class ReaderPageTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val viewport = PixelSize(400, 600)
+    private val pageFit = PixelSize(400, 560)
+    private val heightFit = PixelSize(429, 600)
+    private var image by mutableStateOf<PageImage?>(null)
+    private var settled: PageTransform? = null
+
+    private fun page(layout: PixelSize) =
+        PageImage(createBitmap(layout.width, layout.height).apply { eraseColor(Color.WHITE) }, layout)
+
+    private fun setPage() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            Box(Modifier.requiredSize(with(density) { viewport.width.toDp() }, with(density) { viewport.height.toDp() })) {
+                ReaderPage(
+                    image = image,
+                    failed = false,
+                    overlay = null,
+                    viewport = viewport,
+                    rtl = false,
+                    restore = { null },
+                    isCurrent = true,
+                    onTransformStarted = {},
+                    onTransformSettled = { settled = it },
+                    onTap = {},
+                    onRetry = {},
+                    modifier = Modifier.testTag("page"),
+                )
+            }
+        }
+    }
+
+    private fun doubleTapCenter() {
+        composeRule.onNodeWithTag("page").performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun doubleTapAfterAFitChangeUsesTheNewPageSize() {
+        image = page(pageFit)
+        setPage()
+        doubleTapCenter()
+        doubleTapCenter()
+
+        // "Altura" without rotating: wider page, opening at its left edge.
+        image = page(heightFit)
+        composeRule.waitForIdle()
+        doubleTapCenter()
+
+        val opened = PageTransform.initial(heightFit, viewport, rtl = false)
+        assertEquals(opened.doubleTap(200f, 300f, heightFit, viewport, rtl = false), settled)
+    }
+
+    @Test
+    fun doubleTapBeforeTheBitmapArrivesDoesNothingAndWorksOnceItDoes() {
+        setPage()
+        doubleTapCenter()
+        assertNull(settled)
+
+        image = page(pageFit)
+        composeRule.waitForIdle()
+        doubleTapCenter()
+
+        assertEquals(PageTransform.DOUBLE_TAP_SCALE, settled?.scale)
+    }
+}

@@ -140,4 +140,33 @@ class PageTransformTest {
         assertEquals(ReaderError.UNREADABLE, PageRendererException.Unreadable().toReaderError())
         assertEquals(ReaderError.UNREADABLE, PageRendererException.OutOfMemory().toReaderError())
     }
+
+    @Test
+    fun `double-tap after a fit change zooms on the current page size`() {
+        val viewport = PixelSize(1000, 2000)
+        // "Altura": the page is wider than the screen and opens at its left edge (LTR).
+        val height = PixelSize(1429, 2000)
+        val opened = PageTransform.initial(height, viewport, rtl = false)
+
+        val zoomed = opened.doubleTap(500f, 1000f, height, viewport, rtl = false)
+
+        assertEquals(PageTransform.DOUBLE_TAP_SCALE, zoomed.scale, 0.001f)
+        // The tapped point (left part of the page) stays under the finger, not the page center.
+        assertEquals(opened.centerX, zoomed.centerX, 0.001f)
+        assertTrue(zoomed.centerX < 0.4f)
+    }
+
+    @Test
+    fun `double-tap while zoomed goes back to where the current layout opens`() {
+        val viewport = PixelSize(1000, 2000)
+        val page = PixelSize(1000, 1400)
+        val width = PixelSize(1000, 2800)
+        val zoomed = PageTransform().doubleTap(500f, 1000f, page, viewport, rtl = false)
+
+        // Fit changed to "Largura" while zoomed: the reset uses the new layout (top edge).
+        val reset = zoomed.doubleTap(500f, 1000f, width, viewport, rtl = false)
+
+        assertEquals(PageTransform.initial(width, viewport, rtl = false), reset)
+        assertTrue(reset.centerY < 0.5f)
+    }
 }
