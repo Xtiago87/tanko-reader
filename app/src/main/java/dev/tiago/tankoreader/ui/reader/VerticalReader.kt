@@ -149,24 +149,31 @@ internal fun VerticalReader(
                 // Initial pass: runs before the list, so a pinch or a zoomed pan never scrolls it twice.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val fingers = event.changes.count { it.pressed }
-                        if (fingers >= 2 || scale > 1.01f) {
-                            val zoom = if (fingers >= 2) event.calculateZoom() else 1f
-                            val pan = event.calculatePan()
+                    val drag = DragSlop(viewConfiguration.touchSlop)
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val fingers = event.changes.count { it.pressed }
+                            val pinch = fingers >= 2
+                            if (!pinch && scale <= 1.01f) continue
+                            if (pinch) drag.accept()
+                            // Zoomed, a finger that has not moved past the slop is left alone (not consumed):
+                            // its tap still reaches the controls, the edges and the double-tap back to 1x.
+                            val pan = if (pinch) event.calculatePan() else drag.add(event.calculatePan()) ?: continue
+                            val zoom = if (pinch) event.calculateZoom() else 1f
                             val newScale = (scale * zoom).coerceIn(1f, MAX_SCALE)
                             val z = newScale / scale
-                            val centroidX = if (fingers >= 2) event.calculateCentroid(useCurrent = true).x else viewport.width / 2f
+                            val centroidX = if (pinch) event.calculateCentroid(useCurrent = true).x else viewport.width / 2f
                             offsetX = (offsetX * z + (centroidX - viewport.width / 2f) * (1f - z) + pan.x)
                                 .coerceIn(-maxOffsetX(newScale), maxOffsetX(newScale))
                             scale = newScale
                             if (pan.y != 0f) listState.dispatchRawDelta(-pan.y / scale)
                             gestureMoving = true
                             event.changes.forEach { it.consume() }
-                        }
-                    } while (event.changes.any { it.pressed })
-                    gestureMoving = false
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        gestureMoving = false
+                    }
                     if (scale < 1.02f) {
                         scale = 1f
                         offsetX = 0f
