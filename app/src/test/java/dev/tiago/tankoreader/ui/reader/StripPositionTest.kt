@@ -56,4 +56,32 @@ class StripPositionTest {
         assertFalse(atEnd)
         assertEquals(3, StripPosition.current(items, pageCount = 10, atEnd = atEnd, centerRow = center))
     }
+
+    @Test
+    fun `zoomed, the last page off screen does not finish the chapter until it is revealed`() {
+        // The geometry of the short last page above, scrolled to the end of the list, but zoomed 2.5x
+        // around the middle: the top of page 9 is at 1200 + (1800 - 1200) * 2.5 = 2700 px, below the screen.
+        val items = listOf(StripSlot(8, top = -1200, size = 3000), StripSlot(9, top = 1800, size = 600))
+        val scale = 2.5f
+
+        val centered = StripPosition.atEnd(items, totalCount = 10, viewportHeight = height, scale = scale, offsetY = 0f)
+        assertFalse(centered)
+        assertEquals(8, StripPosition.current(items, pageCount = 10, atEnd = centered, centerRow = center))
+
+        // Dragging up until the bottom of the list is on screen (the layer at its lowest offset).
+        val revealed = StripZoom.panY(0f, dy = -10_000f, scale = scale, viewportHeight = height) { 0f }
+        val atEnd = StripPosition.atEnd(items, totalCount = 10, viewportHeight = height, scale = scale, offsetY = revealed)
+        assertTrue(atEnd)
+        assertEquals(9, StripPosition.current(items, pageCount = 10, atEnd = atEnd, centerRow = center - revealed / scale))
+    }
+
+    @Test
+    fun `zoomed halfway down, the end is not reached yet`() {
+        val items = listOf(StripSlot(8, top = -1200, size = 3000), StripSlot(9, top = 1800, size = 600))
+        // Page 9 starts to show, but the bottom of the list (2400) is not on screen yet.
+        val offsetY = -1000f
+
+        assertTrue(StripPosition.shownRows(height, 2.5f, offsetY).endInclusive < 2400f)
+        assertFalse(StripPosition.atEnd(items, totalCount = 10, viewportHeight = height, scale = 2.5f, offsetY = offsetY))
+    }
 }

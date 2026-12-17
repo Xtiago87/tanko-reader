@@ -139,7 +139,9 @@ internal fun VerticalReader(
     }
 
     fun slots() = listState.layoutInfo.visibleItemsInfo.map { StripSlot(it.index, it.offset, it.size) }
-    fun atEnd(items: List<StripSlot>) = StripPosition.atEnd(items, listState.layoutInfo.totalItemsCount, viewport.height)
+    // With the zoom applied: zoomed, the end counts only when the bottom of the last item is really on screen.
+    fun atEnd(items: List<StripSlot>) =
+        StripPosition.atEnd(items, listState.layoutInfo.totalItemsCount, viewport.height, scale, offsetY)
 
     LaunchedEffect(listState) {
         snapshotFlow {
