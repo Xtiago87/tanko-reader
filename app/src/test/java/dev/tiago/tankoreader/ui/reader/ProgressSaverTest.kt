@@ -17,7 +17,7 @@ class ProgressSaverTest {
     @Test
     fun `every page change is saved`() = runTest {
         val saved = mutableListOf<Int>()
-        val saver = ProgressSaver(backgroundScope) { saved += it }
+        val saver = ProgressSaver(backgroundScope, lastPage = LAST) { saved += it }
 
         saver.onPage(1)
         runCurrent()
@@ -31,7 +31,7 @@ class ProgressSaverTest {
     fun `fast flips while a write is running only save the latest page`() = runTest {
         val saved = mutableListOf<Int>()
         val gate = CompletableDeferred<Unit>()
-        val saver = ProgressSaver(backgroundScope) {
+        val saver = ProgressSaver(backgroundScope, lastPage = LAST) {
             if (it == 1) gate.await()
             saved += it
         }
@@ -50,7 +50,7 @@ class ProgressSaverTest {
     @Test
     fun `the same page is not written twice in a row`() = runTest {
         val saved = mutableListOf<Int>()
-        val saver = ProgressSaver(backgroundScope) { saved += it }
+        val saver = ProgressSaver(backgroundScope, lastPage = LAST) { saved += it }
 
         saver.onPage(5)
         runCurrent()
@@ -65,7 +65,7 @@ class ProgressSaverTest {
         val saved = mutableListOf<Int>()
         val readerScope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val gate = CompletableDeferred<Unit>()
-        val saver = ProgressSaver(readerScope) {
+        val saver = ProgressSaver(readerScope, lastPage = LAST) {
             if (it == 1) gate.await()
             saved += it
         }
@@ -84,7 +84,7 @@ class ProgressSaverTest {
     fun `flush does nothing when the last page is already saved`() = runTest {
         val saved = mutableListOf<Int>()
         val readerScope = TestScope(UnconfinedTestDispatcher(testScheduler))
-        val saver = ProgressSaver(readerScope) { saved += it }
+        val saver = ProgressSaver(readerScope, lastPage = LAST) { saved += it }
 
         saver.onPage(3)
         runCurrent()
@@ -93,5 +93,49 @@ class ProgressSaverTest {
         runCurrent()
 
         assertEquals(listOf(3), saved)
+    }
+
+    @Test
+    fun `going back from the last page during a slow write still saves the last page`() = runTest {
+        val saved = mutableListOf<Int>()
+        val gate = CompletableDeferred<Unit>()
+        val saver = ProgressSaver(backgroundScope, lastPage = LAST) {
+            if (it == LAST - 1) gate.await()
+            saved += it
+        }
+
+        saver.onPage(LAST - 1)
+        runCurrent()
+        // While the penultimate page is being written: last page, then quickly back.
+        saver.onPage(LAST)
+        saver.onPage(LAST - 1)
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(LAST - 1, LAST, LAST - 1), saved)
+    }
+
+    @Test
+    fun `flush saves a last page that was replaced in the queue`() = runTest {
+        val saved = mutableListOf<Int>()
+        val readerScope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val gate = CompletableDeferred<Unit>()
+        val saver = ProgressSaver(readerScope, lastPage = LAST) {
+            if (it == LAST - 2) gate.await()
+            saved += it
+        }
+
+        saver.onPage(LAST - 2)
+        saver.onPage(LAST)
+        saver.onPage(LAST - 1)
+        readerScope.cancel()
+        saver.flush(outlive = this)
+        runCurrent()
+
+        assertEquals(listOf(LAST, LAST - 1), saved)
+    }
+
+    private companion object {
+        const val LAST = 9
     }
 }

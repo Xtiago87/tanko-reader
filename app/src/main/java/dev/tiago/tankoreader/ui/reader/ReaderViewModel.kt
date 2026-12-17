@@ -13,7 +13,6 @@ import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
-import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.domain.repository.ReaderRepository
 import dev.tiago.tankoreader.domain.repository.ReadingSettingsRepository
 import dev.tiago.tankoreader.render.PageRenderer
@@ -64,6 +63,7 @@ class ReaderViewModel @Inject constructor(
     val loader = ReaderPageLoader(viewModelScope)
 
     private var progress: ProgressSaver? = null
+    private var tracker: PageTracker? = null
 
     /** "Travar orientação" (global): applied in every state of the reader, also while loading or on error. */
     val lockOrientation: StateFlow<Boolean> = preferencesRepository.preferences
@@ -121,8 +121,15 @@ class ReaderViewModel @Inject constructor(
         val start = (savedStateHandle.get<Int>(KEY_PAGE) ?: document.startPage).coerceIn(0, pageCount - 1)
         loader.attach(rendered, start)
         page.value = start
-        progress = ProgressSaver(viewModelScope) { saved ->
+        val saver = ProgressSaver(viewModelScope, lastPage = pageCount - 1) { saved ->
             readerRepository.saveProgress(documentId, saved, pageCount)
+        }
+        val pages = PageTracker(pageCount, start, saver)
+        progress = saver
+        tracker = pages
+        // The last page on screen finishes the chapter, also in a one-page PDF where the page never changes.
+        viewModelScope.launch {
+            loader.pages.collect { shown -> if (pages.page in shown) pages.onShown(pages.page) }
         }
         load.value = Load.Opened(document, pageCount)
     }
@@ -132,15 +139,16 @@ class ReaderViewModel @Inject constructor(
      * "Próximo" end card, which counts as the last page (chapter finished).
      */
     fun onPageChanged(index: Int) {
-        val opened = load.value as? Load.Opened ?: return
-        val newPage = ChapterNavigation.progressPage(index, opened.pageCount)
+        val pages = tracker ?: return
+        // Saves the page (and the end of the chapter on the "Próximo" card, see PageTracker).
+        val changed = pages.onItem(index)
+        val newPage = pages.page
         loader.setCurrentPage(newPage)
-        if (newPage == page.value) return
+        if (!changed) return
         page.value = newPage
         savedStateHandle[KEY_PAGE] = newPage
         // A page left behind opens at its initial position when the user comes back to it.
         if (savedStateHandle.get<Int>(KEY_ZOOM_PAGE) != newPage) savedStateHandle.remove<Int>(KEY_ZOOM_PAGE)
-        progress?.onPage(newPage)
     }
 
     /** Zoom/pan to restore on [pageIndex] after rotation or process death; null = the page's initial position. */
