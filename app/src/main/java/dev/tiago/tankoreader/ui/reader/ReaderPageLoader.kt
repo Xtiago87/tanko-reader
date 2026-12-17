@@ -183,7 +183,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         }
         val wanted = items.mapNotNull { item ->
             if (item.page !in cache) return@mapNotNull null
-            StripZoom.tile(currentSpec.viewport, item, view.scale, view.offsetX)?.let { item.page to it }
+            StripZoom.tile(currentSpec.viewport, item, view.scale, view.offsetX, view.offsetY)?.let { item.page to it }
         }
         if (wanted.isEmpty()) return clearStrip()
         stripJob = scope.launch {

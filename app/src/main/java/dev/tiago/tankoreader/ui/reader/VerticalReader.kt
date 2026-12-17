@@ -88,6 +88,8 @@ internal fun VerticalReader(
     val scope = rememberCoroutineScope()
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
+    // Up/down offset of the zoomed layer: reaches the first and last rows of the list (StripZoom.panY).
+    var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     // A zoomed pan or a pinch moves the strip without the list's own scrolling (isScrollInProgress).
     var gestureMoving by remember { mutableStateOf(false) }
     // The "Próximo" card counts only after the user moved through the strip (never right on opening).
@@ -102,11 +104,14 @@ internal fun VerticalReader(
 
     fun maxOffsetX(s: Float) = (viewport.width * s - viewport.width) / 2f
 
-    fun currentView() = StripView(scale, offsetX, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+    fun maxOffsetY(s: Float) = StripZoom.maxOffset(viewport.height, s)
+
+    fun currentView() = StripView(scale, offsetX, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, offsetY)
 
     // The zoom survives rotation (saveable) but its sideways offset is in pixels of the old width.
     LaunchedEffect(viewport) {
         offsetX = offsetX.coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+        offsetY = offsetY.coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
     }
     // Sharp zoom (AGENTS.md §5): once the zoomed strip stands still, the visible part of each page on
     // screen is rendered at full resolution; again when its pages are rendered anew (e.g. after rotation).
@@ -139,7 +144,7 @@ internal fun VerticalReader(
     LaunchedEffect(listState, viewport) {
         snapshotFlow {
             val items = slots()
-            StripPosition.current(items, state.pageCount, atEnd(items), centerRow = viewport.height / 2f)
+            StripPosition.current(items, state.pageCount, atEnd(items), centerRow = viewport.height / 2f - offsetY / scale)
         }
             .distinctUntilChanged()
             .collect { index -> if (index != null) latestOnPageChanged(index) }
@@ -190,10 +195,13 @@ internal fun VerticalReader(
                         if (scale > 1.01f) {
                             scale = 1f
                             offsetX = 0f
+                            offsetY = 0f
                         } else {
                             scale = DOUBLE_TAP_SCALE
                             offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
                                 .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+                            offsetY = ((viewport.height / 2f - tap.y) * (DOUBLE_TAP_SCALE - 1f))
+                                .coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
                         }
                     },
                 )
@@ -216,11 +224,16 @@ internal fun VerticalReader(
                             val zoom = if (pinch) event.calculateZoom() else 1f
                             val newScale = (scale * zoom).coerceIn(1f, MAX_SCALE)
                             val z = newScale / scale
-                            val centroidX = if (pinch) event.calculateCentroid(useCurrent = true).x else viewport.width / 2f
+                            val centroid = if (pinch) event.calculateCentroid(useCurrent = true) else null
+                            val centroidX = centroid?.x ?: (viewport.width / 2f)
+                            val centroidY = centroid?.y ?: (viewport.height / 2f)
                             offsetX = (offsetX * z + (centroidX - viewport.width / 2f) * (1f - z) + pan.x)
                                 .coerceIn(-maxOffsetX(newScale), maxOffsetX(newScale))
+                            val zoomedY = (offsetY * z + (centroidY - viewport.height / 2f) * (1f - z))
+                                .coerceIn(-maxOffsetY(newScale), maxOffsetY(newScale))
                             scale = newScale
-                            if (pan.y != 0f) listState.dispatchRawDelta(-pan.y / scale)
+                            // The list scrolls; at its top or bottom the layer moves so the ends stay reachable.
+                            offsetY = StripZoom.panY(zoomedY, pan.y, scale, viewport.height) { listState.dispatchRawDelta(it) }
                             gestureMoving = true
                             event.changes.forEach { it.consume() }
                         } while (event.changes.any { it.pressed })
@@ -230,6 +243,7 @@ internal fun VerticalReader(
                     if (scale < 1.02f) {
                         scale = 1f
                         offsetX = 0f
+                        offsetY = 0f
                     }
                 }
             },
@@ -242,6 +256,7 @@ internal fun VerticalReader(
                     scaleX = scale
                     scaleY = scale
                     translationX = offsetX
+                    translationY = offsetY
                 },
         ) {
             items(count = state.pageCount, key = { it }) { index ->
