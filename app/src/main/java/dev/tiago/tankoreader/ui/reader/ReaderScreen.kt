@@ -73,11 +73,21 @@ fun ReaderScreen(
     val lockOrientation by viewModel.lockOrientation.collectAsStateWithLifecycle()
     // Applies to the whole reader (loading, error, ready), not only to an open chapter.
     OrientationLock(lockOrientation)
+    // One owner of the system bars for the whole reader (loading, error, ready), so switching state
+    // never hands the decision back to a reader that is leaving: hidden while loading, shown on the
+    // error screen, shown with the controls once open.
+    var controlsVisible by rememberSaveable { mutableStateOf(false) }
+    ImmersiveSystemBars(
+        showBars = when (state) {
+            ReaderUiState.Loading -> false
+            is ReaderUiState.Error -> true
+            is ReaderUiState.Ready -> controlsVisible
+        },
+    )
     ReaderTheme {
         when (val current = state) {
             ReaderUiState.Loading -> Box(modifier.fillMaxSize().background(TankoTheme.colors.readerBackground))
             is ReaderUiState.Error -> {
-                ImmersiveSystemBars(showBars = true)
                 ReaderErrorContent(
                     error = current.error,
                     document = current.document,
@@ -116,6 +126,7 @@ fun ReaderScreen(
                         onToggleOrientationLock = viewModel::toggleOrientationLock,
                     ),
                     modifier = modifier,
+                    onControlsVisibleChanged = { controlsVisible = it },
                 )
             }
         }
@@ -158,6 +169,8 @@ fun ReaderReadyContent(
     modifier: Modifier = Modifier,
     stripOverlay: StripOverlay? = null,
     initialControlsVisible: Boolean = false,
+    /** The controls were shown or hidden (the system bars follow them, see [ReaderScreen]). */
+    onControlsVisibleChanged: (Boolean) -> Unit = {},
 ) {
     var controlsVisible by rememberSaveable { mutableStateOf(initialControlsVisible) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -169,7 +182,8 @@ fun ReaderReadyContent(
     val latestCallbacks by rememberUpdatedState(callbacks)
     val openNext = { next?.let { latestCallbacks.onOpenChapter(it.documentId) } ?: Unit }
 
-    ImmersiveSystemBars(showBars = controlsVisible)
+    val latestControlsVisibleChanged by rememberUpdatedState(onControlsVisibleChanged)
+    LaunchedEffect(controlsVisible) { latestControlsVisibleChanged(controlsVisible) }
     LaunchedEffect(viewport, settings.fit, vertical) {
         latestCallbacks.onSpecChanged(PageSpec(viewport, settings.fit, vertical))
     }
@@ -352,23 +366,36 @@ private class PagerNavigator(
     }
 }
 
-/** Hides status and navigation bars while reading; shows them with the controls; restores them on exit. */
+/** One system bars registry per activity: readers that overlap during a chapter change share it. */
+private val systemBars = WeakHashMap<Activity, SystemBarsRequests>()
+
+/**
+ * Hides status and navigation bars while reading; shows them with the controls; restores them on
+ * exit. The newest reader on screen decides ([SystemBarsRequests]): the chapter being left never
+ * shows the bars over the next one.
+ */
 @Composable
 private fun ImmersiveSystemBars(showBars: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
-    val window = LocalActivity.current?.window ?: return
+    val activity = LocalActivity.current ?: return
+    val window = activity.window ?: return
     val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
-    DisposableEffect(controller) {
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
-    }
-    LaunchedEffect(controller, showBars) {
-        if (showBars) {
+    val owner = remember { Any() }
+    val requests = remember(activity) { systemBars.getOrPut(activity) { SystemBarsRequests() } }
+    fun apply(show: Boolean) {
+        if (show) {
             controller.show(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.hide(WindowInsetsCompat.Type.systemBars())
         }
+    }
+    DisposableEffect(controller, owner) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        onDispose { apply(requests.release(owner)) }
+    }
+    LaunchedEffect(controller, owner, showBars) {
+        apply(requests.update(owner, showBars))
     }
 }
 
