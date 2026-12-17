@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,12 +48,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.domain.model.ReadingDirection
-import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.Spacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Fraction of the screen an edge tap scrolls in vertical mode. */
@@ -91,6 +90,8 @@ internal fun VerticalReader(
     var offsetX by rememberSaveable { mutableFloatStateOf(0f) }
     // A zoomed pan or a pinch moves the strip without the list's own scrolling (isScrollInProgress).
     var gestureMoving by remember { mutableStateOf(false) }
+    // The "Próximo" card counts only after the user moved through the strip (never right on opening).
+    var userScrolled by rememberSaveable { mutableStateOf(false) }
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
     val latestTap by rememberUpdatedState(onTap)
@@ -128,16 +129,30 @@ internal fun VerticalReader(
         derivedStateOf { stripOverlay?.takeIf { it.view == currentView() } }
     }
 
+    fun slots() = listState.layoutInfo.visibleItemsInfo.map { StripSlot(it.index, it.offset, it.size) }
+    fun atEnd(items: List<StripSlot>) = StripPosition.atEnd(items, listState.layoutInfo.totalItemsCount, viewport.height)
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress || gestureMoving }.first { it }
+        userScrolled = true
+    }
     LaunchedEffect(listState, viewport) {
-        snapshotFlow { centerItem(listState, viewport.height) }
+        snapshotFlow {
+            val items = slots()
+            StripPosition.current(items, state.pageCount, atEnd(items), centerRow = viewport.height / 2f)
+        }
             .distinctUntilChanged()
             .collect { index -> if (index != null) latestOnPageChanged(index) }
     }
+    val cardReached by remember(listState, hasNext, viewport) {
+        derivedStateOf {
+            val items = slots()
+            StripPosition.onCard(items, state.pageCount, hasNext, atEnd(items), userScrolled)
+        }
+    }
     LaunchedEffect(listState, hasNext, viewport) {
         openNextWhenSettledOnCard(
-            onCard = snapshotFlow {
-                centerItem(listState, viewport.height)?.let { ChapterNavigation.isNextCard(it, state.pageCount, hasNext) } == true
-            },
+            onCard = snapshotFlow { cardReached },
             moving = snapshotFlow { listState.isScrollInProgress || gestureMoving },
             openNext = { latestOpenNext() },
         )
@@ -272,7 +287,8 @@ internal fun VerticalReader(
                             next = next,
                             seriesName = state.document.seriesName,
                             rtl = rtl,
-                            visible = true,
+                            // Black until the user reaches it (a short last page leaves it in view on opening).
+                            visible = cardReached,
                             onTap = onTap,
                         )
                     }
@@ -301,12 +317,4 @@ private fun StripOverlayLayer(overlay: StripOverlay) {
             }
         }
     }
-}
-
-/** Index of the item crossing the middle of the screen (the "Próximo" card counts as pageCount). */
-private fun centerItem(listState: LazyListState, viewportHeight: Int): Int? {
-    val items = listState.layoutInfo.visibleItemsInfo
-    if (items.isEmpty()) return null
-    val center = viewportHeight / 2
-    return (items.firstOrNull { it.offset <= center && it.offset + it.size > center } ?: items.last()).index
 }
