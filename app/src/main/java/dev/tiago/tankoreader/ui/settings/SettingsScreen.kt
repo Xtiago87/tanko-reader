@@ -213,26 +213,9 @@ private fun ExpandedSettings(
             color = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.padding(vertical = Spacing.space4),
         )
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(start = Spacing.space8, end = Spacing.space8, top = Spacing.space6),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_library_folders),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            // The pane brings its lead text, the folder cards and the note (#13); max 680 dp as in 13b.
-            foldersPane(
-                Modifier
-                    .padding(top = Spacing.space2)
-                    .widthIn(max = 680.dp)
-                    .fillMaxWidth()
-                    .weight(1f),
-            )
-        }
+        // 13b detail pane: #13's pane brings the headline, padding (32 dp sides), max width 680 dp,
+        // lead text, folder cards, note and its own scroll.
+        foldersPane(Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -504,15 +487,22 @@ private val PreviewState = SettingsUiState(
     ),
 )
 
-/** Stand-in for [LibraryFoldersPane] (stateful, owned by #13) in previews. */
+/** Stand-in for [LibraryFoldersPane] (stateful, owned by #13) in previews: headline and lead text. */
 @Composable
 private fun PreviewFoldersPane(modifier: Modifier) {
-    Text(
-        text = "Cada pasta vira uma seção da biblioteca, nesta ordem. Arraste para reordenar.",
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(bottom = Spacing.space6),
-    )
+    Column(modifier.padding(start = Spacing.space8, end = Spacing.space8, top = Spacing.space6)) {
+        Text(
+            text = stringResource(R.string.settings_library_folders),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = "Cada pasta vira uma seção da biblioteca, nesta ordem. Arraste para reordenar.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.widthIn(max = 520.dp).padding(top = Spacing.space2, bottom = Spacing.space6),
+        )
+    }
 }
 
 @TankoPreviews
