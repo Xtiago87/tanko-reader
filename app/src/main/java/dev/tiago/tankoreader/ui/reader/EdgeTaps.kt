@@ -22,9 +22,20 @@ internal object EdgeTaps {
 
     /** Whether a tap at [xFraction] of the width is on an edge (turns the page). */
     fun isEdge(xFraction: Float): Boolean = xFraction < ZONE || xFraction > 1f - ZONE
+
+    /** What a tap at [xFraction] of the screen width does; the edges swap sides in RTL. */
+    fun action(xFraction: Float, rtl: Boolean): TapAction = when {
+        xFraction < ZONE -> if (rtl) TapAction.NEXT else TapAction.PREVIOUS
+        xFraction > 1f - ZONE -> if (rtl) TapAction.PREVIOUS else TapAction.NEXT
+        else -> TapAction.CONTROLS
+    }
 }
 
+enum class TapAction { PREVIOUS, NEXT, CONTROLS }
+
 /**
+ * Put it on a layer that does not move with the pages (above the pager or the list): the zones are
+ * fixed to the screen, so a tap on the right edge stays a right-edge tap while a page slides by.
  * Reports taps on the edges right away ([onEdgeTap] gets the x position as a fraction of the width)
  * and hides them from the tap detectors below (Main pass), so they never become a double-tap.
  * Runs in the Initial pass and consumes only the lift of a finger that did not move: swipes from

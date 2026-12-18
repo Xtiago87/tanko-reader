@@ -38,6 +38,7 @@ class ReaderPageTest {
     private var restored: PageTransform? = null
     private var saved: PageTransform? = null
     private val taps = mutableListOf<Float>()
+    private var centerTaps = 0
 
     private fun page(layout: PixelSize) =
         PageImage(createBitmap(layout.width, layout.height).apply { eraseColor(Color.WHITE) }, layout)
@@ -45,7 +46,8 @@ class ReaderPageTest {
     private fun setPage() {
         composeRule.setContent {
             val density = LocalDensity.current
-            Box(Modifier.requiredSize(with(density) { viewport.width.toDp() }, with(density) { viewport.height.toDp() })) {
+            // Like the reader: edge taps are handled by a fixed layer above the page.
+            Box(Modifier.edgeTaps { taps += it }.requiredSize(with(density) { viewport.width.toDp() }, with(density) { viewport.height.toDp() })) {
                 ReaderPage(
                     image = image,
                     failed = false,
@@ -57,7 +59,7 @@ class ReaderPageTest {
                     onTransformStarted = {},
                     onTransformSettled = { settled = it },
                     onTransformRestored = { restored = it },
-                    onTap = { taps += it },
+                    onCenterTap = { centerTaps++ },
                     onRetry = {},
                     modifier = Modifier.testTag("page"),
                 )

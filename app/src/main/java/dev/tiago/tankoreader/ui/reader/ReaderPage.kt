@@ -49,8 +49,9 @@ import kotlin.math.roundToInt
  * Gestures: a drag first moves the page (zoomed, or larger than the screen in "Largura"/"Altura");
  * a drag that starts with the page already at its edge in that direction is left unconsumed, so
  * the pager turns the page. Only horizontal swipes turn pages: in "Largura" a vertical drag only
- * scrolls the page, also at its bottom edge (AGENTS.md §5; only vertical mode pages vertically). While zoomed every drag pans (no page turn). Taps go to [onTap] with
- * the x position as a fraction of the width (edge taps turn pages, the center toggles controls).
+ * scrolls the page, also at its bottom edge (AGENTS.md §5; only vertical mode pages vertically). While zoomed every drag pans (no page turn). Edge taps are
+ * handled by the reader above the pager ([edgeTaps], fixed to the screen); the taps that reach the
+ * page are the ones in the middle: [onCenterTap] (controls) and the double-tap zoom.
  *
  * [transform] is page-relative ([PageTransform]); [onTransformSettled] reports it when a gesture
  * ends so it survives rotation, and asks for a sharp re-render of the visible region.
@@ -71,7 +72,8 @@ fun ReaderPage(
     onTransformSettled: (PageTransform) -> Unit,
     /** The page is current and shows a zoom restored from [restore] (no gesture): ask for its sharp region. */
     onTransformRestored: (PageTransform) -> Unit,
-    onTap: (xFraction: Float) -> Unit,
+    /** A single tap in the middle of the screen (edge taps never reach the page). */
+    onCenterTap: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,19 +96,17 @@ fun ReaderPage(
             latestRestored(transform)
         }
     }
-    val latestTap by rememberUpdatedState(onTap)
+    val latestTap by rememberUpdatedState(onCenterTap)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
-            // Edge taps turn the page at once; double-tap zoom is only in the middle (EdgeTaps).
-            .edgeTaps { latestTap(it) }
             // Keyed on everything the gestures read: a new fit (base) or direction restarts them with
             // the current page size and transform state, never the ones of the layout before.
             .pointerInput(base, viewport, rtl) {
                 detectTapGestures(
-                    onTap = { latestTap(if (viewport.width > 0) it.x / viewport.width else 0.5f) },
+                    onTap = { latestTap() },
                     onDoubleTap = { tap ->
                         // Before the bitmap arrives there is no page to zoom; the next base restarts this detector.
                         if (base == null) return@detectTapGestures

@@ -82,7 +82,8 @@ internal fun VerticalReader(
     /** The zoomed strip stopped (view and pages on screen, for a sharp render) or started moving (null). */
     onStripZoom: (StripView?, List<StripItem>) -> Unit,
     onRetry: (Int) -> Unit,
-    onTap: (Float) -> Unit,
+    /** A single tap in the middle of the screen; edge taps are handled above this reader ([edgeTaps]). */
+    onCenterTap: () -> Unit,
     onOpenNext: () -> Unit,
     onNavigator: (ReaderNavigator) -> Unit,
 ) {
@@ -100,7 +101,7 @@ internal fun VerticalReader(
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val latestVisiblePages by rememberUpdatedState(onVisiblePages)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
-    val latestTap by rememberUpdatedState(onTap)
+    val latestTap by rememberUpdatedState(onCenterTap)
     val latestStripZoom by rememberUpdatedState(onStripZoom)
     val latestPages by rememberUpdatedState(pages)
     val density = LocalDensity.current
@@ -230,11 +231,9 @@ internal fun VerticalReader(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            // Edge taps scroll at once; double-tap zoom is only in the middle (EdgeTaps).
-            .edgeTaps { latestTap(it) }
             .pointerInput(viewport) {
                 detectTapGestures(
-                    onTap = { latestTap(it.x / viewport.width) },
+                    onTap = { latestTap() },
                     onDoubleTap = { tap ->
                         if (scale > 1.01f) {
                             scale = 1f
@@ -348,7 +347,7 @@ internal fun VerticalReader(
                             rtl = rtl,
                             // Black until the user reaches it (a short last page leaves it in view on opening).
                             visible = cardReached,
-                            onTap = onTap,
+                            onCenterTap = onCenterTap,
                         )
                     }
                 }

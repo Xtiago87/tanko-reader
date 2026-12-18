@@ -1,9 +1,12 @@
 package dev.tiago.tankoreader.ui.reader
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Edge taps have one owner (PR #39 review): the "Próximo" card inside the reader does not handle them again. */
+/** Edge taps (PR #39 review): one owner per tap, and zones fixed to the screen while pages slide. */
 @RunWith(AndroidJUnit4::class)
 class EdgeTapsInstrumentedTest {
 
@@ -28,7 +31,7 @@ class EdgeTapsInstrumentedTest {
     @Test
     fun anEdgeTapOnTheNextChapterCardIsHandledOnce() {
         val edgeTaps = mutableListOf<Float>()
-        val cardTaps = mutableListOf<Float>()
+        var cardTaps = 0
         composeRule.setContent {
             Box(Modifier.requiredSize(400.dp, 600.dp).testTag("reader").edgeTaps { edgeTaps += it }) {
                 NextChapterCard(
@@ -36,7 +39,7 @@ class EdgeTapsInstrumentedTest {
                     seriesName = "Kaiju",
                     rtl = false,
                     visible = true,
-                    onTap = { cardTaps += it },
+                    onCenterTap = { cardTaps++ },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -46,6 +49,36 @@ class EdgeTapsInstrumentedTest {
         composeRule.waitForIdle()
 
         assertEquals(1, edgeTaps.size)
-        assertEquals(0, cardTaps.size)
+        assertEquals(0, cardTaps)
+    }
+
+    @Test
+    fun zonesStayFixedToTheScreenWhileThePageSlides() {
+        val edgeTaps = mutableListOf<Float>()
+        var pageCenterTaps = 0
+        composeRule.setContent {
+            Box(Modifier.requiredSize(400.dp, 600.dp).testTag("reader").edgeTaps { edgeTaps += it }) {
+                // A page caught mid-animation: slid 60% of the screen to the left.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .offset(x = (-240).dp)
+                        .pointerInput(Unit) { detectTapGestures { pageCenterTaps++ } },
+                )
+            }
+        }
+
+        // Right edge of the screen = middle of the sliding page: still a right-edge tap.
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.waitForIdle()
+        assertEquals(1, edgeTaps.size)
+        assertEquals(TapAction.NEXT, EdgeTaps.action(edgeTaps.single(), rtl = false))
+        assertEquals(0, pageCenterTaps)
+
+        // Middle of the screen = near the page's right edge: still the controls, not a page turn.
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+        composeRule.waitForIdle()
+        assertEquals(1, edgeTaps.size)
+        assertEquals(1, pageCenterTaps)
     }
 }

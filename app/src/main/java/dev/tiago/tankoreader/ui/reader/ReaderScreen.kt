@@ -194,12 +194,13 @@ fun ReaderReadyContent(
     }
 
     var navigator by remember { mutableStateOf<ReaderNavigator?>(null) }
-    val onTap: (Float) -> Unit = { x ->
-        val leftIsNext = rtl
-        when {
-            x < EdgeTaps.ZONE -> if (leftIsNext) navigator?.next() else navigator?.previous()
-            x > 1f - EdgeTaps.ZONE -> if (leftIsNext) navigator?.previous() else navigator?.next()
-            else -> controlsVisible = !controlsVisible
+    val onCenterTap: () -> Unit = { controlsVisible = !controlsVisible }
+    // Taps on the screen edges, measured on the screen (this layer never moves with the pages).
+    val onEdgeTap: (Float) -> Unit = { x ->
+        when (EdgeTaps.action(x, rtl)) {
+            TapAction.PREVIOUS -> navigator?.previous()
+            TapAction.NEXT -> navigator?.next()
+            TapAction.CONTROLS -> onCenterTap()
         }
     }
 
@@ -209,7 +210,10 @@ fun ReaderReadyContent(
             .background(TankoTheme.colors.readerBackground)
             .onSizeChanged { viewport = PixelSize(it.width, it.height) },
     ) {
-        if (viewport.width > 0 && viewport.height > 0) {
+        // One fixed layer owns the edge taps for the pager and the list (and the cards in them): the
+        // zones stay put while a page slides by, and no tap is handled twice. The controls are siblings
+        // of this layer, so their buttons near the edges are not taken for page turns.
+        if (viewport.width > 0 && viewport.height > 0) Box(Modifier.fillMaxSize().edgeTaps(onEdgeTap)) {
             if (vertical) {
                 VerticalReader(
                     state = state,
@@ -222,7 +226,7 @@ fun ReaderReadyContent(
                     onStripZoom = callbacks.onStripZoom,
                     onVisiblePages = callbacks.onVisiblePages,
                     onRetry = callbacks.onRetryPage,
-                    onTap = onTap,
+                    onCenterTap = onCenterTap,
                     onOpenNext = openNext,
                     onNavigator = { navigator = it },
                 )
@@ -235,7 +239,7 @@ fun ReaderReadyContent(
                     viewport = viewport,
                     savedTransform = savedTransform,
                     callbacks = callbacks,
-                    onTap = onTap,
+                    onCenterTap = onCenterTap,
                     onOpenNext = openNext,
                     onNavigator = { navigator = it },
                 )
@@ -294,7 +298,7 @@ private fun PagedReader(
     viewport: PixelSize,
     savedTransform: (page: Int) -> PageTransform?,
     callbacks: ReaderCallbacks,
-    onTap: (Float) -> Unit,
+    onCenterTap: () -> Unit,
     onOpenNext: () -> Unit,
     onNavigator: (ReaderNavigator) -> Unit,
 ) {
@@ -334,7 +338,7 @@ private fun PagedReader(
                 seriesName = state.document.seriesName,
                 rtl = rtl,
                 visible = pagerState.settledPage == index,
-                onTap = onTap,
+                onCenterTap = onCenterTap,
             )
         } else {
             ReaderPage(
@@ -348,7 +352,7 @@ private fun PagedReader(
                 onTransformStarted = { callbacks.onTransformStarted(index) },
                 onTransformSettled = { callbacks.onTransformSettled(index, it) },
                 onTransformRestored = { callbacks.onTransformRestored(index, it) },
-                onTap = onTap,
+                onCenterTap = onCenterTap,
                 onRetry = { callbacks.onRetryPage(index) },
             )
         }

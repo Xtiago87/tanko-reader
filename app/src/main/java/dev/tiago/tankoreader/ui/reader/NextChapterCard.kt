@@ -43,16 +43,17 @@ internal fun NextChapterCard(
     seriesName: String,
     rtl: Boolean,
     visible: Boolean,
-    onTap: (xFraction: Float) -> Unit,
+    /** A tap in the middle of the screen (controls); edge taps are handled by the reader around the card. */
+    onCenterTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val latestTap by rememberUpdatedState(onTap)
+    val latestTap by rememberUpdatedState(onCenterTap)
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(TankoTheme.colors.readerBackground)
             // No edgeTaps here: the reader around the card already handles edge taps (one owner per tap).
-            .pointerInput(Unit) { detectTapGestures { latestTap(it.x / size.width.coerceAtLeast(1)) } },
+            .pointerInput(Unit) { detectTapGestures { latestTap() } },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(visible = visible, enter = fadeIn(tween(CARD_FADE_MS)), exit = fadeOut(tween(CARD_FADE_MS))) {

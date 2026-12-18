@@ -74,4 +74,17 @@ class EdgeTapsTest {
 
         assertEquals(11, taps.target(current = 10, delta = 1, count = 20))
     }
+
+    @Test
+    fun `screen edges map to previous, controls and next`() {
+        assertEquals(TapAction.PREVIOUS, EdgeTaps.action(0.1f, rtl = false))
+        assertEquals(TapAction.CONTROLS, EdgeTaps.action(0.5f, rtl = false))
+        assertEquals(TapAction.NEXT, EdgeTaps.action(0.9f, rtl = false))
+    }
+
+    @Test
+    fun `in RTL the left edge goes forward`() {
+        assertEquals(TapAction.NEXT, EdgeTaps.action(0.1f, rtl = true))
+        assertEquals(TapAction.PREVIOUS, EdgeTaps.action(0.9f, rtl = true))
+    }
 }
