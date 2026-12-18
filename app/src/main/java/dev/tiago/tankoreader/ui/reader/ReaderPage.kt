@@ -100,6 +100,8 @@ fun ReaderPage(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
+            // Edge taps turn the page at once; double-tap zoom is only in the middle (EdgeTaps).
+            .edgeTaps { latestTap(it) }
             // Keyed on everything the gestures read: a new fit (base) or direction restarts them with
             // the current page size and transform state, never the ones of the layout before.
             .pointerInput(base, viewport, rtl) {

@@ -1,7 +1,7 @@
 package dev.tiago.tankoreader.ui.reader
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -183,15 +183,39 @@ internal fun VerticalReader(
     LaunchedEffect(listState, viewport) {
         onNavigator(
             object : ReaderNavigator {
-                override fun previous() {
-                    scope.launch { listState.animateScrollBy(-viewport.height * TAP_SCROLL / scale) }
+                // Quick taps in a row add up: what the running animation has not scrolled yet is
+                // carried over to the next one instead of being lost when it is cancelled.
+                var remaining = 0f
+                var generation = 0
+
+                fun step(distance: Float) {
+                    remaining += distance
+                    val mine = ++generation
+                    scope.launch {
+                        try {
+                            listState.scroll {
+                                val target = remaining
+                                var done = 0f
+                                animate(0f, target) { value, _ ->
+                                    val consumed = scrollBy(value - done)
+                                    done += consumed
+                                    remaining -= consumed
+                                }
+                            }
+                        } finally {
+                            // Done, the list end, or a drag: nothing left to carry over. A newer tap keeps it.
+                            if (generation == mine) remaining = 0f
+                        }
+                    }
                 }
 
-                override fun next() {
-                    scope.launch { listState.animateScrollBy(viewport.height * TAP_SCROLL / scale) }
-                }
+                override fun previous() = step(-viewport.height * TAP_SCROLL / scale)
+
+                override fun next() = step(viewport.height * TAP_SCROLL / scale)
 
                 override fun seek(page: Int) {
+                    remaining = 0f
+                    generation++
                     scope.launch { listState.scrollToItem(page.coerceIn(0, state.pageCount - 1)) }
                 }
             },
@@ -206,6 +230,8 @@ internal fun VerticalReader(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
+            // Edge taps scroll at once; double-tap zoom is only in the middle (EdgeTaps).
+            .edgeTaps { latestTap(it) }
             .pointerInput(viewport) {
                 detectTapGestures(
                     onTap = { latestTap(it.x / viewport.width) },

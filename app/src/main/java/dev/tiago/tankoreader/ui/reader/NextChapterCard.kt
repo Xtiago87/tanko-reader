@@ -51,6 +51,7 @@ internal fun NextChapterCard(
         modifier = modifier
             .fillMaxSize()
             .background(TankoTheme.colors.readerBackground)
+            .edgeTaps { latestTap(it) }
             .pointerInput(Unit) { detectTapGestures { latestTap(it.x / size.width.coerceAtLeast(1)) } },
         contentAlignment = Alignment.Center,
     ) {

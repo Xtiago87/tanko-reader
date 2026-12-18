@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -22,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** [ReaderPage] when the layout changes under it (PR #39 review, items 4 and 5). */
+/** [ReaderPage] when the layout changes under it (PR #39 review, items 4 and 5) and edge taps (visual QA). */
 @RunWith(AndroidJUnit4::class)
 class ReaderPageTest {
 
@@ -36,6 +37,7 @@ class ReaderPageTest {
     private var settled: PageTransform? = null
     private var restored: PageTransform? = null
     private var saved: PageTransform? = null
+    private val taps = mutableListOf<Float>()
 
     private fun page(layout: PixelSize) =
         PageImage(createBitmap(layout.width, layout.height).apply { eraseColor(Color.WHITE) }, layout)
@@ -55,7 +57,7 @@ class ReaderPageTest {
                     onTransformStarted = {},
                     onTransformSettled = { settled = it },
                     onTransformRestored = { restored = it },
-                    onTap = {},
+                    onTap = { taps += it },
                     onRetry = {},
                     modifier = Modifier.testTag("page"),
                 )
@@ -109,6 +111,18 @@ class ReaderPageTest {
         composeRule.waitForIdle()
 
         assertEquals(saved!!.clamped(pageFit, viewport), restored)
+        assertNull(settled)
+    }
+
+    @Test
+    fun aQuickDoubleTapOnAnEdgeTurnsTwoPagesAndDoesNotZoom() {
+        image = page(pageFit)
+        setPage()
+
+        composeRule.onNodeWithTag("page").performTouchInput { doubleClick(percentOffset(0.9f, 0.5f)) }
+        composeRule.waitForIdle()
+
+        assertEquals(2, taps.size)
         assertNull(settled)
     }
 }

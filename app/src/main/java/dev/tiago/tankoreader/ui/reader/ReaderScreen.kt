@@ -54,9 +54,6 @@ import kotlinx.coroutines.launch
 /** Fade of the reader controls (design-tokens §7). */
 private const val CONTROLS_FADE_MS = 150
 
-/** Edge tap zones: this fraction of the width on each side turns the page; the middle toggles the controls. */
-private const val EDGE_ZONE = 0.3f
-
 /**
  * Reader (mockups 05, 06, 07, 07b, 09b): always black and immersive. A tap in the middle shows the
  * controls; edge taps and swipes turn pages (mirrored in RTL); paged or vertical (webtoon) reading.
@@ -200,8 +197,8 @@ fun ReaderReadyContent(
     val onTap: (Float) -> Unit = { x ->
         val leftIsNext = rtl
         when {
-            x < EDGE_ZONE -> if (leftIsNext) navigator?.next() else navigator?.previous()
-            x > 1f - EDGE_ZONE -> if (leftIsNext) navigator?.previous() else navigator?.next()
+            x < EdgeTaps.ZONE -> if (leftIsNext) navigator?.next() else navigator?.previous()
+            x > 1f - EdgeTaps.ZONE -> if (leftIsNext) navigator?.previous() else navigator?.next()
             else -> controlsVisible = !controlsVisible
         }
     }
@@ -363,14 +360,27 @@ private class PagerNavigator(
     private val count: Int,
     private val launch: (suspend () -> Unit) -> Unit,
 ) : ReaderNavigator {
-    override fun previous() = go(pagerState.currentPage - 1, animate = true)
-    override fun next() = go(pagerState.currentPage + 1, animate = true)
-    override fun seek(page: Int) = go(page, animate = false)
+    // Quick taps in a row: each one turns a page, counted from where the running animation goes.
+    private val taps = PageTapQueue()
 
-    private fun go(target: Int, animate: Boolean) {
-        if (target !in 0 until count || target == pagerState.currentPage) return
+    override fun previous() = step(-1)
+    override fun next() = step(1)
+
+    override fun seek(page: Int) {
+        taps.reset()
+        if (page !in 0 until count || page == pagerState.currentPage) return
+        launch { pagerState.scrollToPage(page) }
+    }
+
+    private fun step(delta: Int) {
+        val target = taps.target(pagerState.currentPage, delta, count) ?: return
         launch {
-            if (animate) pagerState.animateScrollToPage(target) else pagerState.scrollToPage(target)
+            try {
+                pagerState.animateScrollToPage(target)
+            } finally {
+                // Done, or stopped by the next tap or a swipe.
+                taps.finished(target)
+            }
         }
     }
 }
