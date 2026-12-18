@@ -87,4 +87,13 @@ class EdgeTapsTest {
         assertEquals(TapAction.NEXT, EdgeTaps.action(0.1f, rtl = true))
         assertEquals(TapAction.PREVIOUS, EdgeTaps.action(0.9f, rtl = true))
     }
+
+    @Test
+    fun `a swipe during the animation goes the way the pager would`() {
+        // Finger to the left: forward in LTR, back in RTL (pages come from the left there).
+        assertEquals(1, EdgeTaps.swipeStep(-200f, rtl = false))
+        assertEquals(-1, EdgeTaps.swipeStep(200f, rtl = false))
+        assertEquals(-1, EdgeTaps.swipeStep(-200f, rtl = true))
+        assertEquals(1, EdgeTaps.swipeStep(200f, rtl = true))
+    }
 }

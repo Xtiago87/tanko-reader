@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -16,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,8 +49,8 @@ import dev.tiago.tankoreader.ui.readingsettings.ReadingSettingsSheet
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTheme
-import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.WeakHashMap
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** Fade of the reader controls (design-tokens §7). */
@@ -158,6 +160,13 @@ internal interface ReaderNavigator {
     fun previous()
     fun next()
     fun seek(page: Int)
+
+    /**
+     * True while the reader animates on its own (a page turn from a tap, or the settle after a
+     * swipe) and does not take touches itself: the tap layer above handles them, so a touch never
+     * stops the animation halfway and loses the tap (visual QA of PR #39).
+     */
+    val animating: Boolean get() = false
 }
 
 @Composable
@@ -213,7 +222,13 @@ fun ReaderReadyContent(
         // One fixed layer owns the edge taps for the pager and the list (and the cards in them): the
         // zones stay put while a page slides by, and no tap is handled twice. The controls are siblings
         // of this layer, so their buttons near the edges are not taken for page turns.
-        if (viewport.width > 0 && viewport.height > 0) Box(Modifier.fillMaxSize().edgeTaps(onEdgeTap)) {
+        if (viewport.width > 0 && viewport.height > 0) Box(
+            Modifier.fillMaxSize().edgeTaps(
+                ownsSwipes = { navigator?.animating == true && !vertical },
+                onSwipe = { dx -> if (EdgeTaps.swipeStep(dx, rtl) > 0) navigator?.next() else navigator?.previous() },
+                onEdgeTap = onEdgeTap,
+            ),
+        ) {
             if (vertical) {
                 VerticalReader(
                     state = state,
@@ -321,12 +336,18 @@ private fun PagedReader(
             openNext = { latestOpenNext() },
         )
     }
+    // While the pager animates without a finger on it (a tap's page turn, the settle after a swipe), it
+    // takes no touches: a scrollable in motion starts a drag on the first touch (to stop it), which
+    // swallowed the tap and snapped back. The tap layer above turns those touches into pages.
+    val dragged by pagerState.interactionSource.collectIsDraggedAsState()
+    val animating by remember(pagerState) { derivedStateOf { pagerState.isScrollInProgress && !dragged } }
     LaunchedEffect(pagerState, count) {
-        onNavigator(PagerNavigator(pagerState, count) { block -> scope.launch { block() } })
+        onNavigator(PagerNavigator(pagerState, count, isAnimating = { animating }) { block -> scope.launch { block() } })
     }
 
     HorizontalPager(
         state = pagerState,
+        userScrollEnabled = !animating,
         reverseLayout = rtl,
         beyondViewportPageCount = 1,
         key = { it },
@@ -362,8 +383,11 @@ private fun PagedReader(
 private class PagerNavigator(
     private val pagerState: PagerState,
     private val count: Int,
+    private val isAnimating: () -> Boolean,
     private val launch: (suspend () -> Unit) -> Unit,
 ) : ReaderNavigator {
+    override val animating: Boolean get() = isAnimating()
+
     // Quick taps in a row: each one turns a page, counted from where the running animation goes.
     private val taps = PageTapQueue()
 
@@ -377,7 +401,9 @@ private class PagerNavigator(
     }
 
     private fun step(delta: Int) {
-        val target = taps.target(pagerState.currentPage, delta, count) ?: return
+        // During the settle after a swipe, count from the page it settles on, not the one half on screen.
+        val from = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
+        val target = taps.target(from, delta, count) ?: return
         launch {
             try {
                 pagerState.animateScrollToPage(target)

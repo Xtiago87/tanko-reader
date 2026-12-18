@@ -96,6 +96,9 @@ internal fun VerticalReader(
     var offsetY by rememberSaveable { mutableFloatStateOf(0f) }
     // A zoomed pan or a pinch moves the strip without the list's own scrolling (isScrollInProgress).
     var gestureMoving by remember { mutableStateOf(false) }
+    // A tap's scroll is running: the list takes no touches meanwhile (a touch would stop it and lose the
+    // tap, see PagedReader). A fling after a swipe still stops on touch, as usual in a long strip.
+    var tapScrolling by remember { mutableStateOf(false) }
     // The "Próximo" card counts only after the user moved through the strip (never right on opening).
     var userScrolled by rememberSaveable { mutableStateOf(false) }
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
@@ -189,9 +192,12 @@ internal fun VerticalReader(
                 var remaining = 0f
                 var generation = 0
 
+                override val animating: Boolean get() = tapScrolling
+
                 fun step(distance: Float) {
                     remaining += distance
                     val mine = ++generation
+                    tapScrolling = true
                     scope.launch {
                         try {
                             listState.scroll {
@@ -205,7 +211,10 @@ internal fun VerticalReader(
                             }
                         } finally {
                             // Done, the list end, or a drag: nothing left to carry over. A newer tap keeps it.
-                            if (generation == mine) remaining = 0f
+                            if (generation == mine) {
+                                remaining = 0f
+                                tapScrolling = false
+                            }
                         }
                     }
                 }
@@ -217,6 +226,7 @@ internal fun VerticalReader(
                 override fun seek(page: Int) {
                     remaining = 0f
                     generation++
+                    tapScrolling = false
                     scope.launch { listState.scrollToItem(page.coerceIn(0, state.pageCount - 1)) }
                 }
             },
@@ -293,6 +303,7 @@ internal fun VerticalReader(
     ) {
         LazyColumn(
             state = listState,
+            userScrollEnabled = !tapScrolling,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {

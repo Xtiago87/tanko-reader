@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 
 /**
  * Taps on the edges of the reader (AGENTS.md §5: the sides turn the page, the middle toggles the
@@ -22,6 +23,9 @@ internal object EdgeTaps {
 
     /** Whether a tap at [xFraction] of the width is on an edge (turns the page). */
     fun isEdge(xFraction: Float): Boolean = xFraction < ZONE || xFraction > 1f - ZONE
+
+    /** Page step for a horizontal swipe of [dx] pixels: the finger going left goes forward in LTR, back in RTL. */
+    fun swipeStep(dx: Float, rtl: Boolean): Int = if ((dx < 0f) != rtl) 1 else -1
 
     /** What a tap at [xFraction] of the screen width does; the edges swap sides in RTL. */
     fun action(xFraction: Float, rtl: Boolean): TapAction = when {
@@ -40,24 +44,49 @@ enum class TapAction { PREVIOUS, NEXT, CONTROLS }
  * and hides them from the tap detectors below (Main pass), so they never become a double-tap.
  * Runs in the Initial pass and consumes only the lift of a finger that did not move: swipes from
  * the edge, pinches and taps in the middle go on as before.
+ *
+ * While [ownsSwipes] is true (the pager is animating and does not take touches, see PagedReader),
+ * a horizontal swipe is reported to [onSwipe] (finger movement in pixels, left = negative), so a
+ * swipe during a page-turn animation still turns a page.
  */
-internal fun Modifier.edgeTaps(onEdgeTap: (xFraction: Float) -> Unit): Modifier = composed {
+internal fun Modifier.edgeTaps(
+    ownsSwipes: () -> Boolean = { false },
+    onSwipe: (dx: Float) -> Unit = {},
+    onEdgeTap: (xFraction: Float) -> Unit,
+): Modifier = composed {
     val latest by rememberUpdatedState(onEdgeTap)
+    val latestSwipe by rememberUpdatedState(onSwipe)
+    val latestOwnsSwipes by rememberUpdatedState(ownsSwipes)
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val width = size.width.coerceAtLeast(1)
             val fraction = down.position.x / width
-            if (!EdgeTaps.isEdge(fraction)) return@awaitEachGesture
+            val edge = EdgeTaps.isEdge(fraction)
+            val swipes = latestOwnsSwipes()
+            if (!edge && !swipes) return@awaitEachGesture
+            var moved = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 // A second finger: a pinch, not a tap.
                 if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
+                val travel = change.position - down.position
+                if (travel.getDistance() > viewConfiguration.touchSlop) {
+                    if (!swipes) return@awaitEachGesture
+                    moved = true
+                }
                 if (!change.pressed) {
-                    change.consume()
-                    latest(fraction)
+                    when {
+                        moved -> if (abs(travel.x) > abs(travel.y)) {
+                            change.consume()
+                            latestSwipe(travel.x)
+                        }
+                        edge -> {
+                            change.consume()
+                            latest(fraction)
+                        }
+                    }
                     return@awaitEachGesture
                 }
             }

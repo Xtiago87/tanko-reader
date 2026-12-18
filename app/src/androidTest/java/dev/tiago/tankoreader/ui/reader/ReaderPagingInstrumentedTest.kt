@@ -8,9 +8,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingDirection
+import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
@@ -34,7 +36,7 @@ class ReaderPagingInstrumentedTest {
     private var settledPage = 0
     private var controlsVisible = false
 
-    private fun setReader(rtl: Boolean = false) {
+    private fun setReader(rtl: Boolean = false, vertical: Boolean = false) {
         val state = ReaderUiState.Ready(
             document = ReaderDocument(
                 documentId = 1,
@@ -51,7 +53,10 @@ class ReaderPagingInstrumentedTest {
             ),
             pageCount = 30,
             currentPage = 0,
-            settings = ReadingSettings(direction = if (rtl) ReadingDirection.RTL else ReadingDirection.LTR),
+            settings = ReadingSettings(
+                direction = if (rtl) ReadingDirection.RTL else ReadingDirection.LTR,
+                mode = if (vertical) ReadingMode.VERTICAL else ReadingMode.PAGED,
+            ),
             lockOrientation = false,
         )
         composeRule.setContent {
@@ -135,5 +140,33 @@ class ReaderPagingInstrumentedTest {
 
         assertEquals(1, settledPage)
         assertTrue(controlsVisible)
+    }
+
+    @Test
+    fun aSwipeStillTurnsThePageAndASecondSwipeDuringItsSettleTurnsAnother() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader").performTouchInput { swipeLeft() }
+        composeRule.mainClock.advanceTimeBy(80)
+        composeRule.onNodeWithTag("reader").performTouchInput { swipeLeft() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(2, settledPage)
+    }
+
+    @Test
+    fun inVerticalModeQuickEdgeTapsAddUp() {
+        setReader(vertical = true)
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+
+        tapInARow(x = 0.9f, times = 3, intervalMs = 100)
+
+        // Each tap scrolls 85% of the screen; pages are laid out at the fallback A-series height
+        // (no page rendered). The current page is the one crossing the middle of the screen.
+        val pageHeight = (size.width * 1.414f).toInt()
+        val scrolled = 3 * size.height * 0.85f
+        assertEquals(((scrolled + size.height / 2f) / pageHeight).toInt(), settledPage)
     }
 }
