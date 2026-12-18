@@ -3,6 +3,7 @@ package dev.tiago.tankoreader.domain.progress
 import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.model.ResumePoint
 import dev.tiago.tankoreader.domain.model.SeriesStatus
+import kotlin.math.roundToInt
 
 /** Saved progress of one file, independent of Room (maps 1:1 from ReadingProgress). */
 data class ProgressRecord(
@@ -108,6 +109,9 @@ object SeriesProgress {
                 ChapterState.Unread -> 0.0
             }
         }.toFloat()
+
+    /** The percent shown next to the series bar. */
+    fun percent(fraction: Float, @Suppress("UNUSED_PARAMETER") status: SeriesStatus): Int = (fraction * 100).roundToInt()
 
     private fun firstNotRead(states: List<ChapterState>, from: Int): Int? =
         (from until states.size).firstOrNull { states[it] !is ChapterState.Read }
