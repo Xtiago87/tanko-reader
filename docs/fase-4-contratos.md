@@ -72,6 +72,7 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
 10. **Barra e % da série só chegam a 100% com tudo concluído** (decidida pelo Tiago em 18/12, issue #43, a partir do QA do PR #37). A contagem "N de N lidos" continua como na decisão 1 e nos mockups 03 e 02b: conta o capítulo em leitura. A **barra**, a **%** e o estado **"concluída"** só chegam a 100% quando todos os capítulos estão concluídos.
     - Fórmula: cada capítulo concluído vale 1, o capítulo em leitura vale a fração lida (página atual ÷ total de páginas) e o não lido vale 0. A soma é dividida pelo total de capítulos. Ex.: Cap 01 e Cap 02 lidos e Cap 03 na pág. 2 de 5 dão "3 de 3 lidos · 80%". No mockup 03, "47 de 52 lidos" com o Cap 47 na pág. 12 de 38 daria 89% (o mockup mostra 90%).
     - Agrupador: a barra de cada série pesa pelo número de capítulos dela.
+    - % exibida: arredondada para baixo e no máximo 99% enquanto houver capítulo não concluído (99,6% aparece como 99%). 100% só com todos concluídos. A regra é uma só para série, agrupador e biblioteca: `SeriesProgress.percent` (revisão do PR #44).
     - Motivo: com a regra antiga (barra = lidos ÷ total), uma série com o último capítulo pela metade mostrava 100%, como se tivesse terminado.
     - Implementação: `domain/progress/SeriesProgress.kt` (série) e `data/library/LibraryIndex.kt` (agrupador).
 
