@@ -53,7 +53,7 @@ Strings novas vão no arquivo da tarefa: `values/strings_scanner.xml` (#12), `st
 
 Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
 
-1. **Progresso da série:** "lidos" conta os capítulos concluídos **e** o que está em leitura ("47 de 52 lidos" com o Cap 47 aberto, mockups 02b e 03). Barra = lidos ÷ total. Um capítulo está concluído quando a última página foi alcançada. Implementado em `domain/progress/SeriesProgress.kt`.
+1. **Progresso da série:** "lidos" conta os capítulos concluídos **e** o que está em leitura ("47 de 52 lidos" com o Cap 47 aberto, mockups 02b e 03). Um capítulo está concluído quando a última página foi alcançada. A barra e a % seguem a decisão 10. Implementado em `domain/progress/SeriesProgress.kt`.
 2. **"Continuar":** retoma o capítulo salvo por último, na página salva. Se ele já foi terminado, vai para o próximo não lido depois dele; se não houver, para o primeiro não lido desde o início. Nunca aberta: primeiro capítulo, página 1. Série toda lida: sem "Continuar". Implementado em `SeriesProgress`.
 3. **Selo "NOVO":** a série tem um arquivo achado por um **rescan** (não pela primeira varredura da pasta) depois da última vez que foi lida (`document.added_at > 0` e mais novo que o último progresso salvo). **Série nunca lida** (sem nenhum progresso): basta um arquivo achado num rescan para ganhar o selo, como "Lâmina Azul" (0/24) no mockup 01. Uma pasta recém-adicionada não aparece toda como "NOVO". Implementação: #12.
 4. **"Cap" × "Vol"** (`ChapterUnit`): VOLUME quando a maioria dos nomes de arquivo da série começa com "vol" (sem diferenciar maiúsculas e acentos); senão, CHAPTER. Só afeta os textos, nunca a direção. Implementação: #12; textos: #13.
@@ -69,6 +69,11 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
    - Implementação: #12 (classificação, posição no fim, nome "Avulsos" vindo de `strings_scanner.xml`). A série "Avulsos" é uma série comum para as telas (#13) e o leitor (#14): progresso, "Continuar", capa e configurações por série funcionam igual.
 8. **"Procurar arquivos novos" durante a varredura** (decidida pelo Tiago em 16/12, a partir de pergunta do #15 no PR #37): enquanto a varredura roda (`LibraryScanner.state` é `Scanning`), o subtítulo da linha vira **"Procurando arquivos…"**, com um indicador de progresso pequeno ao lado; ao terminar, volta a mostrar quando foi a última varredura. Implementação: #15 (texto em `strings_settings.xml`).
 9. **Ajuste da série igual ao padrão da seção** (confirmada pelo Tiago em 16/12, PR #37): escolher na série o mesmo valor do padrão da seção **remove o ajuste próprio**, e a série volta a seguir a seção (se o padrão da seção mudar depois, ela acompanha). "Restaurar" só fica ativo quando há ajuste próprio. Implementação: #15.
+10. **Barra e % da série só chegam a 100% com tudo concluído** (decidida pelo Tiago em 18/12, issue #43, a partir do QA do PR #37). A contagem "N de N lidos" continua como na decisão 1 e nos mockups 03 e 02b: conta o capítulo em leitura. A **barra**, a **%** e o estado **"concluída"** só chegam a 100% quando todos os capítulos estão concluídos.
+    - Fórmula: cada capítulo concluído vale 1, o capítulo em leitura vale a fração lida (página atual ÷ total de páginas) e o não lido vale 0. A soma é dividida pelo total de capítulos. Ex.: Cap 01 e Cap 02 lidos e Cap 03 na pág. 2 de 5 dão "3 de 3 lidos · 80%". No mockup 03, "47 de 52 lidos" com o Cap 47 na pág. 12 de 38 daria 89% (o mockup mostra 90%).
+    - Agrupador: a barra de cada série pesa pelo número de capítulos dela.
+    - Motivo: com a regra antiga (barra = lidos ÷ total), uma série com o último capítulo pela metade mostrava 100%, como se tivesse terminado.
+    - Implementação: `domain/progress/SeriesProgress.kt` (série) e `data/library/LibraryIndex.kt` (agrupador).
 
 ## Ordem de merge sugerida
 
