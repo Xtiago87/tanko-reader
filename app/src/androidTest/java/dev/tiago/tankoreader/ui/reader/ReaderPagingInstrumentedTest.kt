@@ -310,77 +310,20 @@ class ReaderPagingInstrumentedTest {
         assertTrue("page 1 was panned: $transform", transform.centerX > PageTransform.initial(layout, PixelSize(size.width, size.height), rtl = false).centerX)
     }
 
-    @Test
-    fun inVerticalModeZoomedTheEndOfTheChapterShowsTheNextCardBeforeOpeningIt() {
-        // Issue #43, bug 2: zoomed in (double tap, 2.5x), the end of the chapter stayed black and the
-        // next chapter opened without the "Próximo" card ever showing.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
-        val reader = composeRule.onNodeWithTag("reader")
-        reader.performTouchInput { doubleClick(center) }
+    /** Pages rendered white, laid out like the fallback (width × 1.414), so black on screen is the card or past the pages. */
+    private fun whitePages(pageCount: Int) {
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+        val layout = PixelSize(size.width, (size.width * 1.414f).toInt())
+        val bitmap = createBitmap(layout.width / 4, layout.height / 4).apply { eraseColor(Color.WHITE) }
+        pages = (0 until pageCount).associateWith { PageImage(bitmap, layout) }
         composeRule.waitForIdle()
-
-        // Zoomed pans down to the very end of the strip, frame by frame like a finger (the reader
-        // sees the strip moving), until the card counts as reached (its text is composed). No drag
-        // after that: at 1x, pulling past the end runs the system stretch effect, which never idles.
-        for (swipe in 0 until 60) {
-            if (composeRule.onAllNodesWithText("Próximo: cap. 02").fetchSemanticsNodes().isNotEmpty()) break
-            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
-            repeat(6) {
-                reader.performTouchInput { moveBy(Offset(0f, -height * 0.1f)) }
-                composeRule.mainClock.advanceTimeByFrame()
-            }
-            reader.performTouchInput { up() }
-            composeRule.waitForIdle()
-        }
-        composeRule.mainClock.advanceTimeBy(2_000)
-        composeRule.waitForIdle()
-
-        assertEquals(listOf(2L), opened)
-        val screen = reader.fetchSemanticsNode().boundsInRoot
-        // Clipped to the screen: an empty rectangle is a text that is not on screen at all.
-        val card = composeRule.onNodeWithText("Próximo: cap. 02").fetchSemanticsNode().boundsInRoot
-        assertTrue(
-            "the card's text is on screen, whole: $card in $screen",
-            card.width > 0f && card.height > 0f && screen.contains(card.topLeft) && card.bottom <= screen.bottom && card.right <= screen.right,
-        )
     }
 
-    /**
-     * Zoomed (double tap in the middle, 2.5x), finger drags up the strip by the whole height of its
-     * [pageCount] pages (width × 1.414: the A-series fallback, also the size of [whitePages]) at 2.5x,
-     * plus [past] screens: 0.2 goes just past the end of the list and moves the zoomed layer only part
-     * of the way down; a negative [past] stops before the end, with the card on part of the screen.
-     *
-     * At 2.5x the screen shows the middle 40% of the list rows, so the card comes on screen 1.75
-     * screens of finger before the list end. Drags of 60% of the screen stop short of that (a strip
-     * stopped with the card on screen does not stay there); then one last drag, in [movesPerDrag]
-     * frames and past the top of the screen if need be, goes the rest of the way, holds the finger
-     * still for [holdMs] and lifts it. Nothing touches the screen afterwards.
-     */
-    private fun zoomedDragsToTheEndOfTheList(pageCount: Int, movesPerDrag: Int, holdMs: Long, past: Float = 0.2f) {
-        val reader = composeRule.onNodeWithTag("reader")
-        reader.performTouchInput { doubleClick(center) }
-        composeRule.waitForIdle()
-        val size = reader.fetchSemanticsNode().size
-        val pageHeight = (size.width * 1.414f).toInt()
-        val total = pageCount * pageHeight * 2.5f + size.height * past
-        var left = pageCount * pageHeight * 2.5f - size.height * 2.05f
-        fun drag(distance: Float, hold: Long) {
-            reader.performTouchInput { down(percentOffset(0.5f, 0.95f)) }
-            repeat(movesPerDrag) {
-                reader.performTouchInput { moveBy(Offset(0f, -distance / movesPerDrag)) }
-                composeRule.mainClock.advanceTimeByFrame()
-            }
-            composeRule.mainClock.advanceTimeBy(hold)
-            reader.performTouchInput { up() }
-            composeRule.waitForIdle()
-        }
-        while (left > 0f) {
-            val step = minOf(left, size.height * 0.6f)
-            left -= step
-            drag(step, hold = 0)
-        }
-        drag(total - (pageCount * pageHeight * 2.5f - size.height * 2.05f), holdMs)
+    /** Rows of the reader, down its middle column, that are black (the card, or nothing past the pages). */
+    private fun blackRows(): Int {
+        val image = composeRule.onNodeWithTag("reader").captureToImage().toPixelMap()
+        val x = image.width / 2
+        return (0 until image.height).count { y -> image[x, y].let { it.red + it.green + it.blue < 0.3f } }
     }
 
     /** The "Próximo" card's text is on screen, whole (bounds are clipped: off screen is an empty rectangle). */
@@ -395,84 +338,106 @@ class ReaderPagingInstrumentedTest {
         )
     }
 
-    @Test
-    fun inVerticalModeZoomedASlowDragToTheEndShowsTheNextCardOnceTheFingerLifts() {
-        // Visual QA of PR #44: zoomed, a slow drag that stops at the end of the list (finger still
-        // 0.6 s, then lifted) left the screen black, with no card, until more drags.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
-        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 12, holdMs = 600)
+    private fun theNextCardIsComposed() = composeRule.onAllNodesWithText("Próximo: cap. 02").fetchSemanticsNodes().isNotEmpty()
 
-        // Like at 1x: the card shows within a moment of the list stopping, before the next chapter opens.
-        composeRule.mainClock.advanceTimeBy(500)
+    /**
+     * Zoomed (double tap in the middle, 2.5x), finger drags up the strip by the whole height of its
+     * [pageCount] pages (width × 1.414, see [whitePages]) at 2.5x plus a fifth of a screen: past the
+     * end of the pages. Each drag moves at most 60% of the screen in [movesPerDrag] frames, holds the
+     * finger still for [holdMs] and lifts it. Nothing touches the screen afterwards.
+     */
+    private fun zoomedDragsToTheEnd(pageCount: Int, movesPerDrag: Int, holdMs: Long) {
+        val reader = composeRule.onNodeWithTag("reader")
+        reader.performTouchInput { doubleClick(center) }
         composeRule.waitForIdle()
+        val size = reader.fetchSemanticsNode().size
+        var left = pageCount * (size.width * 1.414f).toInt() * 2.5f + size.height * 0.2f
+        while (left > 0f) {
+            val drag = minOf(left, size.height * 0.6f)
+            left -= drag
+            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+            repeat(movesPerDrag) {
+                reader.performTouchInput { moveBy(Offset(0f, -drag / movesPerDrag)) }
+                composeRule.mainClock.advanceTimeByFrame()
+            }
+            composeRule.mainClock.advanceTimeBy(holdMs)
+            reader.performTouchInput { up() }
+            composeRule.waitForIdle()
+        }
+    }
+
+    /**
+     * At 1x, drags up frame by frame like a finger (the reader sees the strip moving) until the card
+     * counts as reached (its text is composed). No drag after that: pulling past the end of the list
+     * runs the system stretch effect, which never idles.
+     */
+    private fun dragsAt1xUntilTheCard() {
+        val reader = composeRule.onNodeWithTag("reader")
+        for (swipe in 0 until 60) {
+            if (theNextCardIsComposed()) break
+            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+            repeat(6) {
+                reader.performTouchInput { moveBy(Offset(0f, -height * 0.1f)) }
+                composeRule.mainClock.advanceTimeByFrame()
+            }
+            reader.performTouchInput { up() }
+            composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun inVerticalModeAt1xTheEndOfTheChapterShowsTheNextCardAndOpensIt() {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        dragsAt1xUntilTheCard()
+
         assertTheNextCardIsOnScreen()
-        assertEquals(emptyList<Long>(), opened)
         composeRule.mainClock.advanceTimeBy(2_000)
         composeRule.waitForIdle()
         assertEquals(listOf(2L), opened)
     }
 
     @Test
-    fun inVerticalModeZoomedQuickSwipesToTheEndShowTheNextCardWhenTheStripStops() {
-        // Visual QA of PR #44: zoomed, quick swipes (flings) to the end and then nothing: black for
-        // 13 s on the tablet, until one more swipe.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
-        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 3, holdMs = 0)
-
-        composeRule.mainClock.advanceTimeBy(500)
-        composeRule.waitForIdle()
-        assertTheNextCardIsOnScreen()
-        composeRule.mainClock.advanceTimeBy(2_000)
-        composeRule.waitForIdle()
-        assertEquals(listOf(2L), opened)
-    }
-
-    /** Pages rendered white, laid out like the fallback (width × 1.414), so black on screen is the card. */
-    private fun whitePages(pageCount: Int) {
-        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
-        val layout = PixelSize(size.width, (size.width * 1.414f).toInt())
-        val bitmap = createBitmap(layout.width / 4, layout.height / 4).apply { eraseColor(Color.WHITE) }
-        pages = (0 until pageCount).associateWith { PageImage(bitmap, layout) }
-        composeRule.waitForIdle()
-    }
-
-    /** Rows of the reader, down its middle column, that are black (the card with its text not shown). */
-    private fun blackRows(): Int {
-        val image = composeRule.onNodeWithTag("reader").captureToImage().toPixelMap()
-        val x = image.width / 2
-        return (0 until image.height).count { y -> image[x, y].let { it.red + it.green + it.blue < 0.3f } }
-    }
-
-    @Test
-    fun inVerticalModeZoomedAStripStoppedMostlyOnTheCardGoesToTheCard() {
-        // Visual QA of PR #44: zoomed, drags that stop before the end of the list with the card on
-        // most of the screen (at 2.5x, the card fills it well before the list end) left it black.
+    fun inVerticalModeZoomedASlowDragToTheEndShowsOnlyPagesAndOpensNothing() {
+        // Issue #43 and visual QA of PR #44: zoomed, the end of the chapter showed the black card for
+        // seconds. Zoomed, the screen now stops at the bottom of the last page (AGENTS.md §5).
         setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
         whitePages(3)
-        // At 2.5x the screen shows the middle 40% of the list rows: 1.05 screens before the end the
-        // card fills 70% of the screen.
-        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 12, holdMs = 600, past = -1.05f)
-
-        composeRule.mainClock.advanceTimeBy(500)
-        composeRule.waitForIdle()
-        assertTheNextCardIsOnScreen()
-        composeRule.mainClock.advanceTimeBy(2_000)
-        composeRule.waitForIdle()
-        assertEquals(listOf(2L), opened)
-    }
-
-    @Test
-    fun inVerticalModeZoomedAStripStoppedJustPastTheLastPageLeavesNoBlackOnScreen() {
-        // The card on a fifth of the zoomed screen: the user is still at the bottom of the last page,
-        // so the strip goes back to it (zoom kept) instead of leaving black under it or opening the next chapter.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
-        whitePages(3)
-        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 12, holdMs = 600, past = -1.55f)
+        zoomedDragsToTheEnd(pageCount = 3, movesPerDrag = 12, holdMs = 600)
 
         composeRule.mainClock.advanceTimeBy(2_000)
         composeRule.waitForIdle()
         assertEquals("black rows on screen", 0, blackRows())
+        assertTrue("the card is not composed", !theNextCardIsComposed())
         assertEquals(emptyList<Long>(), opened)
+    }
+
+    @Test
+    fun inVerticalModeZoomedQuickSwipesToTheEndShowOnlyPagesAndOpenNothing() {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        whitePages(3)
+        zoomedDragsToTheEnd(pageCount = 3, movesPerDrag = 3, holdMs = 0)
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertEquals("black rows on screen", 0, blackRows())
+        assertTrue("the card is not composed", !theNextCardIsComposed())
+        assertEquals(emptyList<Long>(), opened)
+    }
+
+    @Test
+    fun inVerticalModeZoomedAtTheEndZoomingOutAndScrollingShowsTheNextCardAndOpensIt() {
+        // To go on to the next chapter the user zooms out (double tap) and scrolls, as at 1x.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        zoomedDragsToTheEnd(pageCount = 3, movesPerDrag = 12, holdMs = 0)
+        assertEquals(emptyList<Long>(), opened)
+        composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+        dragsAt1xUntilTheCard()
+
+        assertTheNextCardIsOnScreen()
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertEquals(listOf(2L), opened)
     }
 
     /** One white page as tall as [heightOfScreen] screens, so black on screen is the card. */
@@ -485,10 +450,10 @@ class ReaderPagingInstrumentedTest {
     }
 
     @Test
-    fun inAOnePageChapterZoomedTheStripStoppedWithTheCardOnScreenKeepsTheZoomAndLeavesNoBlack() {
+    fun inAOnePageChapterZoomedADragShowsOnlyThePageAndOpensNothing() {
         // Codex review of PR #44: a page of 60% of the screen, zoomed 2.5x in the middle (rows 30% to
-        // 70% on screen), scrolled a little: the card fills 40% of the screen, more than the list can
-        // scroll back (it is almost at its top), so a quarter of the screen stayed black.
+        // 70% on screen), scrolled a little: black (the card) showed under the page. Zoomed, the
+        // screen now stops at the bottom of the page.
         setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
         oneShortWhitePage(0.6f)
         val reader = composeRule.onNodeWithTag("reader")
