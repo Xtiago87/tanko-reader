@@ -350,8 +350,12 @@ class ReaderPagingInstrumentedTest {
      * [pageCount] pages (width × 1.414: the A-series fallback, also the size of [whitePages]) at 2.5x,
      * plus [past] screens: 0.2 goes just past the end of the list and moves the zoomed layer only part
      * of the way down; a negative [past] stops before the end, with the card on part of the screen.
-     * Each drag moves at most 60% of the screen in [movesPerDrag] frames, then holds the finger still
-     * for [holdMs] before lifting it. Nothing touches the screen afterwards.
+     *
+     * At 2.5x the screen shows the middle 40% of the list rows, so the card comes on screen 1.75
+     * screens of finger before the list end. Drags of 60% of the screen stop short of that (a strip
+     * stopped with the card on screen does not stay there); then one last drag, in [movesPerDrag]
+     * frames and past the top of the screen if need be, goes the rest of the way, holds the finger
+     * still for [holdMs] and lifts it. Nothing touches the screen afterwards.
      */
     private fun zoomedDragsToTheEndOfTheList(pageCount: Int, movesPerDrag: Int, holdMs: Long, past: Float = 0.2f) {
         val reader = composeRule.onNodeWithTag("reader")
@@ -359,19 +363,24 @@ class ReaderPagingInstrumentedTest {
         composeRule.waitForIdle()
         val size = reader.fetchSemanticsNode().size
         val pageHeight = (size.width * 1.414f).toInt()
-        var left = pageCount * pageHeight * 2.5f + size.height * past
-        while (left > 0f) {
-            val drag = minOf(left, size.height * 0.6f)
-            left -= drag
-            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+        val total = pageCount * pageHeight * 2.5f + size.height * past
+        var left = pageCount * pageHeight * 2.5f - size.height * 2.05f
+        fun drag(distance: Float, hold: Long) {
+            reader.performTouchInput { down(percentOffset(0.5f, 0.95f)) }
             repeat(movesPerDrag) {
-                reader.performTouchInput { moveBy(Offset(0f, -drag / movesPerDrag)) }
+                reader.performTouchInput { moveBy(Offset(0f, -distance / movesPerDrag)) }
                 composeRule.mainClock.advanceTimeByFrame()
             }
-            composeRule.mainClock.advanceTimeBy(holdMs)
+            composeRule.mainClock.advanceTimeBy(hold)
             reader.performTouchInput { up() }
             composeRule.waitForIdle()
         }
+        while (left > 0f) {
+            val step = minOf(left, size.height * 0.6f)
+            left -= step
+            drag(step, hold = 0)
+        }
+        drag(total - (pageCount * pageHeight * 2.5f - size.height * 2.05f), holdMs)
     }
 
     /** The "Próximo" card's text is on screen, whole (bounds are clipped: off screen is an empty rectangle). */
