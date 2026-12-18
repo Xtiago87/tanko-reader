@@ -11,6 +11,7 @@ import dev.tiago.tankoreader.domain.model.ChapterUnit
 import dev.tiago.tankoreader.domain.model.LibraryItem
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import dev.tiago.tankoreader.domain.model.SeriesStatus
+import dev.tiago.tankoreader.domain.progress.SeriesProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -189,6 +190,21 @@ class LibraryIndexTest {
         assertEquals(2, group.summary.readCount)
         assertEquals(0.75f, group.summary.fraction, 0.0001f)
         assertEquals(SeriesStatus.READING, group.summary.status)
+    }
+
+    @Test
+    fun `group and library show at most 99 percent while a chapter is in progress`() {
+        // PR #44 review: 99.6% must not show as 100% before the last page.
+        val demolidor = folder("Demolidor", FolderKind.GROUP)
+        val arcoX = series("Arco X", parent = demolidor, chapters = 10, prefix = "Vol")
+        (0 until 9).forEach { read(arcoX, it, page = 24, pageCount = 25, at = it.toLong()) }
+        read(arcoX, 9, page = 23, pageCount = 25, at = 20)
+
+        val group = index().group(demolidor.id)!!.summary
+        val series = (index().group(demolidor.id)!!.children.single() as LibraryItem.Series).summary
+
+        assertEquals(99, SeriesProgress.percent(group.fraction, group.status))
+        assertEquals(99, SeriesProgress.percent(series.fraction, series.status))
     }
 
     @Test
