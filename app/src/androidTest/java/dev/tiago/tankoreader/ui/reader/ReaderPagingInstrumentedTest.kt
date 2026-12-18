@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
@@ -317,8 +318,10 @@ class ReaderPagingInstrumentedTest {
         composeRule.waitForIdle()
 
         // Zoomed pans down to the very end of the strip, frame by frame like a finger (the reader
-        // sees the strip moving), and then some more: the end stops the strip.
-        repeat(45) {
+        // sees the strip moving), until the card counts as reached (its text is composed). No drag
+        // after that: at 1x, pulling past the end runs the system stretch effect, which never idles.
+        for (swipe in 0 until 60) {
+            if (composeRule.onAllNodesWithText("Próximo: cap. 02").fetchSemanticsNodes().isNotEmpty()) break
             reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
             repeat(6) {
                 reader.performTouchInput { moveBy(Offset(0f, -height * 0.1f)) }
