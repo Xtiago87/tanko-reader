@@ -511,11 +511,12 @@ class ReaderPagingInstrumentedTest {
 
     @Test
     fun inAOnePageChapterADoubleTapNearTheBottomZoomsWithoutOpeningTheNextChapter() {
-        // Zooming in near the bottom of a short page puts the card on most of the screen: that is
-        // not the user going past the end of the chapter, so the zoom stays and nothing opens.
+        // Zooming in at the bottom of a short page (45% of the screen, double tap just above the card)
+        // puts the card on 53% of the screen: that is not the user going past the end of the
+        // chapter, so the zoom stays, the strip goes back to the page and nothing opens.
         setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
-        oneShortWhitePage(0.6f)
-        composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(percentOffset(0.5f, 0.9f)) }
+        oneShortWhitePage(0.45f)
+        composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(percentOffset(0.5f, 0.44f)) }
         composeRule.waitForIdle()
 
         composeRule.mainClock.advanceTimeBy(2_000)
