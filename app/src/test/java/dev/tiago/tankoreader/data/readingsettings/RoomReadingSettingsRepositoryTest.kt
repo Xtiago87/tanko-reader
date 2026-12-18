@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.data.readingsettings
 
 import dev.tiago.tankoreader.data.db.dao.FolderDao
 import dev.tiago.tankoreader.data.db.dao.LibraryRootDao
+import dev.tiago.tankoreader.data.db.dao.RootSeriesCount
 import dev.tiago.tankoreader.data.db.dao.SeriesSettingsDao
 import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.FolderKind
@@ -11,6 +12,7 @@ import dev.tiago.tankoreader.domain.model.FitMode
 import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
+import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -131,7 +133,20 @@ private class FakeLibraryRootDao : LibraryRootDao {
     override suspend fun delete(root: LibraryRoot) {
         rows.value = rows.value - root.id
     }
+    override suspend fun getAll(): List<LibraryRoot> = rows.value.values.sortedBy(LibraryRoot::position)
+    override suspend fun getById(id: Long): LibraryRoot? = rows.value[id]
     override fun observeById(id: Long): Flow<LibraryRoot?> = rows.map { it[id] }
+    override suspend fun getByTreeUri(treeUri: String): LibraryRoot? = rows.value.values.firstOrNull { it.treeUri == treeUri }
+    override suspend fun maxPosition(): Int? = rows.value.values.maxOfOrNull(LibraryRoot::position)
+    override suspend fun updatePosition(id: Long, position: Int) {
+        rows.value[id]?.let { put(it.copy(position = position)) }
+    }
+    override suspend fun markScanned(id: Long, displayName: String, scannedAt: Long) {
+        rows.value[id]?.let { put(it.copy(displayName = displayName, lastScanAt = scannedAt)) }
+    }
+    override suspend fun updateSeriesSort(id: Long, sort: SeriesSort) {
+        rows.value[id]?.let { put(it.copy(seriesSort = sort)) }
+    }
     override suspend fun updateDefaultDirection(id: Long, direction: ReadingDirection) {
         rows.value[id]?.let { put(it.copy(defaultDirection = direction)) }
     }
@@ -151,7 +166,16 @@ private class FakeFolderDao : FolderDao {
     override suspend fun getById(id: Long): Folder? = rows.value[id]
     override fun observeSeriesCount(): Flow<Int> = rows.map { r -> r.values.count { it.kind == FolderKind.SERIES } }
     override suspend fun upsert(folder: Folder): Long = folder.id.also { put(folder) }
+    override suspend fun getByRoot(rootId: Long): List<Folder> = rows.value.values.filter { it.rootId == rootId }
+    override fun observeByRoot(rootId: Long): Flow<List<Folder>> = rows.map { r -> r.values.filter { it.rootId == rootId } }
     override fun observeById(id: Long): Flow<Folder?> = rows.map { it[id] }
+    override fun observeSeriesCountByRoot(): Flow<List<RootSeriesCount>> = rows.map { r ->
+        r.values.filter { it.kind == FolderKind.SERIES }.groupingBy { it.rootId }.eachCount()
+            .map { (rootId, count) -> RootSeriesCount(rootId, count) }
+    }
+    override suspend fun deleteByIds(ids: List<Long>) {
+        rows.value = rows.value - ids.toSet()
+    }
 }
 
 private class FakeSeriesSettingsDao : SeriesSettingsDao {
