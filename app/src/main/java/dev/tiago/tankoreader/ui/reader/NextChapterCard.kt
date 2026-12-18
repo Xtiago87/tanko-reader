@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,7 +51,7 @@ internal fun NextChapterCard(
             .fillMaxSize()
             .background(TankoTheme.colors.readerBackground)
             // No edgeTaps here: the reader around the card already handles edge taps (one owner per tap).
-            .pointerInput(Unit) { detectTapGestures { latestTap() } },
+            .readerTaps(key = Unit) { latestTap() },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(visible = visible, enter = fadeIn(tween(CARD_FADE_MS)), exit = fadeOut(tween(CARD_FADE_MS))) {

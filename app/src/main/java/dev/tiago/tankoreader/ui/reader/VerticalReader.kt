@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -241,24 +240,24 @@ internal fun VerticalReader(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(viewport) {
-                detectTapGestures(
-                    onTap = { latestTap() },
-                    onDoubleTap = { tap ->
-                        if (scale > 1.01f) {
-                            scale = 1f
-                            offsetX = 0f
-                            offsetY = 0f
-                        } else {
-                            scale = DOUBLE_TAP_SCALE
-                            offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
-                                .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
-                            offsetY = ((viewport.height / 2f - tap.y) * (DOUBLE_TAP_SCALE - 1f))
-                                .coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
-                        }
-                    },
-                )
-            }
+            // A drag is never a tap (issue #43), also at the ends of the strip where the list cannot scroll.
+            .readerTaps(
+                key = viewport,
+                onTap = { latestTap() },
+                onDoubleTap = { tap ->
+                    if (scale > 1.01f) {
+                        scale = 1f
+                        offsetX = 0f
+                        offsetY = 0f
+                    } else {
+                        scale = DOUBLE_TAP_SCALE
+                        offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
+                            .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+                        offsetY = ((viewport.height / 2f - tap.y) * (DOUBLE_TAP_SCALE - 1f))
+                            .coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
+                    }
+                },
+            )
             .pointerInput(viewport) {
                 // Initial pass: runs before the list, so a pinch or a zoomed pan never scrolls it twice.
                 awaitEachGesture {
