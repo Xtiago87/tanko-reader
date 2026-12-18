@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.ui.readingsettings
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -32,11 +33,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +59,7 @@ import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
 import dev.tiago.tankoreader.domain.model.SeriesReadingSettings
 import dev.tiago.tankoreader.ui.components.Overline
+import dev.tiago.tankoreader.ui.reader.OrientationLockSupport
 import dev.tiago.tankoreader.ui.settings.SettingsSwitch
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
@@ -63,7 +67,8 @@ import dev.tiago.tankoreader.ui.theme.TankoTheme
 
 /**
  * Contract (Phase 4): the "Leitura" bottom sheet (mockup 07): direction, mode and fit for this
- * series, "Travar orientação" (global), section default and "Restaurar". Stateful: it gets its own
+ * series, "Travar orientação" (global, phones only: hidden on large screens per AGENTS.md §5 and
+ * [OrientationLockSupport]), section default and "Restaurar". Stateful: it gets its own
  * ViewModel over ReadingSettingsRepository + UserPreferencesRepository, so callers only pass the
  * series id. Opened by the reader's tune button (#14) and the series screen's tune button (#13).
  * Closes itself (calls [onDismiss]) if the series disappears while open.
@@ -82,6 +87,11 @@ fun ReadingSettingsSheet(
         creationCallback = { factory -> factory.create(seriesFolderId) },
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val configuration = LocalConfiguration.current
+    val lockAvailable = remember(activity, configuration) {
+        activity?.let { OrientationLockSupport.isAvailable(it, configuration) } ?: true
+    }
     if (state == ReadingSettingsUiState.Missing) {
         LaunchedEffect(Unit) { onDismiss() }
     }
@@ -104,6 +114,7 @@ fun ReadingSettingsSheet(
             onFitChange = viewModel::setFit,
             onLockOrientationChange = viewModel::setLockOrientation,
             onRestore = viewModel::restore,
+            showLockOrientation = lockAvailable,
         )
     }
 }
@@ -128,6 +139,7 @@ internal fun ReadingSettingsContent(
     onLockOrientationChange: (Boolean) -> Unit,
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
+    showLockOrientation: Boolean = true,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         val ready = state as? ReadingSettingsUiState.Ready
@@ -176,11 +188,16 @@ internal fun ReadingSettingsContent(
             )
         }
 
-        LockOrientationRow(
-            checked = ready.lockOrientation,
-            onCheckedChange = onLockOrientationChange,
-            modifier = Modifier.padding(top = Spacing.space2),
-        )
+        // Large screens (smallest width >= 600 dp): Android 16+ ignores the lock, so the row is hidden.
+        if (showLockOrientation) {
+            LockOrientationRow(
+                checked = ready.lockOrientation,
+                onCheckedChange = onLockOrientationChange,
+                modifier = Modifier.padding(top = Spacing.space2),
+            )
+        } else {
+            Spacer(Modifier.height(Spacing.space2))
+        }
 
         Footer(settings = ready.settings, onRestore = onRestore)
     }
@@ -418,12 +435,21 @@ private fun ReadingSettingsContentLightPreview() {
     }
 }
 
-@Preview(name = "Leitura (tablet)", widthDp = 800, showBackground = true, backgroundColor = 0xFF000000)
+/** Large screen (smallest width >= 600 dp): no "Travar orientação" ([OrientationLockSupport]). */
+@Preview(name = "Leitura (tablet, sem Travar orientação)", widthDp = 800, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
 private fun ReadingSettingsContentTabletPreview() {
     TankoReaderTheme {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            ReadingSettingsContent(PreviewState, {}, {}, {}, {}, {})
+            ReadingSettingsContent(
+                state = PreviewState,
+                onDirectionChange = {},
+                onModeChange = {},
+                onFitChange = {},
+                onLockOrientationChange = {},
+                onRestore = {},
+                showLockOrientation = OrientationLockSupport.isAvailable(smallestWidthDp = 800),
+            )
         }
     }
 }
