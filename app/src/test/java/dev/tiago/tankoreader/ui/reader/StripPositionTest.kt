@@ -84,4 +84,33 @@ class StripPositionTest {
         assertTrue(StripPosition.shownRows(height, 2.5f, offsetY).endInclusive < 2400f)
         assertFalse(StripPosition.atEnd(items, totalCount = 10, viewportHeight = height, scale = 2.5f, offsetY = offsetY))
     }
+
+    @Test
+    fun `zoomed, the share of the screen the card fills and how far back takes it off`() {
+        // 2.5x around the middle: the screen shows list rows 720 to 1680. Last page ends at 1488,
+        // the card below it fills rows 1488 to 1680: a fifth of the screen.
+        val items = listOf(StripSlot(9, top = -1512, size = 3000), StripSlot(10, top = 1488, size = height))
+
+        assertEquals(0.2f, StripPosition.cardShare(items, pageCount = 10, viewportHeight = height, scale = 2.5f), 0.001f)
+        assertEquals(192f, StripPosition.scrollBackOffCard(items, pageCount = 10, viewportHeight = height, scale = 2.5f), 0.01f)
+        // At 1x the same list shows rows 0 to 2400: the card fills 38% of the screen.
+        assertEquals(0.38f, StripPosition.cardShare(items, pageCount = 10, viewportHeight = height), 0.001f)
+    }
+
+    @Test
+    fun `zoomed, the card fills the whole screen before the end of the list`() {
+        // Card from row 600: at 2.5x (rows 720 to 1680) only the card is on screen, the list is not at its end.
+        val items = listOf(StripSlot(9, top = -2400, size = 3000), StripSlot(10, top = 600, size = height))
+
+        assertEquals(1f, StripPosition.cardShare(items, pageCount = 10, viewportHeight = height, scale = 2.5f), 0.001f)
+        assertFalse(StripPosition.atEnd(items, totalCount = 11, viewportHeight = height))
+    }
+
+    @Test
+    fun `no card on screen, nothing to take back`() {
+        val items = listOf(StripSlot(8, top = 0, size = 3000))
+
+        assertEquals(0f, StripPosition.cardShare(items, pageCount = 10, viewportHeight = height, scale = 2.5f), 0f)
+        assertEquals(0f, StripPosition.scrollBackOffCard(items, pageCount = 10, viewportHeight = height, scale = 2.5f), 0f)
+    }
 }

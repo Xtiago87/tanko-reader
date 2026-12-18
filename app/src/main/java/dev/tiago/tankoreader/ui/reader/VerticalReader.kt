@@ -3,6 +3,7 @@ package dev.tiago.tankoreader.ui.reader
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
@@ -61,6 +62,12 @@ import kotlinx.coroutines.launch
 private const val TAP_SCROLL = 0.85f
 private const val DOUBLE_TAP_SCALE = 2.5f
 private const val MAX_SCALE = 5f
+
+/** Zoomed and stopped with the card on at least this share of the screen, the reader goes to the card. */
+private const val CARD_SHARE_TO_CARD = 0.5f
+
+/** Less card than this on screen is the rounding of the layer transform, not black under the last page. */
+private const val CARD_SHARE_EPSILON = 0.002f
 
 /**
  * Continuous vertical reading (webtoon): every page fills the width, one after the other. Pinch and
@@ -182,16 +189,33 @@ internal fun VerticalReader(
             StripPosition.onCard(items, state.pageCount, hasNext, listAtEnd, userScrolled)
         }
     }
-    // Zoomed, the end of the list shows only part of the card (at 2.5x, 40% of it), maybe not its text:
-    // the end of the chapter looked black (issue #43). Once the strip stops on the card the zoom goes
-    // back to 1x, so the whole card is on screen before the next chapter opens.
-    LaunchedEffect(listState, viewport) {
-        snapshotFlow { cardReached && scale > 1.01f && !gestureMoving && !listState.isScrollInProgress }
-            .filter { it }
-            .collect {
-                scale = 1f
-                offsetX = 0f
-                offsetY = 0f
+    // Zoomed, the screen shows only the middle rows of the list (at 2.5x, 40% of them), so the card,
+    // black until reached, fills part or all of it before the list end; its text may be off screen.
+    // The end of the chapter looked black for seconds (issue #43, visual QA of PR #44). Once the strip
+    // stops with the card on screen it never stays there: with the card on most of the screen the
+    // zoom goes back to 1x on the card (the next chapter opens as at 1x); with less, the user is still
+    // at the bottom of the last page, so the strip scrolls back to it and keeps the zoom.
+    LaunchedEffect(listState, viewport, hasNext) {
+        if (!hasNext) return@LaunchedEffect
+        snapshotFlow {
+            if (scale <= 1.01f || gestureMoving || listState.isScrollInProgress) {
+                0f
+            } else {
+                StripPosition.cardShare(slots(), state.pageCount, viewport.height, scale, offsetY)
+            }
+        }
+            .filter { it > CARD_SHARE_EPSILON }
+            .collect { share ->
+                // In its own coroutine: a touch that stops the scroll must not end this effect.
+                if (share >= CARD_SHARE_TO_CARD || cardReached) {
+                    scale = 1f
+                    offsetX = 0f
+                    offsetY = 0f
+                    scope.launch { listState.animateScrollToItem(state.pageCount) }
+                } else {
+                    val back = StripPosition.scrollBackOffCard(slots(), state.pageCount, viewport.height, scale, offsetY)
+                    scope.launch { listState.animateScrollBy(-back) }
+                }
             }
     }
     LaunchedEffect(listState, hasNext, viewport) {
