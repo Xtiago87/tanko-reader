@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
@@ -22,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.render.PixelSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,4 +176,47 @@ class ReaderPageTest {
 
         assertEquals(1, centerTaps)
     }
+
+    private fun pinchWithTheFirstFingerStill(releaseFirstFingerLast: Boolean) {
+        composeRule.onNodeWithTag("page").performTouchInput {
+            down(0, center)
+            down(1, center + Offset(40f, 0f))
+            repeat(8) {
+                moveBy(1, Offset(20f, 0f))
+                advanceEventTime(16)
+            }
+            if (releaseFirstFingerLast) {
+                up(1)
+                up(0)
+            } else {
+                up(0)
+                up(1)
+            }
+        }
+        settleTaps()
+    }
+
+    @Test
+    fun aPinchWithTheFirstFingerStillZoomsAndIsNotATap() {
+        // PR #44 review: the first finger never moved past the slop, so its release counted as a tap
+        // in the middle and toggled the controls after the pinch.
+        image = page(pageFit)
+        setPage()
+
+        pinchWithTheFirstFingerStill(releaseFirstFingerLast = true)
+
+        assertEquals(0, centerTaps)
+        assertTrue("the pinch zoomed: $settled", (settled?.scale ?: 1f) > 1f)
+    }
+
+    @Test
+    fun aPinchReleasingTheStillFingerFirstIsNotATapEither() {
+        image = page(pageFit)
+        setPage()
+
+        pinchWithTheFirstFingerStill(releaseFirstFingerLast = false)
+
+        assertEquals(0, centerTaps)
+    }
 }
+
