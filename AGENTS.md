@@ -81,6 +81,7 @@ Performance (obrigatório):
 - Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
 - Em "Largura", o arraste vertical só rola a página (também na borda de baixo); virar a página é swipe horizontal ou toque nas bordas. Só no modo vertical (webtoon) o arraste vertical passa de página.
 - **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
+- No modo vertical com zoom (> 1×), a área visível fica limitada ao conteúdo das páginas: nunca mostra além do fim da última página. O cartão "Próximo" só aparece e só avança a 1×; para seguir ao próximo capítulo, o usuário tira o zoom e rola. Limite aceito: uma página mais baixa que a área ampliada ainda pode mostrar parte preta, porque não cobre a tela.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
 - **UI imersiva**: fundo preto, barras do sistema escondidas; um toque no centro mostra controles (título, slider de página, configurações rápidas).
