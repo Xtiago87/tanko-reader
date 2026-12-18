@@ -35,11 +35,37 @@ class SeriesProgressTest {
 
         assertEquals(SeriesStatus.READING, result.status)
         assertEquals(3, result.readCount)
-        assertEquals(0.75f, result.fraction)
+        // Decision 10: the bar counts what was really read, the chapter in progress only up to its page (5 of 10).
+        assertEquals(0.625f, result.fraction)
         assertEquals(3L, result.resume?.documentId)
         assertEquals(4, result.resume?.page)
         assertEquals(0.5f, result.resume!!.chapterFraction)
         assertEquals(3L, result.lastReadAt)
+    }
+
+    @Test
+    fun `every chapter started but the last one in progress is not 100 percent nor completed`() {
+        // Issue #43: "3 de 3 lidos" with Cap 03 on page 2 of 5 showed 100%.
+        val result = SeriesProgress.compute(
+            listOf(
+                chapter(1, read(1)),
+                chapter(2, read(2)),
+                chapter(3, ProgressRecord(page = 1, pageCount = 5, updatedAt = 3)),
+            ),
+        )
+
+        assertEquals(3, result.readCount)
+        assertEquals(0.8f, result.fraction, 0.0001f)
+        assertEquals(SeriesStatus.READING, result.status)
+        assertEquals(3L, result.resume?.documentId)
+    }
+
+    @Test
+    fun `a chapter with an unknown page count adds nothing to the bar`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, ProgressRecord(page = 0, pageCount = 0, updatedAt = 1)), chapter(2)))
+
+        assertEquals(1, result.readCount)
+        assertEquals(0f, result.fraction)
     }
 
     @Test
@@ -86,4 +112,31 @@ class SeriesProgressTest {
         // Page count unknown (0) is never "read".
         assertEquals(ChapterState.Reading(0, 0), SeriesProgress.chapterState(ProgressRecord(0, 0, 1)))
     }
+
+    @Test
+    fun `the percent shown stays at 99 until every chapter is finished`() {
+        // PR #44 review: 9 chapters read and the 10th on page 24 of 25 is 99.6%, shown as 100% by rounding.
+        val nine = (1L..9L).map { chapter(it, ProgressRecord(page = 24, pageCount = 25, updatedAt = it)) }
+        val almost = SeriesProgress.compute(nine + chapter(10, ProgressRecord(page = 23, pageCount = 25, updatedAt = 10)))
+        val done = SeriesProgress.compute(nine + chapter(10, ProgressRecord(page = 24, pageCount = 25, updatedAt = 10)))
+
+        assertEquals(SeriesStatus.READING, almost.status)
+        assertEquals(99, SeriesProgress.percent(almost.fraction, almost.status))
+        assertEquals(SeriesStatus.COMPLETED, done.status)
+        assertEquals(100, SeriesProgress.percent(done.fraction, done.status))
+    }
+
+    @Test
+    fun `the percent shown rounds down while reading`() {
+        // "3 de 3 lidos": Cap 03 on page 2 of 5 is 80%, never 79 from a float a hair below.
+        val result = SeriesProgress.compute(
+            listOf(chapter(1, read(1)), chapter(2, read(2)), chapter(3, ProgressRecord(page = 1, pageCount = 5, updatedAt = 3))),
+        )
+
+        assertEquals(80, SeriesProgress.percent(result.fraction, result.status))
+        assertEquals(66, SeriesProgress.percent(2f / 3f, SeriesStatus.READING))
+        assertEquals(0, SeriesProgress.percent(0f, SeriesStatus.NOT_STARTED))
+        assertEquals(99, SeriesProgress.percent(1f, SeriesStatus.READING))
+    }
 }
+

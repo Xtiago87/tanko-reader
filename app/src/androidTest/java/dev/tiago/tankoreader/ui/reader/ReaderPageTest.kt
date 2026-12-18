@@ -7,18 +7,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.render.PixelSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -127,4 +132,91 @@ class ReaderPageTest {
         assertEquals(2, taps.size)
         assertNull(settled)
     }
+
+    private fun settleTaps() {
+        // A single tap is reported once the double-tap timeout is over.
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun aVerticalSwipeOnAPageThatFitsTheScreenDoesNotToggleTheControls() {
+        // Issue #43, bug 1: "Página inteira", the page cannot move, the swipe reached the tap detector.
+        image = page(pageFit)
+        setPage()
+
+        composeRule.onNodeWithTag("page").performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f, durationMillis = 300) }
+        settleTaps()
+        composeRule.onNodeWithTag("page").performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.8f, durationMillis = 300) }
+        settleTaps()
+
+        assertEquals(0, centerTaps)
+        assertEquals(emptyList<Float>(), taps)
+    }
+
+    @Test
+    fun aVerticalSwipeOnAWidthFitPageThatCannotScrollFurtherDoesNotToggleTheControls() {
+        // Issue #43, bug 1: "Largura" with the page at its top edge: pulling down moves nothing.
+        image = page(PixelSize(400, 900))
+        setPage()
+
+        composeRule.onNodeWithTag("page").performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.8f, durationMillis = 300) }
+        settleTaps()
+
+        assertEquals(0, centerTaps)
+    }
+
+    @Test
+    fun aTapInTheMiddleStillTogglesTheControls() {
+        image = page(pageFit)
+        setPage()
+
+        composeRule.onNodeWithTag("page").performTouchInput { click(center) }
+        settleTaps()
+
+        assertEquals(1, centerTaps)
+    }
+
+    private fun pinchWithTheFirstFingerStill(releaseFirstFingerLast: Boolean) {
+        composeRule.onNodeWithTag("page").performTouchInput {
+            down(0, center)
+            down(1, center + Offset(40f, 0f))
+            repeat(8) {
+                moveBy(1, Offset(20f, 0f))
+                advanceEventTime(16)
+            }
+            if (releaseFirstFingerLast) {
+                up(1)
+                up(0)
+            } else {
+                up(0)
+                up(1)
+            }
+        }
+        settleTaps()
+    }
+
+    @Test
+    fun aPinchWithTheFirstFingerStillZoomsAndIsNotATap() {
+        // PR #44 review: the first finger never moved past the slop, so its release counted as a tap
+        // in the middle and toggled the controls after the pinch.
+        image = page(pageFit)
+        setPage()
+
+        pinchWithTheFirstFingerStill(releaseFirstFingerLast = true)
+
+        assertEquals(0, centerTaps)
+        assertTrue("the pinch zoomed: $settled", (settled?.scale ?: 1f) > 1f)
+    }
+
+    @Test
+    fun aPinchReleasingTheStillFingerFirstIsNotATapEither() {
+        image = page(pageFit)
+        setPage()
+
+        pinchWithTheFirstFingerStill(releaseFirstFingerLast = false)
+
+        assertEquals(0, centerTaps)
+    }
 }
+

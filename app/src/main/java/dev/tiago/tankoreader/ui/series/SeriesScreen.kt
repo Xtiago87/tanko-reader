@@ -65,6 +65,7 @@ import dev.tiago.tankoreader.domain.model.LibrarySection
 import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.SeriesDetail
 import dev.tiago.tankoreader.domain.model.SeriesStatus
+import dev.tiago.tankoreader.domain.progress.SeriesProgress
 import dev.tiago.tankoreader.ui.components.Overline
 import dev.tiago.tankoreader.ui.library.DetailAppBar
 import dev.tiago.tankoreader.ui.library.DetailFrame
@@ -87,7 +88,6 @@ import dev.tiago.tankoreader.ui.readingsettings.ReadingSettingsSheet
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoTextStyles
 import dev.tiago.tankoreader.ui.theme.TankoTheme
-import kotlin.math.roundToInt
 import androidx.compose.ui.text.buildAnnotatedString
 
 /**
@@ -338,7 +338,7 @@ private fun CompactHero(state: SeriesUiState.Ready, onOpenChapter: (Long) -> Uni
                 modifier = Modifier.weight(1f),
             )
             Text(
-                stringResource(R.string.series_percent, (summary.fraction * 100).roundToInt()),
+                stringResource(R.string.series_percent, SeriesProgress.percent(summary.fraction, summary.status)),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS),
                 color = TankoTheme.colors.onSurfaceFaint,
             )

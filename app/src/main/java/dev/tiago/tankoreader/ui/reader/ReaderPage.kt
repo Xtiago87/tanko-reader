@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,17 +105,18 @@ fun ReaderPage(
             .clipToBounds()
             // Keyed on everything the gestures read: a new fit (base) or direction restarts them with
             // the current page size and transform state, never the ones of the layout before.
-            .pointerInput(base, viewport, rtl) {
-                detectTapGestures(
-                    onTap = { latestTap() },
-                    onDoubleTap = { tap ->
-                        // Before the bitmap arrives there is no page to zoom; the next base restarts this detector.
-                        if (base == null) return@detectTapGestures
+            // A drag is never a tap (issue #43): a vertical swipe on a page that cannot move toggles nothing.
+            .readerTaps(
+                key = Triple(base, viewport, rtl),
+                onDoubleTap = { tap ->
+                    // Before the bitmap arrives there is no page to zoom; the next base restarts this detector.
+                    if (base != null) {
                         transform = transform.doubleTap(tap.x, tap.y, base, viewport, rtl)
                         latestSettled(transform)
-                    },
-                )
-            }
+                    }
+                },
+                onTap = { latestTap() },
+            )
             .pointerInput(base, viewport, rtl) {
                 if (base == null) return@pointerInput
                 awaitEachGesture {

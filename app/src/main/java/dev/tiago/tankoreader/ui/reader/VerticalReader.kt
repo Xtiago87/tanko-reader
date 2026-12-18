@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,14 +111,28 @@ internal fun VerticalReader(
 
     fun maxOffsetX(s: Float) = (viewport.width * s - viewport.width) / 2f
 
-    fun maxOffsetY(s: Float) = StripZoom.maxOffset(viewport.height, s)
+    // Bottom of the last item of the list (list pixels) when it is laid out, as in a chapter shorter than the screen.
+    fun contentBottom(): Float? {
+        val info = listState.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull() ?: return null
+        return if (last.index == info.totalItemsCount - 1) (last.offset + last.size).toFloat() else null
+    }
+
+    // Zoomed, the screen never shows past the end of the pages (see the "Próximo" card below).
+    fun offsetYRange(s: Float) = StripZoom.offsetRange(viewport.height, s, contentBottom())
 
     fun currentView() = StripView(scale, offsetX, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, offsetY)
 
     // The zoom survives rotation (saveable) but its sideways offset is in pixels of the old width.
     LaunchedEffect(viewport) {
         offsetX = offsetX.coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
-        offsetY = offsetY.coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
+        offsetY = offsetY.coerceIn(offsetYRange(scale))
+    }
+    // The content can change under a still layer (the card leaves the list when zooming in, a page is
+    // laid out at its real height): the layer offset stays within the pages.
+    LaunchedEffect(listState, viewport) {
+        snapshotFlow { if (scale > 1.01f) offsetYRange(scale) else null }
+            .collect { range -> if (range != null) offsetY = offsetY.coerceIn(range) }
     }
     // Sharp zoom (AGENTS.md §5): once the zoomed strip stands still, the visible part of each page on
     // screen is rendered at full resolution; again when its pages are rendered anew (e.g. after rotation).
@@ -241,24 +254,24 @@ internal fun VerticalReader(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(viewport) {
-                detectTapGestures(
-                    onTap = { latestTap() },
-                    onDoubleTap = { tap ->
-                        if (scale > 1.01f) {
-                            scale = 1f
-                            offsetX = 0f
-                            offsetY = 0f
-                        } else {
-                            scale = DOUBLE_TAP_SCALE
-                            offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
-                                .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
-                            offsetY = ((viewport.height / 2f - tap.y) * (DOUBLE_TAP_SCALE - 1f))
-                                .coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
-                        }
-                    },
-                )
-            }
+            // A drag is never a tap (issue #43), also at the ends of the strip where the list cannot scroll.
+            .readerTaps(
+                key = viewport,
+                onTap = { latestTap() },
+                onDoubleTap = { tap ->
+                    if (scale > 1.01f) {
+                        scale = 1f
+                        offsetX = 0f
+                        offsetY = 0f
+                    } else {
+                        scale = DOUBLE_TAP_SCALE
+                        offsetX = ((viewport.width / 2f - tap.x) * (DOUBLE_TAP_SCALE - 1f))
+                            .coerceIn(-maxOffsetX(scale), maxOffsetX(scale))
+                        offsetY = ((viewport.height / 2f - tap.y) * (DOUBLE_TAP_SCALE - 1f))
+                            .coerceIn(offsetYRange(scale))
+                    }
+                },
+            )
             .pointerInput(viewport) {
                 // Initial pass: runs before the list, so a pinch or a zoomed pan never scrolls it twice.
                 awaitEachGesture {
@@ -283,10 +296,11 @@ internal fun VerticalReader(
                             offsetX = (offsetX * z + (centroidX - viewport.width / 2f) * (1f - z) + pan.x)
                                 .coerceIn(-maxOffsetX(newScale), maxOffsetX(newScale))
                             val zoomedY = (offsetY * z + (centroidY - viewport.height / 2f) * (1f - z))
-                                .coerceIn(-maxOffsetY(newScale), maxOffsetY(newScale))
+                                .coerceIn(offsetYRange(newScale))
                             scale = newScale
                             // The list scrolls; at its top or bottom the layer moves so the ends stay reachable.
                             offsetY = StripZoom.panY(zoomedY, pan.y, scale, viewport.height) { listState.dispatchRawDelta(it) }
+                                .coerceIn(offsetYRange(scale))
                             gestureMoving = true
                             event.changes.forEach { it.consume() }
                         } while (event.changes.any { it.pressed })
@@ -350,7 +364,9 @@ internal fun VerticalReader(
                 }
             }
             val next = state.document.next
-            if (next != null) {
+            // Only at 1x (AGENTS.md §5): zoomed, the list ends with the last page, so the screen never
+            // shows past it and the next chapter never opens; the user zooms out and scrolls on.
+            if (next != null && scale <= 1.01f) {
                 item(key = "next") {
                     Box(Modifier.fillMaxWidth().height(with(density) { viewport.height.toDp() })) {
                         NextChapterCard(

@@ -54,6 +54,24 @@ object StripZoom {
     fun maxOffset(size: Int, scale: Float): Float = ((size * scale - size) / 2f).coerceAtLeast(0f)
 
     /**
+     * Up/down offsets of the layer zoomed by [scale] that keep the screen on the pages. [contentBottom]
+     * is the bottom of the last item of the list (list pixels) when it is laid out, else null.
+     *
+     * Zoomed, the list ends with the last page (the "Próximo" card shows only at 1x), so the list's
+     * own end and [maxOffset] already stop at its bottom. A list shorter than the screen (a short
+     * chapter) leaves empty rows under it: the offset is limited so the screen ends at [contentBottom].
+     * A page shorter than the zoomed screen cannot fill it: the screen then starts at its top.
+     */
+    fun offsetRange(viewportHeight: Int, scale: Float, contentBottom: Float?): ClosedFloatingPointRange<Float> {
+        val max = maxOffset(viewportHeight, scale)
+        if (contentBottom == null || contentBottom >= viewportHeight) return -max..max
+        val center = viewportHeight / 2f
+        // The bottom row on screen is center + (center - offset) / scale.
+        val lowest = (center - scale * (contentBottom - center)).coerceIn(-max, max)
+        return lowest..max
+    }
+
+    /**
      * Applies a vertical finger move [dy] (screen pixels, down = positive) to the strip zoomed by
      * [scale] and returns the new up/down offset of the zoomed layer.
      *

@@ -86,4 +86,28 @@ class StripZoomTest {
         assertEquals(0f, offsetY, 0.01f)
         assertEquals(-25f, scrolled, 0.01f)
     }
+
+    @Test
+    fun `zoomed, a list taller than the screen keeps the whole offset range`() {
+        // 2400 px screen at 2.5x: the layer moves up to 1800 px each way; the list end stops the bottom.
+        assertEquals(-1800f..1800f, StripZoom.offsetRange(2400, 2.5f, contentBottom = null))
+        assertEquals(-1800f..1800f, StripZoom.offsetRange(2400, 2.5f, contentBottom = 2400f))
+    }
+
+    @Test
+    fun `zoomed, a short chapter never shows past the bottom of its page`() {
+        // One page of 1440 px (Codex review of PR #44): the lowest offset puts its bottom at the bottom of the screen.
+        val range = StripZoom.offsetRange(2400, 2.5f, contentBottom = 1440f)
+
+        assertEquals(600f, range.start, 0.01f)
+        assertEquals(1800f, range.endInclusive, 0.01f)
+        assertEquals(1440f, StripPosition.shownRows(2400, 2.5f, range.start).endInclusive, 0.01f)
+    }
+
+    @Test
+    fun `zoomed, a page shorter than the zoomed screen shows from its top`() {
+        // 600 px of page, 960 rows on screen at 2.5x: it cannot fill the screen (accepted limit).
+        assertEquals(1800f..1800f, StripZoom.offsetRange(2400, 2.5f, contentBottom = 600f))
+    }
 }
+

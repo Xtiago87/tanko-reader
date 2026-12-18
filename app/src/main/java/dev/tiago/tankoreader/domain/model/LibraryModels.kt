@@ -67,7 +67,7 @@ data class SeriesSummary(
     val chapterCount: Int,
     /** Chapters completed or started; "47/52", "47 de 52 lidos". */
     val readCount: Int,
-    /** 0..1, readCount / chapterCount. */
+    /** 0..1, for the bar and the percent: 1 only when every chapter is finished (SeriesProgress, decision 10). */
     val fraction: Float,
     val status: SeriesStatus,
     val unit: ChapterUnit,
