@@ -21,7 +21,10 @@ import androidx.compose.ui.layout.onPlaced
  * when something consumes the moves, and a drag nothing used (a vertical swipe on a page that
  * cannot move, issue #43) reached it as a tap in the middle and toggled the controls.
  *
- * Nothing is consumed on the way, so the page pan, the pager and the list see the drag as before.
+ * A gesture with more than one finger is never a tap either (a pinch whose first finger stays still).
+ *
+ * The moves are never consumed, so the page pan, the pager and the list see the drag as before;
+ * only the down and the release of an accepted tap are, like `detectTapGestures`.
  * The travel is measured on the screen, not on the page: during a page-turn animation the page
  * slides under a finger that stays still, and that tap must still count.
  * [onTap] comes after the double-tap timeout when [onDoubleTap] is set.
@@ -35,11 +38,16 @@ internal fun Modifier.readerTaps(
     onPlaced { placed[0] = it }.pointerInput(key) {
         fun onScreen(position: Offset): Offset = placed[0]?.takeIf { it.isAttached }?.localToRoot(position) ?: position
 
-        /** The release of a tap that started at [down], or null when it was consumed, moved or left the bounds. */
+        /**
+         * The release of a tap that started at [down], or null when it was consumed, moved, left the
+         * bounds or another finger came down: a gesture with two fingers (a pinch) is never a tap,
+         * even when the first finger stays still. Nothing of the pinch is consumed here.
+         */
         suspend fun AwaitPointerEventScope.awaitTapUp(down: PointerInputChange): PointerInputChange? {
             val start = onScreen(down.position)
             while (true) {
                 val event = awaitPointerEvent()
+                if (event.changes.any { it.id != down.id }) return null
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return null
                 if (change.changedToUp()) return if (change.isConsumed) null else change
                 if (change.isConsumed || change.isOutOfBounds(size, extendedTouchPadding)) return null
