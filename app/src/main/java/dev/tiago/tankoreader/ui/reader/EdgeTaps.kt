@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 
@@ -47,7 +48,8 @@ enum class TapAction { PREVIOUS, NEXT, CONTROLS }
  *
  * While [ownsSwipes] is true (the pager is animating and does not take touches, see PagedReader),
  * a horizontal swipe is reported to [onSwipe] (finger movement in pixels, left = negative), so a
- * swipe during a page-turn animation still turns a page.
+ * swipe during a page-turn animation still turns a page. A drag the content below already used
+ * (a pan of a zoomed or wide page consumes its moves in the Main pass) is never also a swipe.
  */
 internal fun Modifier.edgeTaps(
     ownsSwipes: () -> Boolean = { false },
@@ -66,8 +68,12 @@ internal fun Modifier.edgeTaps(
             val swipes = latestOwnsSwipes()
             if (!edge && !swipes) return@awaitEachGesture
             var moved = false
+            // A move consumed by the content below (Main pass): seen on the same change one event later.
+            var lastMove: PointerInputChange? = null
+            var usedBelow = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (lastMove?.isConsumed == true) usedBelow = true
                 // A second finger: a pinch, not a tap.
                 if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
@@ -76,9 +82,10 @@ internal fun Modifier.edgeTaps(
                     if (!swipes) return@awaitEachGesture
                     moved = true
                 }
+                if (change.pressed) lastMove = change
                 if (!change.pressed) {
                     when {
-                        moved -> if (abs(travel.x) > abs(travel.y)) {
+                        moved -> if (!usedBelow && abs(travel.x) > abs(travel.y)) {
                             change.consume()
                             latestSwipe(travel.x)
                         }
