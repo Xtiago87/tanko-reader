@@ -1,6 +1,11 @@
 package dev.tiago.tankoreader.ui.reader
 
+import android.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -9,11 +14,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tiago.tankoreader.domain.model.FitMode
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
+import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import org.junit.Assert.assertEquals
@@ -35,8 +43,10 @@ class ReaderPagingInstrumentedTest {
 
     private var settledPage = 0
     private var controlsVisible = false
+    private var pages by mutableStateOf<Map<Int, PageImage>>(emptyMap())
+    private val settledTransforms = mutableListOf<Pair<Int, PageTransform>>()
 
-    private fun setReader(rtl: Boolean = false, vertical: Boolean = false) {
+    private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE) {
         val state = ReaderUiState.Ready(
             document = ReaderDocument(
                 documentId = 1,
@@ -56,6 +66,7 @@ class ReaderPagingInstrumentedTest {
             settings = ReadingSettings(
                 direction = if (rtl) ReadingDirection.RTL else ReadingDirection.LTR,
                 mode = if (vertical) ReadingMode.VERTICAL else ReadingMode.PAGED,
+                fit = fit,
             ),
             lockOrientation = false,
         )
@@ -64,12 +75,15 @@ class ReaderPagingInstrumentedTest {
                 ReaderTheme {
                     ReaderReadyContent(
                         state = state,
-                        pages = emptyMap(),
+                        pages = pages,
                         failed = emptySet(),
                         overlay = null,
                         sizes = emptyMap(),
                         savedTransform = { null },
-                        callbacks = ReaderCallbacks(onPageChanged = { settledPage = it }),
+                        callbacks = ReaderCallbacks(
+                            onPageChanged = { settledPage = it },
+                            onTransformSettled = { page, transform -> settledTransforms += page to transform },
+                        ),
                         modifier = Modifier.testTag("reader"),
                         onControlsVisibleChanged = { controlsVisible = it },
                     )
@@ -168,5 +182,39 @@ class ReaderPagingInstrumentedTest {
         val pageHeight = (size.width * 1.414f).toInt()
         val scrolled = 3 * size.height * 0.85f
         assertEquals(((scrolled + size.height / 2f) / pageHeight).toInt(), settledPage)
+    }
+
+    @Test
+    fun aDragThatPansAWidePageInHeightFitDoesNotTurnAnotherPage() {
+        setReader(fit = FitMode.HEIGHT)
+        // "Altura": every page twice as wide as the screen, opening at its left edge (LTR).
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+        val layout = PixelSize(size.width * 2, size.height)
+        val bitmap = createBitmap(layout.width / 4, layout.height / 4).apply { eraseColor(Color.WHITE) }
+        pages = (0 until 30).associateWith { PageImage(bitmap, layout) }
+        composeRule.waitForIdle()
+
+        composeRule.mainClock.autoAdvance = false
+        // Turn to page 1 with an edge tap; touch the middle of the incoming page before the
+        // animation ends, hold until it stops, then drag left: there is page left to the right.
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.onNodeWithTag("reader").performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            repeat(10) {
+                moveBy(Offset(-30f, 0f))
+                advanceEventTime(16)
+            }
+            up()
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        // The drag moved the image of page 1 and did not turn another page.
+        assertEquals(1, settledPage)
+        val (page, transform) = settledTransforms.last()
+        assertEquals(1, page)
+        assertTrue("page 1 was panned: $transform", transform.centerX > PageTransform.initial(layout, PixelSize(size.width, size.height), rtl = false).centerX)
     }
 }
