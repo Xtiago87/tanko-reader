@@ -3,7 +3,7 @@ package dev.tiago.tankoreader.domain.progress
 import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.model.ResumePoint
 import dev.tiago.tankoreader.domain.model.SeriesStatus
-import kotlin.math.roundToInt
+import kotlin.math.floor
 
 /** Saved progress of one file, independent of Room (maps 1:1 from ReadingProgress). */
 data class ProgressRecord(
@@ -110,8 +110,17 @@ object SeriesProgress {
             }
         }.toFloat()
 
-    /** The percent shown next to the series bar. */
-    fun percent(fraction: Float, @Suppress("UNUSED_PARAMETER") status: SeriesStatus): Int = (fraction * 100).roundToInt()
+    /**
+     * The percent shown for a series, group or library item (decision 10): 100 only when [status] is
+     * COMPLETED; otherwise rounded down and at most 99, so 99.6% in progress never reads "100%".
+     * A float a hair below a whole percent (0.8 as 79.99998) still counts as that percent.
+     */
+    fun percent(fraction: Float, status: SeriesStatus): Int {
+        if (status == SeriesStatus.COMPLETED) return 100
+        return floor(fraction * 100.0 + PERCENT_EPSILON).toInt().coerceIn(0, 99)
+    }
+
+    private const val PERCENT_EPSILON = 1e-4
 
     private fun firstNotRead(states: List<ChapterState>, from: Int): Int? =
         (from until states.size).firstOrNull { states[it] !is ChapterState.Read }
