@@ -30,8 +30,10 @@ class ZoomOverlay(val page: Int, val transform: PageTransform, val tile: ZoomTil
 data class PageSpec(val viewport: PixelSize, val fit: FitMode, val vertical: Boolean)
 
 /**
- * Keeps the pages around the current one rendered at the screen's real pixel size: 2 ahead and
- * 1 behind (AGENTS.md §5), dropping bitmaps that leave the window. Re-renders the visible region
+ * Keeps the pages around the focus page rendered at the screen's real pixel size: 2 ahead and
+ * 1 behind (AGENTS.md §5), dropping bitmaps that leave the window. The focus is the settled page,
+ * or the page a running page-turn animation goes to ([setTargetPage]): quick taps render where the
+ * reader is heading. Re-renders the visible region
  * at full resolution when a page is zoomed. A page that fails shows an error instead of crashing;
  * running out of memory shrinks the window and tries again (issue #14, item 2).
  *
@@ -59,10 +61,14 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
 
     private var document: RenderedDocument? = null
     private var spec: PageSpec? = null
-    private var current = 0
+    /** Center of the pre-load window: the settled page, or where the running animation goes. */
+    private var focus = 0
 
-    /** Pages on screen besides [current] (vertical mode can show several), always kept rendered. */
+    /** Pages on screen besides [focus] (vertical mode can show several), always kept rendered. */
     private var visible: IntRange = IntRange.EMPTY
+
+    /** Paged mode: pages the pager draws mid-animation. Kept if already rendered, never rendered for this. */
+    private var shown: IntRange = IntRange.EMPTY
     private var ahead = AHEAD
     private var behind = BEHIND
     private val cache = mutableMapOf<Int, PageImage>()
@@ -77,7 +83,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     fun attach(doc: RenderedDocument, startPage: Int) {
         document?.close()
         document = doc
-        current = startPage
+        focus = startPage
         worker = worker ?: scope.launch {
             for (signal in wake) {
                 while (isActive) {
@@ -107,25 +113,45 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         wake.trySend(Unit)
     }
 
-    fun setCurrentPage(page: Int) {
-        if (page == current) return
-        current = page
-        val doc = document ?: return
-        val window = PageWindow.keep(page, doc.pageCount, ahead, behind, visible)
-        if (cache.keys.retainAll { it in window }) publish()
+    /** The page the reader settled on. */
+    fun setCurrentPage(page: Int) = setTargetPage(page)
+
+    /**
+     * The page the reader is going to: a page-turn animation's target while it runs (quick taps move
+     * it several pages ahead of what is on screen), then the settled page.
+     */
+    fun setTargetPage(page: Int) {
+        if (page == focus) return
+        focus = page
         if (_overlay.value?.page != page) clearOverlay()
-        wake.trySend(Unit)
+        windowChanged()
     }
 
-    /** Vertical mode: the pages on screen; they stay rendered even when [current] is the last of them. */
+    /** Vertical mode: the pages on screen; they stay rendered even when [focus] is the last of them. */
     fun setVisiblePages(pages: IntRange) {
         if (pages == visible) return
         visible = pages
+        windowChanged()
+    }
+
+    /** Paged mode: the pages the pager is drawing (during an animation, the ones it passes over). */
+    fun setShownPages(pages: IntRange) {
+        if (pages == shown) return
+        shown = pages
+        windowChanged()
+    }
+
+    /** Drops the bitmaps that left the window, then renders what is missing. */
+    private fun windowChanged() {
         val doc = document ?: return
-        val window = PageWindow.keep(current, doc.pageCount, ahead, behind, visible)
+        val window = PageWindow.keep(focus, doc.pageCount, ahead, behind, visible, shown)
         if (cache.keys.retainAll { it in window }) publish()
         wake.trySend(Unit)
     }
+
+    /** Pages worth rendering: the pre-load window around [focus] and the [visible] pages. */
+    private fun wanted(doc: RenderedDocument, page: Int): Boolean =
+        page in PageWindow.keep(focus, doc.pageCount, ahead, behind, visible)
 
     /** A page failed to show: clear its error and try again (e.g. after memory was freed). */
     fun retry(page: Int) {
@@ -241,7 +267,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private fun nextMissing(): Pair<Int, PageSpec>? {
         val doc = document ?: return null
         val target = spec ?: return null
-        val page = PageWindow.loadOrder(current, doc.pageCount, ahead, behind, visible)
+        val page = PageWindow.loadOrder(focus, doc.pageCount, ahead, behind, visible)
             .firstOrNull { it !in cache && it !in failedPages } ?: return null
         return page to target
     }
@@ -274,7 +300,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             return
         }
         val stillWanted = doc === document && target == spec &&
-            page in PageWindow.keep(current, doc.pageCount, ahead, behind, visible)
+            wanted(doc, page)
         if (stillWanted) {
             // Starts the GPU upload now instead of on the first frame that shows the page (no jank mid-swipe).
             image.bitmap.prepareToDraw()
@@ -291,7 +317,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         clearOverlay()
         clearStrip()
         // The pages on screen stay: dropping them would only show blank space and render them again.
-        cache.keys.retainAll { it == current || it in visible }
+        cache.keys.retainAll { it == focus || it in visible }
         publish()
         if (!outOfMemory.add(page)) {
             failedPages += page

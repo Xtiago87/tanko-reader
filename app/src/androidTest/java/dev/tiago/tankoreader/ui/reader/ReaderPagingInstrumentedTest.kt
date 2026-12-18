@@ -45,6 +45,7 @@ class ReaderPagingInstrumentedTest {
     private var controlsVisible = false
     private var pages by mutableStateOf<Map<Int, PageImage>>(emptyMap())
     private val settledTransforms = mutableListOf<Pair<Int, PageTransform>>()
+    private val targets = mutableListOf<Int>()
 
     private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE) {
         val state = ReaderUiState.Ready(
@@ -82,6 +83,7 @@ class ReaderPagingInstrumentedTest {
                         savedTransform = { null },
                         callbacks = ReaderCallbacks(
                             onPageChanged = { settledPage = it },
+                            onTargetPage = { targets += it },
                             onTransformSettled = { page, transform -> settledTransforms += page to transform },
                         ),
                         modifier = Modifier.testTag("reader"),
@@ -120,6 +122,24 @@ class ReaderPagingInstrumentedTest {
         tapInARow(x = 0.9f, times = 6, intervalMs = 100)
 
         assertEquals(6, settledPage)
+    }
+
+    @Test
+    fun tenQuickEdgeTapsPreloadWhereTheAnimationGoesBeforeItSettles() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        repeat(10) {
+            composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+            composeRule.mainClock.advanceTimeBy(100)
+        }
+
+        // Still animating: the reader has not settled, but the loader already centers on page 10.
+        assertEquals(0, settledPage)
+        assertEquals(10, targets.last())
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(10, settledPage)
     }
 
     @Test

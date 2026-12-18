@@ -115,6 +115,8 @@ fun ReaderScreen(
                     callbacks = ReaderCallbacks(
                         onSpecChanged = viewModel.loader::setSpec,
                         onPageChanged = viewModel::onPageChanged,
+                        onTargetPage = viewModel.loader::setTargetPage,
+                        onShownPages = viewModel.loader::setShownPages,
                         onTransformStarted = viewModel::onTransformStarted,
                         onTransformSettled = viewModel::onTransformSettled,
                         onTransformRestored = viewModel::onTransformRestored,
@@ -141,6 +143,10 @@ fun ReaderScreen(
 class ReaderCallbacks(
     val onSpecChanged: (PageSpec) -> Unit = {},
     val onPageChanged: (index: Int) -> Unit = {},
+    /** Paged mode: the page the pager is going to (a page-turn animation's target, then the settled page). */
+    val onTargetPage: (index: Int) -> Unit = {},
+    /** Paged mode: the pages the pager draws right now (during an animation, the ones it passes over). */
+    val onShownPages: (IntRange) -> Unit = {},
     val onTransformStarted: (page: Int) -> Unit = {},
     val onTransformSettled: (page: Int, PageTransform) -> Unit = { _, _ -> },
     val onTransformRestored: (page: Int, PageTransform) -> Unit = { _, _ -> },
@@ -323,11 +329,26 @@ private fun PagedReader(
     val rtl = state.settings.direction == ReadingDirection.RTL
     val scope = rememberCoroutineScope()
     val latestOnPageChanged by rememberUpdatedState(callbacks.onPageChanged)
+    val latestOnTargetPage by rememberUpdatedState(callbacks.onTargetPage)
+    val latestOnShownPages by rememberUpdatedState(callbacks.onShownPages)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { latestOnPageChanged(it) }
     }
+    // Quick taps send the animation several pages ahead of what is on screen: pages are pre-loaded
+    // around where it goes, not around the page it left (those in between are passed over).
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.targetPage }.distinctUntilChanged().collect { latestOnTargetPage(it) }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow {
+            val drawn = pagerState.layoutInfo.visiblePagesInfo.map { it.index }
+            if (drawn.isEmpty()) IntRange.EMPTY else drawn.min()..drawn.max()
+        }.distinctUntilChanged().collect { latestOnShownPages(it) }
+    }
+    // Vertical mode has no pager: the pages it left on screen must not stay pinned.
+    DisposableEffect(pagerState) { onDispose { latestOnShownPages(IntRange.EMPTY) } }
     LaunchedEffect(pagerState, hasNext) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) },

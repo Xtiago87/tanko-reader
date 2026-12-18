@@ -44,4 +44,21 @@ class PageWindowTest {
 
         assertTrue(keep == setOf(0, 1))
     }
+
+    @Test
+    fun `quick taps move the window to the page the animation goes to`() {
+        // Settled on 3, ten taps: the animation heads to 13. Pages 3 to 11 are passed over, not rendered.
+        val order = PageWindow.loadOrder(current = 13, pageCount = 40, ahead = 2, behind = 1, visible = IntRange.EMPTY)
+
+        assertEquals(listOf(13, 14, 15, 12), order)
+    }
+
+    @Test
+    fun `pages the pager is drawing keep their bitmap but are not rendered for that`() {
+        val keep = PageWindow.keep(current = 13, pageCount = 40, ahead = 2, behind = 1, visible = IntRange.EMPTY, shown = 3..4)
+        val order = PageWindow.loadOrder(current = 13, pageCount = 40, ahead = 2, behind = 1, visible = IntRange.EMPTY)
+
+        assertEquals(setOf(3, 4, 12, 13, 14, 15), keep)
+        assertFalse(3 in order || 4 in order)
+    }
 }
