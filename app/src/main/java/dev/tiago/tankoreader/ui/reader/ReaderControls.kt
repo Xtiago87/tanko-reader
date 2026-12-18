@@ -152,7 +152,7 @@ fun ReaderBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.space4)
-                .height(36.dp),
+                .height(BottomBarMetrics.LABEL_ROW_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -168,7 +168,9 @@ fun ReaderBottomBar(
             pageCount = pageCount,
             rtl = rtl,
             onSeek = onSeek,
-            modifier = Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = Spacing.space5),
+            // More room than the mockup's 20 dp: the page bubble rises above the track and, on the
+            // first pages, sits right over "Pág. 1 de 8" (visual QA of PR #39).
+            modifier = Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = BottomBarMetrics.SLIDER_TOP_DP.dp),
         )
         Row(
             modifier = Modifier
@@ -377,12 +379,32 @@ fun PageSlider(
     }
 }
 
+/**
+ * Vertical layout of the bottom bar around the page bubble (dp). The bubble (labelMedium, 16 dp
+ * line, 4 dp padding above and below) floats [BUBBLE_GAP_DP] above the track, so it reaches up into
+ * the "Pág. X de Y" row; [SLIDER_TOP_DP] keeps it clear of the label ([bubbleClearance]).
+ */
+internal object BottomBarMetrics {
+    const val LABEL_ROW_DP = 36
+    const val LABEL_LINE_DP = 16
+    const val BUBBLE_HEIGHT_DP = 16 + 4 + 4
+    const val BUBBLE_GAP_DP = 10
+    const val SLIDER_TOP_DP = 32
+
+    /** Space between the bottom of the "Pág." text (centered in its row) and the top of the bubble. */
+    fun bubbleClearance(sliderTop: Int = SLIDER_TOP_DP): Int {
+        val labelBottom = (LABEL_ROW_DP + LABEL_LINE_DP) / 2
+        val bubbleTop = LABEL_ROW_DP + sliderTop - BUBBLE_GAP_DP - BUBBLE_HEIGHT_DP
+        return bubbleTop - labelBottom
+    }
+}
+
 /** Page number above the thumb (inverseSurface balloon, radius 8). */
 @Composable
 private fun PageBubble(number: Int, centerX: Float, modifier: Modifier = Modifier) {
     var widthPx by remember { mutableIntStateOf(0) }
     var heightPx by remember { mutableIntStateOf(0) }
-    val gap = with(LocalDensity.current) { 10.dp.roundToPx() }
+    val gap = with(LocalDensity.current) { BottomBarMetrics.BUBBLE_GAP_DP.dp.roundToPx() }
     Text(
         text = number.toString(),
         style = MaterialTheme.typography.labelMedium.copy(
