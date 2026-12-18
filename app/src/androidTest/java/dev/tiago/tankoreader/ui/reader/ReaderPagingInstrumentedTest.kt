@@ -342,4 +342,76 @@ class ReaderPagingInstrumentedTest {
             card.width > 0f && card.height > 0f && screen.contains(card.topLeft) && card.bottom <= screen.bottom && card.right <= screen.right,
         )
     }
+
+    /**
+     * Zoomed (double tap, 2.5x), finger drags up the strip just past the end of the list: by the
+     * whole height of its [pageCount] pages (not rendered: placeholders of the A-series fallback,
+     * width × 1.414) at 2.5x, plus a fifth of a screen, which moves the zoomed layer only part of the
+     * way down. Each drag moves at most 60% of the screen in [movesPerDrag] frames, then holds the
+     * finger still for [holdMs] before lifting it. Nothing touches the screen afterwards.
+     */
+    private fun zoomedDragsToTheEndOfTheList(pageCount: Int, movesPerDrag: Int, holdMs: Long) {
+        val reader = composeRule.onNodeWithTag("reader")
+        reader.performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+        val size = reader.fetchSemanticsNode().size
+        val pageHeight = (size.width * 1.414f).toInt()
+        var left = pageCount * pageHeight * 2.5f + size.height * 0.2f
+        while (left > 0f) {
+            val drag = minOf(left, size.height * 0.6f)
+            left -= drag
+            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+            repeat(movesPerDrag) {
+                reader.performTouchInput { moveBy(Offset(0f, -drag / movesPerDrag)) }
+                composeRule.mainClock.advanceTimeByFrame()
+            }
+            composeRule.mainClock.advanceTimeBy(holdMs)
+            reader.performTouchInput { up() }
+            composeRule.waitForIdle()
+        }
+    }
+
+    /** The "Próximo" card's text is on screen, whole (bounds are clipped: off screen is an empty rectangle). */
+    private fun assertTheNextCardIsOnScreen() {
+        val screen = composeRule.onNodeWithTag("reader").fetchSemanticsNode().boundsInRoot
+        val texts = composeRule.onAllNodesWithText("Próximo: cap. 02").fetchSemanticsNodes()
+        assertTrue("the card's text is composed", texts.isNotEmpty())
+        val card = texts.first().boundsInRoot
+        assertTrue(
+            "the card's text is on screen, whole: $card in $screen",
+            card.width > 0f && card.height > 0f && screen.contains(card.topLeft) && card.bottom <= screen.bottom && card.right <= screen.right,
+        )
+    }
+
+    @Test
+    fun inVerticalModeZoomedASlowDragToTheEndShowsTheNextCardOnceTheFingerLifts() {
+        // Visual QA of PR #44: zoomed, a slow drag that stops at the end of the list (finger still
+        // 0.6 s, then lifted) left the screen black, with no card, until more drags.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 12, holdMs = 600)
+
+        // Like at 1x: the card shows within a moment of the list stopping, before the next chapter opens.
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        assertTheNextCardIsOnScreen()
+        assertEquals(emptyList<Long>(), opened)
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertEquals(listOf(2L), opened)
+    }
+
+    @Test
+    fun inVerticalModeZoomedQuickSwipesToTheEndShowTheNextCardWhenTheStripStops() {
+        // Visual QA of PR #44: zoomed, quick swipes (flings) to the end and then nothing: black for
+        // 13 s on the tablet, until one more swipe.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        zoomedDragsToTheEndOfTheList(pageCount = 3, movesPerDrag = 3, holdMs = 0)
+
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        assertTheNextCardIsOnScreen()
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertEquals(listOf(2L), opened)
+    }
 }
