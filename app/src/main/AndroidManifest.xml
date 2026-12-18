@@ -20,7 +20,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.TankoReader">
+            android:theme="@style/Theme.TankoReader.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

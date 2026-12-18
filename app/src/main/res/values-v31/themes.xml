@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same themes as values/, plus the Android 12+ splash background. -->
+    <!--
+        Same themes as values/, plus the Android 12+ splash background. Versions before the
+        core-splashscreen themes persisted these names as the splash theme; keeping the attributes
+        means the first cold start after an update still opens with the right background.
+    -->
     <style name="Theme.TankoReader" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 
     <style name="Theme.TankoReader.Light" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:windowSplashScreenBackground">@android:color/white</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_light</item>
     </style>
 
     <style name="Theme.TankoReader.System" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background_system</item>
         <item name="android:windowSplashScreenBackground">@color/window_background_system</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_system</item>
     </style>
 </resources>
