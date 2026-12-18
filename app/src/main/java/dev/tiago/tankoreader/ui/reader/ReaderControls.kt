@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -168,9 +170,11 @@ fun ReaderBottomBar(
             pageCount = pageCount,
             rtl = rtl,
             onSeek = onSeek,
+            // The row reaches the screen edges (out of the back gesture); the track keeps its margins.
+            trackInset = Spacing.space6,
             // More room than the mockup's 20 dp: the page bubble rises above the track and, on the
             // first pages, sits right over "Pág. 1 de 8" (visual QA of PR #39).
-            modifier = Modifier.padding(start = Spacing.space6, end = Spacing.space6, top = BottomBarMetrics.SLIDER_TOP_DP.dp),
+            modifier = Modifier.padding(top = BottomBarMetrics.SLIDER_TOP_DP.dp),
         )
         Row(
             modifier = Modifier
@@ -270,6 +274,11 @@ private fun QuickAction(
  * Page slider (design-tokens §6): 4 dp track, accent active part, 4×28 dp thumb, page bubble.
  * In RTL it mirrors: page 1 on the right and the active part grows from the right. Dragging moves
  * the bubble; the page jumps when the finger lifts, so the pager does not render every page on the way.
+ *
+ * The touch row spans the whole width and is excluded from the system gestures: at the first or last
+ * page the thumb sits in the back-gesture area of the screen edge, and dragging it closed the reader
+ * (visual QA of PR #39). Only this 28 dp row is excluded (Android caps exclusions at 200 dp per edge).
+ * The track is drawn [trackInset] in from each side; a touch in the margin counts as the track's end.
  */
 @Composable
 fun PageSlider(
@@ -278,6 +287,7 @@ fun PageSlider(
     rtl: Boolean,
     onSeek: (page: Int) -> Unit,
     modifier: Modifier = Modifier,
+    trackInset: Dp = 0.dp,
 ) {
     var dragging by remember { mutableStateOf<Int?>(null) }
     val shown = (dragging ?: page).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
@@ -292,6 +302,7 @@ fun PageSlider(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(28.dp)
+                .systemGestureExclusion()
                 .semantics {
                     contentDescription = sliderLabel
                     progressBarRangeInfo = ProgressBarRangeInfo(
@@ -305,15 +316,17 @@ fun PageSlider(
                     }
                 },
         ) {
+            val density = LocalDensity.current
             val widthPx = constraints.maxWidth.toFloat()
+            val insetPx = with(density) { trackInset.toPx() }.coerceAtMost(widthPx / 2f)
+            val trackPx = widthPx - 2 * insetPx
             fun pageAt(x: Float): Int {
-                if (pageCount <= 1 || widthPx <= 0f) return 0
-                val fraction = (x / widthPx).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
+                if (pageCount <= 1 || trackPx <= 0f) return 0
+                val fraction = ((x - insetPx) / trackPx).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
                 return (fraction * (pageCount - 1)).roundToInt()
             }
             val fraction = if (pageCount <= 1) 0f else shown / (pageCount - 1).toFloat()
-            val thumbX = widthPx * if (rtl) 1f - fraction else fraction
-            val density = LocalDensity.current
+            val thumbX = insetPx + trackPx * if (rtl) 1f - fraction else fraction
 
             Box(
                 Modifier
@@ -339,15 +352,17 @@ fun PageSlider(
                 Box(
                     Modifier
                         .align(Alignment.CenterStart)
+                        .padding(horizontal = trackInset)
                         .fillMaxWidth()
                         .height(4.dp)
                         .background(track, RoundedCornerShape(2.dp)),
                 )
                 with(density) {
-                    val activeWidth = if (rtl) widthPx - thumbX else thumbX
+                    val activeWidth = if (rtl) widthPx - insetPx - thumbX else thumbX - insetPx
                     Box(
                         Modifier
                             .align(if (rtl) Alignment.CenterEnd else Alignment.CenterStart)
+                            .padding(horizontal = trackInset)
                             .width(activeWidth.toDp())
                             .height(4.dp)
                             .background(accent, RoundedCornerShape(2.dp)),
@@ -368,7 +383,7 @@ fun PageSlider(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = trackInset), horizontalArrangement = Arrangement.SpaceBetween) {
             val first = "1"
             val last = pageCount.toString()
             val style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS)
