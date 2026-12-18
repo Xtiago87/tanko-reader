@@ -14,12 +14,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.swipeLeft
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.FitMode
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingDirection
@@ -50,8 +52,9 @@ class ReaderPagingInstrumentedTest {
     private var pages by mutableStateOf<Map<Int, PageImage>>(emptyMap())
     private val settledTransforms = mutableListOf<Pair<Int, PageTransform>>()
     private val targets = mutableListOf<Int>()
+    private val opened = mutableListOf<Long>()
 
-    private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE) {
+    private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE, next: ChapterRef? = null, pageCount: Int = 30) {
         val state = ReaderUiState.Ready(
             document = ReaderDocument(
                 documentId = 1,
@@ -63,10 +66,10 @@ class ReaderPagingInstrumentedTest {
                 folderPath = "Mangá/Kaiju",
                 sizeBytes = 1,
                 startPage = 0,
-                next = null,
+                next = next,
                 previous = null,
             ),
-            pageCount = 30,
+            pageCount = pageCount,
             currentPage = 0,
             settings = ReadingSettings(
                 direction = if (rtl) ReadingDirection.RTL else ReadingDirection.LTR,
@@ -89,6 +92,7 @@ class ReaderPagingInstrumentedTest {
                             onPageChanged = { settledPage = it },
                             onTargetPage = { targets += it },
                             onTransformSettled = { page, transform -> settledTransforms += page to transform },
+                            onOpenChapter = { opened += it },
                         ),
                         modifier = Modifier.testTag("reader"),
                         onControlsVisibleChanged = { controlsVisible = it },
@@ -301,5 +305,38 @@ class ReaderPagingInstrumentedTest {
         val (page, transform) = settledTransforms.last()
         assertEquals(1, page)
         assertTrue("page 1 was panned: $transform", transform.centerX > PageTransform.initial(layout, PixelSize(size.width, size.height), rtl = false).centerX)
+    }
+
+    @Test
+    fun inVerticalModeZoomedTheEndOfTheChapterShowsTheNextCardBeforeOpeningIt() {
+        // Issue #43, bug 2: zoomed in (double tap, 2.5x), the end of the chapter stayed black and the
+        // next chapter opened without the "Próximo" card ever showing.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        val reader = composeRule.onNodeWithTag("reader")
+        reader.performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+
+        // Zoomed pans down to the very end of the strip, frame by frame like a finger (the reader
+        // sees the strip moving), and then some more: the end stops the strip.
+        repeat(45) {
+            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+            repeat(6) {
+                reader.performTouchInput { moveBy(Offset(0f, -height * 0.1f)) }
+                composeRule.mainClock.advanceTimeByFrame()
+            }
+            reader.performTouchInput { up() }
+            composeRule.waitForIdle()
+        }
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(2L), opened)
+        val screen = reader.fetchSemanticsNode().boundsInRoot
+        // Clipped to the screen: an empty rectangle is a text that is not on screen at all.
+        val card = composeRule.onNodeWithText("Próximo: cap. 02").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "the card's text is on screen, whole: $card in $screen",
+            card.width > 0f && card.height > 0f && screen.contains(card.topLeft) && card.bottom <= screen.bottom && card.right <= screen.right,
+        )
     }
 }
