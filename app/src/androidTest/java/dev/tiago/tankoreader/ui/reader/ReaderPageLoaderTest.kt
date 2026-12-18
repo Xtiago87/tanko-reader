@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 
 /**
  * The pre-load window during quick taps (visual QA of PR #39): it follows the page the animation
- * goes to.
+ * goes to, and a render of a page that was passed over is cancelled so the target comes first.
  */
 @RunWith(AndroidJUnit4::class)
 class ReaderPageLoaderTest {
@@ -67,6 +67,21 @@ class ReaderPageLoaderTest {
         awaitPages(setOf(9, 10, 11, 12))
         assertEquals(10, document.calls.first())
         assertTrue("pages passed over are not rendered: ${document.calls}", document.calls.none { it in 3..8 })
+    }
+
+    @Test
+    fun aRenderOfAPagePassedOverIsCancelledAndTheTargetComesFirst() = onMain {
+        val stuck = document.hold(3)
+        open(startPage = 1)
+        // Page 3 (two ahead) is being rendered when the taps send the animation to page 10.
+        stuck.started.await()
+
+        loader.setTargetPage(10)
+
+        awaitPages(setOf(9, 10, 11, 12))
+        assertTrue("the render of page 3 was cancelled", stuck.cancelled.isCompleted)
+        assertEquals(10, document.calls[document.calls.indexOf(3) + 1])
+        assertFalse(3 in loader.pages.value)
     }
 
     @Test

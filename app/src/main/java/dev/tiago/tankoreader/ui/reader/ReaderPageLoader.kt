@@ -33,7 +33,7 @@ data class PageSpec(val viewport: PixelSize, val fit: FitMode, val vertical: Boo
  * Keeps the pages around the focus page rendered at the screen's real pixel size: 2 ahead and
  * 1 behind (AGENTS.md §5), dropping bitmaps that leave the window. The focus is the settled page,
  * or the page a running page-turn animation goes to ([setTargetPage]): quick taps render where the
- * reader is heading. Re-renders the visible region
+ * reader is heading, and a render of a page that was skipped is cancelled. Re-renders the visible region
  * at full resolution when a page is zoomed. A page that fails shows an error instead of crashing;
  * running out of memory shrinks the window and tries again (issue #14, item 2).
  *
@@ -79,6 +79,10 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
     private var stripJob: Job? = null
     private var worker: Job? = null
 
+    /** The render in progress and its page: cancelled when the page leaves the window (skipped). */
+    private var renderJob: Job? = null
+    private var rendering: Int? = null
+
     /** Takes ownership of [doc] (closed by [close]) and starts rendering around [startPage]. */
     fun attach(doc: RenderedDocument, startPage: Int) {
         document?.close()
@@ -88,7 +92,12 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             for (signal in wake) {
                 while (isActive) {
                     val (page, target) = nextMissing() ?: break
-                    render(page, target)
+                    rendering = page
+                    val job = scope.launch { render(page, target) }
+                    renderJob = job
+                    job.join()
+                    rendering = null
+                    renderJob = null
                 }
             }
         }
@@ -110,6 +119,8 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         clearOverlay()
         clearStrip()
         publish()
+        // A render for the old layout would be thrown away when it ends.
+        renderJob?.cancel()
         wake.trySend(Unit)
     }
 
@@ -141,11 +152,14 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         windowChanged()
     }
 
-    /** Drops the bitmaps that left the window, then renders what is missing. */
+    /** Drops the bitmaps and the render that left the window, then renders what is missing. */
     private fun windowChanged() {
         val doc = document ?: return
         val window = PageWindow.keep(focus, doc.pageCount, ahead, behind, visible, shown)
         if (cache.keys.retainAll { it in window }) publish()
+        // A page passed over by quick taps (even one the pager still draws): its render would hold
+        // the render thread while the target waits.
+        if (rendering?.let { !wanted(doc, it) } == true) renderJob?.cancel()
         wake.trySend(Unit)
     }
 
@@ -246,6 +260,7 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
         stripJob?.cancel()
         _stripOverlay.value = null
         worker?.cancel()
+        renderJob?.cancel()
         wake.close()
         document?.close()
         document = null
@@ -295,7 +310,8 @@ class ReaderPageLoader(private val scope: CoroutineScope) {
             }
             return
         } catch (e: CancellationException) {
-            // A document closed mid-dispatch surfaces as a cancellation: only our scope may stop the worker.
+            // A skipped page (its job was cancelled) or a document closed mid-dispatch: only our
+            // scope may stop the worker.
             if (!scope.isActive) throw e
             return
         }
