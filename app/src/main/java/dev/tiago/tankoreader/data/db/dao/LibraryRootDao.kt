@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.flow.Flow
 
@@ -53,4 +54,8 @@ interface LibraryRootDao {
 
     @Query("UPDATE library_root SET series_sort = :sort WHERE id = :id")
     suspend fun updateSeriesSort(id: Long, sort: SeriesSort)
+
+    // #15 (reading settings): section default direction.
+    @Query("UPDATE library_root SET default_direction = :direction WHERE id = :id")
+    suspend fun updateDefaultDirection(id: Long, direction: ReadingDirection)
 }
