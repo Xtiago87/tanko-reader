@@ -46,6 +46,10 @@ enum class TapAction { PREVIOUS, NEXT, CONTROLS }
  * Runs in the Initial pass and consumes only the lift of a finger that did not move: swipes from
  * the edge, pinches and taps in the middle go on as before.
  *
+ * The page turns only on a real lift. A cancel (the system took the touch for its back gesture, so
+ * the app never sees the finger lift) does nothing: Compose delivers it as a release that is already
+ * consumed when it reaches the first pass, and a lift that something else consumed is not ours either.
+ *
  * While [ownsSwipes] is true (the pager is animating and does not take touches, see PagedReader),
  * a horizontal swipe is reported to [onSwipe] (finger movement in pixels, left = negative), so a
  * swipe during a page-turn animation still turns a page. A drag the content below already used
@@ -84,6 +88,8 @@ internal fun Modifier.edgeTaps(
                 }
                 if (change.pressed) lastMove = change
                 if (!change.pressed) {
+                    // Cancelled (system back gesture) or taken by someone else: neither a tap nor a swipe.
+                    if (change.isConsumed) return@awaitEachGesture
                     when {
                         moved -> if (!usedBelow && abs(travel.x) > abs(travel.y)) {
                             change.consume()
