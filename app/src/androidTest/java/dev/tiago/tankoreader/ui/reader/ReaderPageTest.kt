@@ -1,0 +1,130 @@
+package dev.tiago.tankoreader.ui.reader
+
+import android.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performTouchInput
+import androidx.core.graphics.createBitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tiago.tankoreader.render.PixelSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** [ReaderPage] when the layout changes under it (PR #39 review, items 4 and 5) and edge taps (visual QA). */
+@RunWith(AndroidJUnit4::class)
+class ReaderPageTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val viewport = PixelSize(400, 600)
+    private val pageFit = PixelSize(400, 560)
+    private val heightFit = PixelSize(429, 600)
+    private var image by mutableStateOf<PageImage?>(null)
+    private var settled: PageTransform? = null
+    private var restored: PageTransform? = null
+    private var saved: PageTransform? = null
+    private val taps = mutableListOf<Float>()
+    private var centerTaps = 0
+
+    private fun page(layout: PixelSize) =
+        PageImage(createBitmap(layout.width, layout.height).apply { eraseColor(Color.WHITE) }, layout)
+
+    private fun setPage() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            // Like the reader: edge taps are handled by a fixed layer above the page.
+            Box(Modifier.edgeTaps { taps += it }.requiredSize(with(density) { viewport.width.toDp() }, with(density) { viewport.height.toDp() })) {
+                ReaderPage(
+                    image = image,
+                    failed = false,
+                    overlay = null,
+                    viewport = viewport,
+                    rtl = false,
+                    restore = { saved },
+                    isCurrent = true,
+                    onTransformStarted = {},
+                    onTransformSettled = { settled = it },
+                    onTransformRestored = { restored = it },
+                    onCenterTap = { centerTaps++ },
+                    onRetry = {},
+                    modifier = Modifier.testTag("page"),
+                )
+            }
+        }
+    }
+
+    private fun doubleTapCenter() {
+        composeRule.onNodeWithTag("page").performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun doubleTapAfterAFitChangeUsesTheNewPageSize() {
+        image = page(pageFit)
+        setPage()
+        doubleTapCenter()
+        doubleTapCenter()
+
+        // "Altura" without rotating: wider page, opening at its left edge.
+        image = page(heightFit)
+        composeRule.waitForIdle()
+        doubleTapCenter()
+
+        val opened = PageTransform.initial(heightFit, viewport, rtl = false)
+        assertEquals(opened.doubleTap(200f, 300f, heightFit, viewport, rtl = false), settled)
+    }
+
+    @Test
+    fun doubleTapBeforeTheBitmapArrivesDoesNothingAndWorksOnceItDoes() {
+        setPage()
+        doubleTapCenter()
+        assertNull(settled)
+
+        image = page(pageFit)
+        composeRule.waitForIdle()
+        doubleTapCenter()
+
+        assertEquals(PageTransform.DOUBLE_TAP_SCALE, settled?.scale)
+    }
+
+    @Test
+    fun aZoomRestoredAfterRotationAsksForItsSharpRegionWithoutAGesture() {
+        saved = PageTransform(scale = 3f, centerX = 0.4f, centerY = 0.6f)
+        setPage()
+        composeRule.waitForIdle()
+        assertNull(restored)
+
+        // The page arrives at its new layout (e.g. after rotation): no touch at all.
+        image = page(pageFit)
+        composeRule.waitForIdle()
+
+        assertEquals(saved!!.clamped(pageFit, viewport), restored)
+        assertNull(settled)
+    }
+
+    @Test
+    fun aQuickDoubleTapOnAnEdgeTurnsTwoPagesAndDoesNotZoom() {
+        image = page(pageFit)
+        setPage()
+
+        composeRule.onNodeWithTag("page").performTouchInput { doubleClick(percentOffset(0.9f, 0.5f)) }
+        composeRule.waitForIdle()
+
+        assertEquals(2, taps.size)
+        assertNull(settled)
+    }
+}

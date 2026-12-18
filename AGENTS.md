@@ -79,15 +79,18 @@ Performance (obrigatório):
 - **Uma página por tela** como padrão em todos os aparelhos. Tablet é usado **em pé**.
 - Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela); **"Largura"** (preenche a largura e rola na vertical, sem cortar as laterais); **"Altura"** (preenche a altura, corta as laterais e permite arrastar na horizontal). Lembrado por série.
 - Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
+- Em "Largura", o arraste vertical só rola a página (também na borda de baixo); virar a página é swipe horizontal ou toque nas bordas. Só no modo vertical (webtoon) o arraste vertical passa de página.
 - **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
 - **UI imersiva**: fundo preto, barras do sistema escondidas; um toque no centro mostra controles (título, slider de página, configurações rápidas).
-- **Travar orientação** dentro do leitor (opção). É uma **preferência global** (DataStore), não por série.
+- **Travar orientação** dentro do leitor (opção). É uma **preferência global** (DataStore), não por série. Ligada, trava sempre **em pé (retrato)**, como no mockup 07 ("Mantém em pé enquanto lê"), e vale em toda a tela do leitor, inclusive na troca de capítulo, no carregamento e na tela de erro.
+- Em telas grandes (menor largura da tela >= 600 dp, ex.: tablet), a opção "Travar orientação" **não aparece** e o leitor não pede trava nenhuma: no Android 16+ o sistema ignora o pedido nesses aparelhos (targetSdk 37, sem opt-out) e a rotação é travada pelo próprio sistema. No celular continua igual.
 - **Pré-carregar** pelo menos 2 páginas à frente e 1 atrás; liberar bitmaps fora da janela.
 - Renderizar na **resolução real da tela** (considerar densidade) para não borrar; re-renderizar em resolução maior quando der zoom.
 - No fim do arquivo: transição suave para o **próximo capítulo** da série (com indicação "Próximo: cap. 48").
 - Salvar progresso (arquivo + página) a cada troca de página, de forma barata.
+- Reabrir um capítulo: em andamento volta na página salva; concluído reabre na página 1 e continua marcado como lido (reler não desfaz o "lido").
 
 ## 6. Design
 

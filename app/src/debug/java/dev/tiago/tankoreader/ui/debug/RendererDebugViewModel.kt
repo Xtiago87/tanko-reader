@@ -136,10 +136,12 @@ class RendererDebugViewModel @Inject constructor(
             try {
                 val start = SystemClock.elapsedRealtimeNanos()
                 val doc = renderer.open(uri)
-                openMs = elapsedMs(start)
-                val name = withContext(Dispatchers.IO) { displayName(uri) }
+                // Owned before the next suspension: if this job is cancelled from here on, the next
+                // open()/onCleared() closes it through closeDocument() (issue #14, item 1).
                 document = doc
                 currentPage = 0
+                openMs = elapsedMs(start)
+                val name = withContext(Dispatchers.IO) { displayName(uri) }
                 _uiState.update {
                     it.copy(
                         loading = false,
@@ -302,7 +304,8 @@ class RendererDebugViewModel @Inject constructor(
         fun PageRendererException.toDebugError() = when (this) {
             is PageRendererException.PasswordProtected -> DebugError.PASSWORD
             is PageRendererException.Corrupted -> DebugError.CORRUPTED
-            is PageRendererException.Unreadable -> DebugError.UNREADABLE
+            is PageRendererException.Unreadable, is PageRendererException.OutOfMemory -> DebugError.UNREADABLE
+            is PageRendererException.PageFailed -> DebugError.CORRUPTED
         }
     }
 }

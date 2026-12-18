@@ -1,0 +1,305 @@
+package dev.tiago.tankoreader.ui.reader
+
+import android.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.swipeLeft
+import androidx.core.graphics.createBitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.tiago.tankoreader.domain.model.FitMode
+import dev.tiago.tankoreader.domain.model.ReaderDocument
+import dev.tiago.tankoreader.domain.model.ReadingDirection
+import dev.tiago.tankoreader.domain.model.ReadingMode
+import dev.tiago.tankoreader.domain.model.ReadingSettings
+import dev.tiago.tankoreader.render.PixelSize
+import dev.tiago.tankoreader.ui.theme.ReaderTheme
+import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Taps during a real page-turn animation (visual QA of PR #39): the whole paged reader, with its
+ * HorizontalPager animating, not a page on its own. Every edge tap turns one page and a tap in the
+ * middle opens the controls, also in the first part of the animation.
+ */
+@RunWith(AndroidJUnit4::class)
+class ReaderPagingInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private var settledPage = 0
+    private var controlsVisible = false
+    private var pages by mutableStateOf<Map<Int, PageImage>>(emptyMap())
+    private val settledTransforms = mutableListOf<Pair<Int, PageTransform>>()
+    private val targets = mutableListOf<Int>()
+
+    private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE) {
+        val state = ReaderUiState.Ready(
+            document = ReaderDocument(
+                documentId = 1,
+                uri = "content://test/cap.pdf",
+                seriesFolderId = 1,
+                seriesName = "Kaiju",
+                chapterTitle = "Cap 01",
+                fileName = "cap 01.pdf",
+                folderPath = "Mangá/Kaiju",
+                sizeBytes = 1,
+                startPage = 0,
+                next = null,
+                previous = null,
+            ),
+            pageCount = 30,
+            currentPage = 0,
+            settings = ReadingSettings(
+                direction = if (rtl) ReadingDirection.RTL else ReadingDirection.LTR,
+                mode = if (vertical) ReadingMode.VERTICAL else ReadingMode.PAGED,
+                fit = fit,
+            ),
+            lockOrientation = false,
+        )
+        composeRule.setContent {
+            TankoReaderTheme {
+                ReaderTheme {
+                    ReaderReadyContent(
+                        state = state,
+                        pages = pages,
+                        failed = emptySet(),
+                        overlay = null,
+                        sizes = emptyMap(),
+                        savedTransform = { null },
+                        callbacks = ReaderCallbacks(
+                            onPageChanged = { settledPage = it },
+                            onTargetPage = { targets += it },
+                            onTransformSettled = { page, transform -> settledTransforms += page to transform },
+                        ),
+                        modifier = Modifier.testTag("reader"),
+                        onControlsVisibleChanged = { controlsVisible = it },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    /** Taps at [x] (fraction of the width) every [intervalMs], on the real clock of the animations. */
+    private fun tapInARow(x: Float, times: Int, intervalMs: Long) {
+        composeRule.mainClock.autoAdvance = false
+        repeat(times) {
+            composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(x, 0.5f)) }
+            composeRule.mainClock.advanceTimeBy(intervalMs)
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun sixEdgeTapsEvery350msTurnSixPages() {
+        setReader()
+
+        tapInARow(x = 0.9f, times = 6, intervalMs = 350)
+
+        assertEquals(6, settledPage)
+    }
+
+    @Test
+    fun sixEdgeTapsEvery100msTurnSixPages() {
+        setReader()
+
+        tapInARow(x = 0.9f, times = 6, intervalMs = 100)
+
+        assertEquals(6, settledPage)
+    }
+
+    @Test
+    fun tenQuickEdgeTapsPreloadWhereTheAnimationGoesBeforeItSettles() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        repeat(10) {
+            composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+            composeRule.mainClock.advanceTimeBy(100)
+        }
+
+        // Still animating: the reader has not settled, but the loader already centers on page 10.
+        assertEquals(0, settledPage)
+        assertEquals(10, targets.last())
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals(10, settledPage)
+    }
+
+    @Test
+    fun aPageNotRenderedYetShowsTheLoadingPlaceholderNotBlack() {
+        setReader()
+
+        // The pager also composes the next page (beyondViewportPageCount): the one on screen is the first.
+        composeRule.onAllNodesWithContentDescription("Carregando página").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun anEdgeTouchCancelledByTheSystemBackGestureTurnsNoPage() {
+        setReader()
+
+        // The system takes the touch for its back gesture: the app gets the down, maybe a small
+        // move, then a cancel (no lift).
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.98f, 0.5f))
+            moveBy(Offset(-4f, 0f))
+            cancel()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(0, settledPage)
+        assertEquals(listOf(0), targets.distinct())
+    }
+
+    @Test
+    fun inRtlALeftEdgeTouchCancelledByTheSystemTurnsNoPage() {
+        setReader(rtl = true)
+
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.02f, 0.3f))
+            cancel()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(0, settledPage)
+        assertEquals(listOf(0), targets.distinct())
+    }
+
+    @Test
+    fun aCancelledDragDuringAPageTurnAnimationTurnsNoExtraPage() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.mainClock.advanceTimeBy(100)
+        // Mid-animation the layer owns swipes: a drag from the edge that the system then takes back.
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.98f, 0.5f))
+            repeat(5) { moveBy(Offset(-40f, 0f)) }
+            cancel()
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(1, settledPage)
+    }
+
+    @Test
+    fun aDoubleTapOnTheEdgeTurnsTwoPages() {
+        setReader()
+
+        composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(percentOffset(0.9f, 0.5f)) }
+        composeRule.waitForIdle()
+
+        assertEquals(2, settledPage)
+    }
+
+    @Test
+    fun inRtlTheLeftEdgeTurnsPagesForwardDuringTheAnimation() {
+        setReader(rtl = true)
+
+        tapInARow(x = 0.1f, times = 4, intervalMs = 200)
+
+        assertEquals(4, settledPage)
+    }
+
+    @Test
+    fun aTapInTheMiddleDuringTheAnimationOpensTheControls() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(1, settledPage)
+        assertTrue(controlsVisible)
+    }
+
+    @Test
+    fun aSwipeStillTurnsThePageAndASecondSwipeDuringItsSettleTurnsAnother() {
+        setReader()
+
+        // From 90% of the width, as a finger does: a swipe from the very edge pixel is the system's
+        // back gesture (gesture navigation) and turns no page.
+        val swipe: TouchInjectionScope.() -> Unit = { swipeLeft(startX = width * 0.9f, endX = width * 0.1f) }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader").performTouchInput(swipe)
+        composeRule.mainClock.advanceTimeBy(80)
+        composeRule.onNodeWithTag("reader").performTouchInput(swipe)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(2, settledPage)
+    }
+
+    @Test
+    fun inVerticalModeQuickEdgeTapsAddUp() {
+        setReader(vertical = true)
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+
+        tapInARow(x = 0.9f, times = 3, intervalMs = 100)
+
+        // Each tap scrolls 85% of the screen; pages are laid out at the fallback A-series height
+        // (no page rendered). The current page is the one crossing the middle of the screen.
+        val pageHeight = (size.width * 1.414f).toInt()
+        val scrolled = 3 * size.height * 0.85f
+        assertEquals(((scrolled + size.height / 2f) / pageHeight).toInt(), settledPage)
+    }
+
+    @Test
+    fun aDragThatPansAWidePageInHeightFitDoesNotTurnAnotherPage() {
+        setReader(fit = FitMode.HEIGHT)
+        // "Altura": every page twice as wide as the screen, opening at its left edge (LTR).
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+        val layout = PixelSize(size.width * 2, size.height)
+        val bitmap = createBitmap(layout.width / 4, layout.height / 4).apply { eraseColor(Color.WHITE) }
+        pages = (0 until 30).associateWith { PageImage(bitmap, layout) }
+        composeRule.waitForIdle()
+
+        composeRule.mainClock.autoAdvance = false
+        // Turn to page 1 with an edge tap; touch the middle of the incoming page before the
+        // animation ends, hold until it stops, then drag left: there is page left to the right.
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.onNodeWithTag("reader").performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            repeat(10) {
+                moveBy(Offset(-30f, 0f))
+                advanceEventTime(16)
+            }
+            up()
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        // The drag moved the image of page 1 and did not turn another page.
+        assertEquals(1, settledPage)
+        val (page, transform) = settledTransforms.last()
+        assertEquals(1, page)
+        assertTrue("page 1 was panned: $transform", transform.centerX > PageTransform.initial(layout, PixelSize(size.width, size.height), rtl = false).centerX)
+    }
+}

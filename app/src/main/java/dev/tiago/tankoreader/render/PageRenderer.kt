@@ -21,7 +21,11 @@ interface RenderedDocument : Closeable {
     /** Intrinsic size of page [index] (zero-based), in PDF points. Used to keep the aspect ratio. */
     suspend fun pageSize(index: Int): PageSize
 
-    /** Renders page [index] (zero-based) scaled to [width] x [height] pixels, on a white background. */
+    /**
+     * Renders page [index] (zero-based) scaled to [width] x [height] pixels, on a white background.
+     * Every failure surfaces as [PageRendererException] ([PageRendererException.PageFailed],
+     * [PageRendererException.OutOfMemory]); nothing else escapes, so a bad page never crashes the app.
+     */
     suspend fun renderPage(index: Int, width: Int, height: Int): Bitmap
 
     /**
@@ -45,4 +49,10 @@ sealed class PageRendererException(message: String, cause: Throwable? = null) : 
     class PasswordProtected(cause: Throwable? = null) : PageRendererException("Document is password protected", cause)
     class Corrupted(cause: Throwable? = null) : PageRendererException("Document is corrupted or unsupported", cause)
     class Unreadable(cause: Throwable? = null) : PageRendererException("Document could not be read", cause)
+
+    /** One page could not be rendered (index out of range, invalid size, broken page): the document stays usable. */
+    class PageFailed(cause: Throwable? = null) : PageRendererException("Page could not be rendered", cause)
+
+    /** Not enough memory for the bitmap. Callers should release cached pages and retry smaller. */
+    class OutOfMemory(cause: Throwable? = null) : PageRendererException("Not enough memory to render the page", cause)
 }

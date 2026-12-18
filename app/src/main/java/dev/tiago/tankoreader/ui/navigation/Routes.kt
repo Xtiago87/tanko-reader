@@ -14,6 +14,5 @@ sealed interface Route {
     @Serializable data object Settings : Route
     @Serializable data object LibraryFolders : Route
 
-    /** Phase 3 rendering-engine debug reader (debug builds only). */
-    @Serializable data object RendererDebug : Route
+    // The Phase 3 renderer debug route lives in the debug source set (ui/debug/DebugDestinations.kt).
 }

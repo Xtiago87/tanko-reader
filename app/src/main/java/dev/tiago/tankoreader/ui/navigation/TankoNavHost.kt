@@ -10,8 +10,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import dev.tiago.tankoreader.BuildConfig
-import dev.tiago.tankoreader.ui.debug.RendererDebugScreen
+import dev.tiago.tankoreader.ui.debug.debugDestinations
+import dev.tiago.tankoreader.ui.debug.rendererDebugRoute
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersScreen
 import dev.tiago.tankoreader.ui.group.GroupScreen
 import dev.tiago.tankoreader.ui.library.LibraryScreen
@@ -74,10 +74,11 @@ fun TankoNavHost(
                 onOpenChapter = { id -> navController.navigateFrom(entry, Route.Reader(id)) },
                 onOpenSettings = { navController.navigateFrom(entry, Route.Settings) },
                 onOpenLibraryFolders = { navController.navigateFrom(entry, Route.LibraryFolders) },
-                onOpenRendererDebug = if (BuildConfig.DEBUG) {
-                    { navController.navigateFrom(entry, Route.RendererDebug) }
-                } else {
-                    null
+                // Debug builds only: the route comes from the debug source set (null in release).
+                onOpenRendererDebug = rendererDebugRoute()?.let { route ->
+                    {
+                        if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) navController.navigate(route)
+                    }
                 },
             )
         }
@@ -132,10 +133,7 @@ fun TankoNavHost(
                 onOpenSection = { id -> navController.openSectionFrom(entry, id) },
             )
         }
-        if (BuildConfig.DEBUG) {
-            composable<Route.RendererDebug> { entry ->
-                RendererDebugScreen(onBack = { navController.popFrom(entry) })
-            }
-        }
+        // Debug-only screens (src/debug); a no-op in release builds.
+        debugDestinations(onBack = { entry -> navController.popFrom(entry) })
     }
 }
