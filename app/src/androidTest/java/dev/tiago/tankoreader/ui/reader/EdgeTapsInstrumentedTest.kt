@@ -58,24 +58,25 @@ class EdgeTapsInstrumentedTest {
         var pageCenterTaps = 0
         composeRule.setContent {
             Box(Modifier.requiredSize(400.dp, 600.dp).testTag("reader").edgeTaps { edgeTaps += it }) {
-                // A page caught mid-animation: slid 60% of the screen to the left.
+                // The next page caught mid-animation, coming in from the right: it starts at 40% of the
+                // screen (160 dp) and covers 160..560 dp, so both taps below land on it.
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .offset(x = (-240).dp)
+                        .offset(x = 160.dp)
                         .pointerInput(Unit) { detectTapGestures { pageCenterTaps++ } },
                 )
             }
         }
 
-        // Right edge of the screen = middle of the sliding page: still a right-edge tap.
+        // 90% of the screen (360 dp) = middle of the sliding page (50%): still a right-edge tap.
         composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
         composeRule.waitForIdle()
         assertEquals(1, edgeTaps.size)
         assertEquals(TapAction.NEXT, EdgeTaps.action(edgeTaps.single(), rtl = false))
         assertEquals(0, pageCenterTaps)
 
-        // Middle of the screen = near the page's right edge: still the controls, not a page turn.
+        // 50% of the screen (200 dp) = left edge of the sliding page (10%): still the controls, not "previous".
         composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
         composeRule.waitForIdle()
         assertEquals(1, edgeTaps.size)
