@@ -50,6 +50,11 @@ enum class TapAction { PREVIOUS, NEXT, CONTROLS }
  * the app never sees the finger lift) does nothing: Compose delivers it as a release that is already
  * consumed when it reaches the first pass, and a lift that something else consumed is not ours either.
  *
+ * A drag that starts in the system gesture area of the left or right edge ([systemGestureEdges]) is
+ * the system's: in immersive mode the first swipe from the edge only brings the bars back and the app
+ * receives it whole, as a normal drag. Its moves are consumed here, so the content below (the pager)
+ * does not turn a page; a tap there (no movement) is still an edge tap.
+ *
  * While [ownsSwipes] is true (the pager is animating and does not take touches, see PagedReader),
  * a horizontal swipe is reported to [onSwipe] (finger movement in pixels, left = negative), so a
  * swipe during a page-turn animation still turns a page. A drag the content below already used
@@ -65,6 +70,7 @@ internal fun Modifier.edgeTaps(
     val latest by rememberUpdatedState(onEdgeTap)
     val latestSwipe by rememberUpdatedState(onSwipe)
     val latestOwnsSwipes by rememberUpdatedState(ownsSwipes)
+    val latestGestureEdges by rememberUpdatedState(systemGestureEdges)
     pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -72,6 +78,8 @@ internal fun Modifier.edgeTaps(
             val fraction = down.position.x / width
             val edge = EdgeTaps.isEdge(fraction)
             val swipes = latestOwnsSwipes()
+            val (gestureLeft, gestureRight) = latestGestureEdges()
+            val systemEdge = down.position.x < gestureLeft || down.position.x > width - gestureRight
             if (!edge && !swipes) return@awaitEachGesture
             var moved = false
             // A move consumed by the content below (Main pass): seen on the same change one event later.
@@ -84,8 +92,10 @@ internal fun Modifier.edgeTaps(
                 if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                 val travel = change.position - down.position
+                // Started in the system gesture area: the moves are the system's, never a page swipe.
+                if (systemEdge && change.pressed) change.consume()
                 if (travel.getDistance() > viewConfiguration.touchSlop) {
-                    if (!swipes) return@awaitEachGesture
+                    if (!swipes && !systemEdge) return@awaitEachGesture
                     moved = true
                 }
                 if (change.pressed) lastMove = change

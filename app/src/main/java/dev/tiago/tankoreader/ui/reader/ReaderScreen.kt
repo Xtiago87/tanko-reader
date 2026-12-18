@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -30,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -228,10 +232,23 @@ fun ReaderReadyContent(
         // One fixed layer owns the edge taps for the pager and the list (and the cards in them): the
         // zones stay put while a page slides by, and no tap is handled twice. The controls are siblings
         // of this layer, so their buttons near the edges are not taken for page turns.
+        // The back gesture's strip on each side (gesture navigation; 0 with buttons). Paged mode only:
+        // in vertical mode a drag there scrolls the strip and never turns a page sideways.
+        val gestureInsets = WindowInsets.systemGestures
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
         if (viewport.width > 0 && viewport.height > 0) Box(
             Modifier.fillMaxSize().edgeTaps(
                 ownsSwipes = { navigator?.animating == true && !vertical },
                 onSwipe = { dx -> if (EdgeTaps.swipeStep(dx, rtl) > 0) navigator?.next() else navigator?.previous() },
+                systemGestureEdges = {
+                    if (vertical) {
+                        0f to 0f
+                    } else {
+                        gestureInsets.getLeft(density, layoutDirection).toFloat() to
+                            gestureInsets.getRight(density, layoutDirection).toFloat()
+                    }
+                },
                 onEdgeTap = onEdgeTap,
             ),
         ) {

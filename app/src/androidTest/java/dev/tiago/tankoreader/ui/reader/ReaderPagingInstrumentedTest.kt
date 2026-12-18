@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.swipeLeft
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -241,10 +242,13 @@ class ReaderPagingInstrumentedTest {
     fun aSwipeStillTurnsThePageAndASecondSwipeDuringItsSettleTurnsAnother() {
         setReader()
 
+        // From 90% of the width, as a finger does: a swipe from the very edge pixel is the system's
+        // back gesture (gesture navigation) and turns no page.
+        val swipe: TouchInjectionScope.() -> Unit = { swipeLeft(startX = width * 0.9f, endX = width * 0.1f) }
         composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithTag("reader").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithTag("reader").performTouchInput(swipe)
         composeRule.mainClock.advanceTimeBy(80)
-        composeRule.onNodeWithTag("reader").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithTag("reader").performTouchInput(swipe)
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
 
