@@ -121,7 +121,7 @@ fun ReaderTopBar(
 
 /**
  * Bottom controls (mockup 06): "Pág. X de Y", "Próximo: cap. N", page slider (mirrored in RTL) and
- * the four quick actions (direction, fit, vertical, orientation lock).
+ * the quick actions (direction, fit, vertical and, on phones, orientation lock).
  */
 @Composable
 fun ReaderBottomBar(
@@ -129,7 +129,8 @@ fun ReaderBottomBar(
     pageCount: Int,
     nextChapterTitle: String?,
     settings: ReadingSettings,
-    lockOrientation: Boolean,
+    /** "Travar orientação" state; null hides the action (large screens, [OrientationLockSupport]). */
+    lockOrientation: Boolean?,
     onSeek: (page: Int) -> Unit,
     onOpenNext: () -> Unit,
     onToggleDirection: () -> Unit,
@@ -194,12 +195,14 @@ fun ReaderBottomBar(
                 on = settings.mode == ReadingMode.VERTICAL,
                 onClick = onToggleVertical,
             )
-            QuickAction(
-                icon = R.drawable.ic_screen_lock_rotation,
-                label = stringResource(R.string.reader_quick_orientation),
-                on = lockOrientation,
-                onClick = onToggleOrientationLock,
-            )
+            if (lockOrientation != null) {
+                QuickAction(
+                    icon = R.drawable.ic_screen_lock_rotation,
+                    label = stringResource(R.string.reader_quick_orientation),
+                    on = lockOrientation,
+                    onClick = onToggleOrientationLock,
+                )
+            }
         }
     }
 }

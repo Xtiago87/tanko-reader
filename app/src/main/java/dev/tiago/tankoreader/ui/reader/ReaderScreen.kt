@@ -27,6 +27,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -71,8 +72,10 @@ fun ReaderScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lockOrientation by viewModel.lockOrientation.collectAsStateWithLifecycle()
-    // Applies to the whole reader (loading, error, ready), not only to an open chapter.
-    OrientationLock(lockOrientation)
+    // Applies to the whole reader (loading, error, ready), not only to an open chapter. On large
+    // screens the system ignores orientation requests: no option and no request at all there.
+    val lockAvailable = orientationLockAvailable()
+    if (lockAvailable) OrientationLock(lockOrientation)
     // One owner of the system bars for the whole reader (loading, error, ready), so switching state
     // never hands the decision back to a reader that is leaving: hidden while loading, shown on the
     // error screen, shown with the controls once open.
@@ -127,6 +130,7 @@ fun ReaderScreen(
                         onToggleOrientationLock = viewModel::toggleOrientationLock,
                     ),
                     modifier = modifier,
+                    orientationLockAvailable = lockAvailable,
                     onControlsVisibleChanged = { controlsVisible = it },
                 )
             }
@@ -171,6 +175,8 @@ fun ReaderReadyContent(
     modifier: Modifier = Modifier,
     stripOverlay: StripOverlay? = null,
     initialControlsVisible: Boolean = false,
+    /** False on large screens, where "Travar orientação" is hidden ([OrientationLockSupport]). */
+    orientationLockAvailable: Boolean = true,
     /** The controls were shown or hidden (the system bars follow them, see [ReaderScreen]). */
     onControlsVisibleChanged: (Boolean) -> Unit = {},
 ) {
@@ -263,7 +269,7 @@ fun ReaderReadyContent(
                 pageCount = state.pageCount,
                 nextChapterTitle = next?.title,
                 settings = settings,
-                lockOrientation = state.lockOrientation,
+                lockOrientation = state.lockOrientation.takeIf { orientationLockAvailable },
                 onSeek = { navigator?.seek(it) },
                 onOpenNext = openNext,
                 onToggleDirection = callbacks.onToggleDirection,
@@ -400,6 +406,14 @@ private fun ImmersiveSystemBars(showBars: Boolean) {
     LaunchedEffect(controller, owner, showBars) {
         apply(requests.update(owner, showBars))
     }
+}
+
+/** Whether "Travar orientação" can work on this display (phones); see [OrientationLockSupport]. */
+@Composable
+private fun orientationLockAvailable(): Boolean {
+    val activity = LocalActivity.current ?: return true
+    val configuration = LocalConfiguration.current
+    return remember(activity, configuration) { OrientationLockSupport.isAvailable(activity, configuration) }
 }
 
 /** One lock registry per activity: readers that overlap during a chapter change share it. */
