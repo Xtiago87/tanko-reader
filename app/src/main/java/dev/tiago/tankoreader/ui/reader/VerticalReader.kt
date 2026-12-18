@@ -53,6 +53,7 @@ import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.Spacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -175,6 +176,18 @@ internal fun VerticalReader(
             val items = slots()
             StripPosition.onCard(items, state.pageCount, hasNext, atEnd(items), userScrolled)
         }
+    }
+    // Zoomed, the end of the list shows only part of the card (at 2.5x, its bottom 40%), not its text:
+    // the end of the chapter looked black (issue #43). Once the finger stops on the card the zoom
+    // goes back to 1x, so the whole card is on screen before the next chapter opens.
+    LaunchedEffect(listState, viewport) {
+        snapshotFlow { cardReached && scale > 1.01f && !gestureMoving && !listState.isScrollInProgress }
+            .filter { it }
+            .collect {
+                scale = 1f
+                offsetX = 0f
+                offsetY = 0f
+            }
     }
     LaunchedEffect(listState, hasNext, viewport) {
         openNextWhenSettledOnCard(
