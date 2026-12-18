@@ -154,6 +154,56 @@ class ReaderPagingInstrumentedTest {
     }
 
     @Test
+    fun anEdgeTouchCancelledByTheSystemBackGestureTurnsNoPage() {
+        setReader()
+
+        // The system takes the touch for its back gesture: the app gets the down, maybe a small
+        // move, then a cancel (no lift).
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.98f, 0.5f))
+            moveBy(Offset(-4f, 0f))
+            cancel()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(0, settledPage)
+        assertEquals(listOf(0), targets.distinct())
+    }
+
+    @Test
+    fun inRtlALeftEdgeTouchCancelledByTheSystemTurnsNoPage() {
+        setReader(rtl = true)
+
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.02f, 0.3f))
+            cancel()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(0, settledPage)
+        assertEquals(listOf(0), targets.distinct())
+    }
+
+    @Test
+    fun aCancelledDragDuringAPageTurnAnimationTurnsNoExtraPage() {
+        setReader()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("reader").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
+        composeRule.mainClock.advanceTimeBy(100)
+        // Mid-animation the layer owns swipes: a drag from the edge that the system then takes back.
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            down(percentOffset(0.98f, 0.5f))
+            repeat(5) { moveBy(Offset(-40f, 0f)) }
+            cancel()
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(1, settledPage)
+    }
+
+    @Test
     fun aDoubleTapOnTheEdgeTurnsTwoPages() {
         setReader()
 
