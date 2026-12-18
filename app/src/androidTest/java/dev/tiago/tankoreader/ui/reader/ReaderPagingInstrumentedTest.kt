@@ -524,4 +524,34 @@ class ReaderPagingInstrumentedTest {
         assertEquals("black rows on screen", 0, blackRows())
         assertEquals(emptyList<Long>(), opened)
     }
+
+    @Test
+    fun inAOnePageChapterADoubleTapAfterAnEarlierScrollAt1xKeepsTheZoomAndOpensNothing() {
+        // Codex review of PR #44: a scroll at 1x that had already stopped still counted as the user
+        // moving the strip, so the double tap that put the card on 53.5% of the screen went to it.
+        // Page of 60% of the screen, scrolled by 15% at 1x, double tap at 44% (over the page).
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
+        oneShortWhitePage(0.6f)
+        val reader = composeRule.onNodeWithTag("reader")
+        // Slow, then held still: the list stops where the finger left it (no fling).
+        reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+        repeat(10) {
+            reader.performTouchInput { moveBy(Offset(0f, -height * 0.015f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        composeRule.mainClock.advanceTimeBy(300)
+        reader.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+
+        reader.performTouchInput { doubleClick(percentOffset(0.5f, 0.44f)) }
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        // At 1x the card would fill the bottom of the screen: no black also means the zoom is kept.
+        assertEquals("black rows on screen", 0, blackRows())
+        assertEquals(emptyList<Long>(), opened)
+    }
 }
+
