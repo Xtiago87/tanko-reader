@@ -3,8 +3,6 @@ package dev.tiago.tankoreader
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -21,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tiago.tankoreader.data.prefs.ThemeMode
@@ -34,17 +33,20 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
-    /** Set once the themed UI is composed; until then the first frame is held back. */
+    /** Set once the themed UI is composed; until then the splash stays on screen. */
     private var contentReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super.onCreate: shows the splash and then switches to postSplashScreenTheme.
+        // The splash leaves as soon as the UI with the user's theme is composed (no artificial delay),
+        // so no frame is drawn with the wrong background.
+        installSplashScreen().setKeepOnScreenCondition { !contentReady }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        holdFirstFrameUntilContentReady()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             when (val current = state) {
-                // Preferences not loaded yet: the first frame is held (splash / window background stays).
+                // Preferences not loaded yet: the splash stays.
                 MainUiState.Loading -> Unit
                 is MainUiState.Ready -> {
                     val prefs = current.preferences
@@ -76,25 +78,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Keeps the splash (Android 12+) or the window background on screen until the UI with the
-     * user's theme is composed, so no frame is drawn with the wrong background.
-     */
-    private fun holdFirstFrameUntilContentReady() {
-        val content = findViewById<View>(android.R.id.content)
-        content.viewTreeObserver.addOnPreDrawListener(
-            object : ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    if (!contentReady) return false
-                    content.viewTreeObserver.removeOnPreDrawListener(this)
-                    return true
-                }
-            },
-        )
-    }
-
-    /**
      * Android 12+: the system persists the splash theme, so the next cold start already shows the
-     * right background. The manifest default is the dark theme, which is also the app default.
+     * right background and icon colors. The manifest default is the dark splash, which is also the
+     * app default.
      */
     private fun persistSplashTheme(themeMode: ThemeMode) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -103,8 +89,8 @@ class MainActivity : ComponentActivity() {
 
     @StyleRes
     private fun splashThemeFor(themeMode: ThemeMode): Int = when (themeMode) {
-        ThemeMode.DARK -> R.style.Theme_TankoReader
-        ThemeMode.LIGHT -> R.style.Theme_TankoReader_Light
-        ThemeMode.SYSTEM -> R.style.Theme_TankoReader_System
+        ThemeMode.DARK -> R.style.Theme_TankoReader_Starting
+        ThemeMode.LIGHT -> R.style.Theme_TankoReader_Starting_Light
+        ThemeMode.SYSTEM -> R.style.Theme_TankoReader_Starting_System
     }
 }

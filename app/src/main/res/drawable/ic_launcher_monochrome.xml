@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): only alpha is used. Generated from docs/design/identidade/a-mono.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M30.537,41.499V33.588H64.503V41.499H52.299V73.818H42.741V41.499Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M67.149,69.309a5.157,5.157 0 1,0 10.314,0a5.157,5.157 0 1,0 -10.314,0Z" />
+</vector>

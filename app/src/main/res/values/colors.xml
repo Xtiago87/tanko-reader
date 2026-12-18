@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background_system">#FF000000</color>
+    <!-- Splash mark for the "Sistema" theme (night): onSurface + tertiary of the dark theme. -->
+    <color name="splash_mark_letter_system">#FFF2F2F2</color>
+    <color name="splash_mark_dot_system">#FFFF6B3D</color>
+    <bool name="light_system_bars_system">false</bool>
 </resources>

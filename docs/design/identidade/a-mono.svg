@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Monocromático (Android 13+): o sistema usa só o alfa e aplica a cor do tema. Camada 108x108dp; marca dentro do círculo central de 66dp (raio máx. 31,1dp). -->
+  <path fill="#000000" d="M30.537,41.499V33.588H64.503V41.499H52.299V73.818H42.741V41.499Z"/>
+  <path fill="#000000" d="M67.149,69.309a5.157,5.157 0 1,0 10.314,0a5.157,5.157 0 1,0 -10.314,0Z"/>
+</svg>
