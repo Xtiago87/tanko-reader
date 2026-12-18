@@ -171,15 +171,20 @@ internal fun VerticalReader(
             .distinctUntilChanged()
             .collect { index -> if (index != null) latestOnPageChanged(index) }
     }
+    // The list itself at its end (zoom left out): the card then fills every row the zoomed layer can
+    // show, so the screen shows nothing but the card. Waiting for the layer to be panned all the way
+    // down too (the zoomed atEnd) left the end of the chapter black once the strip stopped there
+    // (visual QA of PR #44).
     val cardReached by remember(listState, hasNext, viewport) {
         derivedStateOf {
             val items = slots()
-            StripPosition.onCard(items, state.pageCount, hasNext, atEnd(items), userScrolled)
+            val listAtEnd = StripPosition.atEnd(items, listState.layoutInfo.totalItemsCount, viewport.height)
+            StripPosition.onCard(items, state.pageCount, hasNext, listAtEnd, userScrolled)
         }
     }
-    // Zoomed, the end of the list shows only part of the card (at 2.5x, its bottom 40%), not its text:
-    // the end of the chapter looked black (issue #43). Once the finger stops on the card the zoom
-    // goes back to 1x, so the whole card is on screen before the next chapter opens.
+    // Zoomed, the end of the list shows only part of the card (at 2.5x, 40% of it), maybe not its text:
+    // the end of the chapter looked black (issue #43). Once the strip stops on the card the zoom goes
+    // back to 1x, so the whole card is on screen before the next chapter opens.
     LaunchedEffect(listState, viewport) {
         snapshotFlow { cardReached && scale > 1.01f && !gestureMoving && !listState.isScrollInProgress }
             .filter { it }
