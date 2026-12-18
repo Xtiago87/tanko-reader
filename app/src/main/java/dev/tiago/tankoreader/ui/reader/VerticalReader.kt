@@ -192,29 +192,57 @@ internal fun VerticalReader(
     // Zoomed, the screen shows only the middle rows of the list (at 2.5x, 40% of them), so the card,
     // black until reached, fills part or all of it before the list end; its text may be off screen.
     // The end of the chapter looked black for seconds (issue #43, visual QA of PR #44). Once the strip
-    // stops with the card on screen it never stays there: with the card on most of the screen the
-    // zoom goes back to 1x on the card (the next chapter opens as at 1x); with less, the user is still
-    // at the bottom of the last page, so the strip scrolls back to it and keeps the zoom.
+    // stops with the card on screen it never stays there: when the user moved the strip onto most of
+    // the card, the zoom goes back to 1x on the card (the next chapter opens as at 1x); otherwise
+    // (less card, or a zoom near the bottom of a short page) the strip goes back to the last page and
+    // keeps the zoom. A short chapter cannot scroll back that far: the zoomed layer moves the rest,
+    // within the zoom limits (Codex review of PR #44).
+    var adjusting by remember { mutableStateOf(false) }
+    // The user moved the strip (drag, pinch, fling, edge tap) since the last adjustment.
+    var userMoved by remember { mutableStateOf(false) }
+    // Where the last adjustment left the strip: a card that cannot be taken off (a page shorter than
+    // the zoomed screen) is not adjusted again and again.
+    var adjustedView by remember { mutableStateOf<StripView?>(null) }
+    LaunchedEffect(listState) {
+        snapshotFlow { gestureMoving || listState.isScrollInProgress }
+            .collect { moving -> if (moving && !adjusting) userMoved = true }
+    }
     LaunchedEffect(listState, viewport, hasNext) {
         if (!hasNext) return@LaunchedEffect
         snapshotFlow {
-            if (scale <= 1.01f || gestureMoving || listState.isScrollInProgress) {
+            if (scale <= 1.01f || gestureMoving || listState.isScrollInProgress || adjusting) {
                 0f
             } else {
                 StripPosition.cardShare(slots(), state.pageCount, viewport.height, scale, offsetY)
             }
         }
-            .filter { it > CARD_SHARE_EPSILON }
+            .filter { it > CARD_SHARE_EPSILON && currentView() != adjustedView }
             .collect { share ->
-                // In its own coroutine: a touch that stops the scroll must not end this effect.
-                if (share >= CARD_SHARE_TO_CARD || cardReached) {
+                val toCard = cardReached || (share >= CARD_SHARE_TO_CARD && userMoved)
+                userMoved = false
+                if (toCard) {
                     scale = 1f
                     offsetX = 0f
                     offsetY = 0f
-                    scope.launch { listState.animateScrollToItem(state.pageCount) }
-                } else {
-                    val back = StripPosition.scrollBackOffCard(slots(), state.pageCount, viewport.height, scale, offsetY)
-                    scope.launch { listState.animateScrollBy(-back) }
+                }
+                adjusting = true
+                // In its own coroutine: a touch that stops the scroll must not end this effect.
+                scope.launch {
+                    try {
+                        if (toCard) {
+                            listState.animateScrollToItem(state.pageCount)
+                        } else {
+                            val back = StripPosition.scrollBackOffCard(slots(), state.pageCount, viewport.height, scale, offsetY)
+                            val missing = back + listState.animateScrollBy(-back)
+                            if (missing > 0.5f) {
+                                val target = (offsetY + missing * scale).coerceIn(-maxOffsetY(scale), maxOffsetY(scale))
+                                animate(offsetY, target) { value, _ -> offsetY = value }
+                            }
+                        }
+                    } finally {
+                        adjustedView = currentView()
+                        adjusting = false
+                    }
                 }
             }
     }
