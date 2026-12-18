@@ -214,7 +214,8 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
                 documentCount = arcDocumentCount,
                 coverSeriesIds = children.mapNotNull { firstSeries(it)?.id }.distinct().take(MAX_STACKED_COVERS),
                 readCount = readCount,
-                fraction = if (chapterCount == 0) 0f else readCount.toFloat() / chapterCount,
+                // Each series' bar weighted by its chapters (decision 10): 100% only when all are finished.
+                fraction = if (chapterCount == 0) 0f else series.sumOf { (it.summary.fraction * it.summary.chapterCount).toDouble() }.toFloat() / chapterCount,
                 status = status,
                 unit = ChapterUnits.detect(series.flatMap { it.fileNames }),
             ),
