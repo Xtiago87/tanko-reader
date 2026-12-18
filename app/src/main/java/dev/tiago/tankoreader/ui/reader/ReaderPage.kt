@@ -76,6 +76,8 @@ fun ReaderPage(
     onCenterTap: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Size of the page on screen before it is rendered (from its known page size), for the placeholder. */
+    expectedLayout: PixelSize? = null,
 ) {
     val base = image?.layout
     var transform by remember(base, viewport) {
@@ -162,6 +164,7 @@ fun ReaderPage(
         when {
             image != null -> PageBitmap(image, overlay, transform)
             failed -> PageError(onRetry)
+            else -> PagePlaceholder(placeholderSize(expectedLayout, viewport))
         }
     }
 }

@@ -7,9 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
@@ -140,6 +143,14 @@ class ReaderPagingInstrumentedTest {
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
         assertEquals(10, settledPage)
+    }
+
+    @Test
+    fun aPageNotRenderedYetShowsTheLoadingPlaceholderNotBlack() {
+        setReader()
+
+        // The pager also composes the next page (beyondViewportPageCount): the one on screen is the first.
+        composeRule.onAllNodesWithContentDescription("Carregando página").onFirst().assertIsDisplayed()
     }
 
     @Test

@@ -255,6 +255,7 @@ fun ReaderReadyContent(
                 PagedReader(
                     state = state,
                     pages = pages,
+                    sizes = sizes,
                     failed = failed,
                     overlay = overlay,
                     viewport = viewport,
@@ -314,6 +315,7 @@ fun ReaderReadyContent(
 private fun PagedReader(
     state: ReaderUiState.Ready,
     pages: Map<Int, PageImage>,
+    sizes: Map<Int, PageSize>,
     failed: Set<Int>,
     overlay: ZoomOverlay?,
     viewport: PixelSize,
@@ -396,6 +398,8 @@ private fun PagedReader(
                 onTransformRestored = { callbacks.onTransformRestored(index, it) },
                 onCenterTap = onCenterTap,
                 onRetry = { callbacks.onRetryPage(index) },
+                // Pages not measured yet take the first page's size: chapters rarely mix page sizes.
+                expectedLayout = (sizes[index] ?: sizes[0])?.let { PageLayout.fitSize(it, viewport, state.settings.fit) },
             )
         }
     }

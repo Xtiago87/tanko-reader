@@ -14,6 +14,7 @@
     <!-- Pages -->
     <string name="reader_page_error">Não deu para mostrar esta página.</string>
     <string name="reader_page_retry">Tentar de novo</string>
+    <string name="reader_page_loading">Carregando página</string>
 
     <!-- Error state (mockup 09b) -->
     <string name="reader_error_title">Não deu para abrir este capítulo</string>

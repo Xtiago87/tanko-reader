@@ -345,6 +345,7 @@ internal fun VerticalReader(
                                 Text(stringResource(R.string.reader_page_retry), style = MaterialTheme.typography.labelLarge)
                             }
                         }
+                        else -> PagePlaceholder(size = null)
                     }
                 }
             }
