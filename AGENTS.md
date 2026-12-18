@@ -85,6 +85,7 @@ Performance (obrigatório):
 - Em RTL, a lógica de bordas e swipe inverte junto.
 - **UI imersiva**: fundo preto, barras do sistema escondidas; um toque no centro mostra controles (título, slider de página, configurações rápidas).
 - **Travar orientação** dentro do leitor (opção). É uma **preferência global** (DataStore), não por série. Ligada, trava sempre **em pé (retrato)**, como no mockup 07 ("Mantém em pé enquanto lê"), e vale em toda a tela do leitor, inclusive na troca de capítulo, no carregamento e na tela de erro.
+- Em telas grandes (menor largura da tela >= 600 dp, ex.: tablet), a opção "Travar orientação" **não aparece** e o leitor não pede trava nenhuma: no Android 16+ o sistema ignora o pedido nesses aparelhos (targetSdk 37, sem opt-out) e a rotação é travada pelo próprio sistema. No celular continua igual.
 - **Pré-carregar** pelo menos 2 páginas à frente e 1 atrás; liberar bitmaps fora da janela.
 - Renderizar na **resolução real da tela** (considerar densidade) para não borrar; re-renderizar em resolução maior quando der zoom.
 - No fim do arquivo: transição suave para o **próximo capítulo** da série (com indicação "Próximo: cap. 48").
