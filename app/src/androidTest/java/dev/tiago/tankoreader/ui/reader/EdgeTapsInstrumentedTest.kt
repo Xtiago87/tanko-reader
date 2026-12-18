@@ -6,6 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
@@ -81,5 +87,52 @@ class EdgeTapsInstrumentedTest {
         composeRule.waitForIdle()
         assertEquals(1, edgeTaps.size)
         assertEquals(1, pageCenterTaps)
+    }
+
+    /**
+     * In immersive mode the first swipe from the screen edge only brings the system bars back, and
+     * the app receives it whole, as a normal drag (seen on the Pixel Tablet, API 36): it turned a page
+     * every time the user swiped to go back. A drag that starts in the system gesture area of the
+     * left or right edge is the system's: the pager must not turn. Taps there still turn the page.
+     */
+    @Test
+    fun aDragFromTheSystemGestureEdgeDoesNotTurnThePageButATapThereStillDoes() {
+        val edgeTaps = mutableListOf<Float>()
+        lateinit var pager: PagerState
+        composeRule.setContent {
+            val gesturePx = with(LocalDensity.current) { 30.dp.toPx() }
+            pager = rememberPagerState { 5 }
+            Box(
+                Modifier
+                    .requiredSize(400.dp, 600.dp)
+                    .testTag("reader")
+                    .edgeTaps(systemGestureEdges = { gesturePx to gesturePx }) { edgeTaps += it },
+            ) {
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) }
+            }
+        }
+        val node = composeRule.onNodeWithTag("reader")
+        val width = node.fetchSemanticsNode().size.width.toFloat()
+        val y = node.fetchSemanticsNode().size.height / 2f
+
+        // From the right edge (as the back gesture): no page.
+        node.performTouchInput { swipe(Offset(width - 2f, y), Offset(width * 0.3f, y), durationMillis = 250) }
+        composeRule.waitForIdle()
+        assertEquals(0, composeRule.runOnIdle { pager.currentPage })
+
+        // The same swipe starting a little inside the screen is a page swipe.
+        node.performTouchInput { swipe(Offset(width * 0.8f, y), Offset(width * 0.1f, y), durationMillis = 250) }
+        composeRule.waitForIdle()
+        assertEquals(1, composeRule.runOnIdle { pager.currentPage })
+
+        // From the left edge (back gesture there too): no page back.
+        node.performTouchInput { swipe(Offset(2f, y), Offset(width * 0.7f, y), durationMillis = 250) }
+        composeRule.waitForIdle()
+        assertEquals(1, composeRule.runOnIdle { pager.currentPage })
+
+        // A tap in the gesture area is still an edge tap.
+        node.performTouchInput { click(Offset(width - 2f, y)) }
+        composeRule.waitForIdle()
+        assertEquals(1, edgeTaps.size)
     }
 }

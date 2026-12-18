@@ -58,6 +58,8 @@ enum class TapAction { PREVIOUS, NEXT, CONTROLS }
 internal fun Modifier.edgeTaps(
     ownsSwipes: () -> Boolean = { false },
     onSwipe: (dx: Float) -> Unit = {},
+    /** Width in pixels of the system gesture area on the left and right edges (back gesture). */
+    systemGestureEdges: () -> Pair<Float, Float> = { 0f to 0f },
     onEdgeTap: (xFraction: Float) -> Unit,
 ): Modifier = composed {
     val latest by rememberUpdatedState(onEdgeTap)
