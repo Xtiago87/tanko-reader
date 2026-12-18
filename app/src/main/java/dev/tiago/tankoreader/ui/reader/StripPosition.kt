@@ -30,25 +30,6 @@ internal object StripPosition {
         return (center - (center + offsetY) / s)..(center + (center - offsetY) / s)
     }
 
-    /**
-     * Share of the screen (0 to 1) the "Próximo" card ([pageCount] in [items]) fills, zoom applied.
-     * The card is black until it counts as reached, so this is the black left under the last page.
-     */
-    fun cardShare(items: List<StripSlot>, pageCount: Int, viewportHeight: Int, scale: Float = 1f, offsetY: Float = 0f): Float {
-        val card = items.firstOrNull { it.index == pageCount } ?: return 0f
-        val shown = shownRows(viewportHeight, scale, offsetY)
-        val span = shown.endInclusive - shown.start
-        if (span <= 0f) return 0f
-        val covered = minOf(shown.endInclusive, (card.top + card.size).toFloat()) - maxOf(shown.start, card.top.toFloat())
-        return (covered / span).coerceIn(0f, 1f)
-    }
-
-    /** List pixels to scroll back so the card ([pageCount] in [items]) leaves the screen, zoom applied (0 when off screen). */
-    fun scrollBackOffCard(items: List<StripSlot>, pageCount: Int, viewportHeight: Int, scale: Float = 1f, offsetY: Float = 0f): Float {
-        val card = items.firstOrNull { it.index == pageCount } ?: return 0f
-        return (shownRows(viewportHeight, scale, offsetY).endInclusive - card.top).coerceAtLeast(0f)
-    }
-
     /** Rounding of the layer transform (a fraction of a pixel) must not hide the end of the list. */
     private const val EDGE_PX = 1f
 
