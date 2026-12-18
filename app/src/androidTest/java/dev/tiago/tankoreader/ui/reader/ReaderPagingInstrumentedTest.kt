@@ -474,4 +474,53 @@ class ReaderPagingInstrumentedTest {
         assertEquals("black rows on screen", 0, blackRows())
         assertEquals(emptyList<Long>(), opened)
     }
+
+    /** One white page as tall as [heightOfScreen] screens, so black on screen is the card. */
+    private fun oneShortWhitePage(heightOfScreen: Float) {
+        val size = composeRule.onNodeWithTag("reader").fetchSemanticsNode().size
+        val layout = PixelSize(size.width, (size.height * heightOfScreen).toInt())
+        val bitmap = createBitmap(layout.width / 4, layout.height / 4).apply { eraseColor(Color.WHITE) }
+        pages = mapOf(0 to PageImage(bitmap, layout))
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun inAOnePageChapterZoomedTheStripStoppedWithTheCardOnScreenKeepsTheZoomAndLeavesNoBlack() {
+        // Codex review of PR #44: a page of 60% of the screen, zoomed 2.5x in the middle (rows 30% to
+        // 70% on screen), scrolled a little: the card fills 40% of the screen, more than the list can
+        // scroll back (it is almost at its top), so a quarter of the screen stayed black.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
+        oneShortWhitePage(0.6f)
+        val reader = composeRule.onNodeWithTag("reader")
+        reader.performTouchInput { doubleClick(center) }
+        composeRule.waitForIdle()
+        reader.performTouchInput { down(percentOffset(0.5f, 0.6f)) }
+        repeat(6) {
+            reader.performTouchInput { moveBy(Offset(0f, -height * 0.025f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        reader.performTouchInput { up() }
+        composeRule.waitForIdle()
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        // At 1x the card would fill the bottom 40% of the screen: no black also means the zoom is kept.
+        assertEquals("black rows on screen", 0, blackRows())
+        assertEquals(emptyList<Long>(), opened)
+    }
+
+    @Test
+    fun inAOnePageChapterADoubleTapNearTheBottomZoomsWithoutOpeningTheNextChapter() {
+        // Zooming in near the bottom of a short page puts the card on most of the screen: that is
+        // not the user going past the end of the chapter, so the zoom stays and nothing opens.
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
+        oneShortWhitePage(0.6f)
+        composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(percentOffset(0.5f, 0.9f)) }
+        composeRule.waitForIdle()
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertEquals("black rows on screen", 0, blackRows())
+        assertEquals(emptyList<Long>(), opened)
+    }
 }
