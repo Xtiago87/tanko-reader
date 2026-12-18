@@ -35,11 +35,37 @@ class SeriesProgressTest {
 
         assertEquals(SeriesStatus.READING, result.status)
         assertEquals(3, result.readCount)
-        assertEquals(0.75f, result.fraction)
+        // Decision 10: the bar counts what was really read, the chapter in progress only up to its page (5 of 10).
+        assertEquals(0.625f, result.fraction)
         assertEquals(3L, result.resume?.documentId)
         assertEquals(4, result.resume?.page)
         assertEquals(0.5f, result.resume!!.chapterFraction)
         assertEquals(3L, result.lastReadAt)
+    }
+
+    @Test
+    fun `every chapter started but the last one in progress is not 100 percent nor completed`() {
+        // Issue #43: "3 de 3 lidos" with Cap 03 on page 2 of 5 showed 100%.
+        val result = SeriesProgress.compute(
+            listOf(
+                chapter(1, read(1)),
+                chapter(2, read(2)),
+                chapter(3, ProgressRecord(page = 1, pageCount = 5, updatedAt = 3)),
+            ),
+        )
+
+        assertEquals(3, result.readCount)
+        assertEquals(0.8f, result.fraction, 0.0001f)
+        assertEquals(SeriesStatus.READING, result.status)
+        assertEquals(3L, result.resume?.documentId)
+    }
+
+    @Test
+    fun `a chapter with an unknown page count adds nothing to the bar`() {
+        val result = SeriesProgress.compute(listOf(chapter(1, ProgressRecord(page = 0, pageCount = 0, updatedAt = 1)), chapter(2)))
+
+        assertEquals(1, result.readCount)
+        assertEquals(0f, result.fraction)
     }
 
     @Test

@@ -63,7 +63,8 @@ class LibraryIndexTest {
 
         assertEquals(4, summary.chapterCount)
         assertEquals(2, summary.readCount)
-        assertEquals(0.5f, summary.fraction)
+        // Cap 1 read, Cap 2 on page 4 of 10 (decision 10): (1 + 0.4) / 4.
+        assertEquals(0.35f, summary.fraction, 0.0001f)
         assertEquals(SeriesStatus.READING, summary.status)
         assertEquals("Cap 2", summary.resume?.chapterTitle)
         assertEquals(3, summary.resume?.page)
@@ -174,6 +175,20 @@ class LibraryIndexTest {
         assertEquals(listOf(arcoX.id, arcoY.id, extra.id), group.summary.coverSeriesIds)
         assertEquals(listOf(Breadcrumb(null, "HQ"), Breadcrumb(demolidor.id, "Demolidor")), group.breadcrumbs)
         assertNull(index().group(arcoX.id))
+    }
+
+    @Test
+    fun `group bar reaches 100 percent only when every chapter is finished`() {
+        val demolidor = folder("Demolidor", FolderKind.GROUP)
+        val arcoX = series("Arco X", parent = demolidor, chapters = 2, prefix = "Vol")
+        read(arcoX, 0, page = 9, at = 10)
+        read(arcoX, 1, page = 4, at = 11)
+
+        val group = index().group(demolidor.id)!!
+
+        assertEquals(2, group.summary.readCount)
+        assertEquals(0.75f, group.summary.fraction, 0.0001f)
+        assertEquals(SeriesStatus.READING, group.summary.status)
     }
 
     @Test
