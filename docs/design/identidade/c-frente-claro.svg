@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
-  <!-- C · frente para fundo claro (splash do tema claro): T #0A0A0A + ponto #C2410C. Camada 108x108dp; conteúdo dentro do círculo central de 66dp (zona segura). -->
-  <g transform="translate(33.718 76.387) scale(0.0305 -0.0305)">
-    <path fill="#0A0A0A" d="M36 1197V1490H1294V1197H842V488H488V1197Z"/>
-    <path fill="#C2410C" d="M474 167a191 191 0 1 0 382 0a191 191 0 1 0 -382 0Z"/>
-  </g>
-</svg>

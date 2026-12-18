@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
-  <!-- A · frente: T #F2F2F2 + ponto #FF6B3D. Camada 108x108dp; conteúdo dentro do círculo central de 66dp (zona segura). -->
-  <g transform="translate(29.565 73.818) scale(0.027 -0.027)">
-    <path fill="#F2F2F2" d="M36 1197V1490H1294V1197H842V0H488V1197Z"/>
-    <path fill="#FF6B3D" d="M1392 167a191 191 0 1 0 382 0a191 191 0 1 0 -382 0Z"/>
-  </g>
+  <!-- Frente: T #F2F2F2 + ponto #FF6B3D (launcher e splash do tema escuro). Camada 108x108dp; marca dentro do círculo central de 66dp (raio máx. 31,1dp). -->
+  <path fill="#F2F2F2" d="M30.537,41.499V33.588H64.503V41.499H52.299V73.818H42.741V41.499Z"/>
+  <path fill="#FF6B3D" d="M67.149,69.309a5.157,5.157 0 1,0 10.314,0a5.157,5.157 0 1,0 -10.314,0Z"/>
 </svg>

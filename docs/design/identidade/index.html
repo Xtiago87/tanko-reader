@@ -18,7 +18,7 @@
   .seg button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px; font: 600 14px/20px var(--font-body); color: var(--on-bg-2); }
   .seg button[aria-pressed="true"] { background: var(--surface-5); color: var(--on-bg); }
   h2 { margin: 56px 0 20px; }
-  .cols { display: grid; grid-template-columns: repeat(3, minmax(420px, 1fr)); gap: 24px; align-items: start; }
+  .cols { display: grid; grid-template-columns: minmax(480px, 600px) minmax(440px, 520px); gap: 24px; align-items: start; }
   .card { background: var(--surface-2); border-radius: 16px; padding: 24px; }
   .card h3 { margin-top: 4px; }
   .card > p { margin-top: 8px; min-height: 80px; }
@@ -57,7 +57,7 @@
   .disc img { position: absolute; width: 150%; height: 150%; left: -25%; top: -25%; }
   .notes { margin-top: 24px; max-width: 980px; color: var(--on-bg-2); }
   .notes li { margin: 6px 0 0 18px; }
-  @media (max-width: 1400px) { .cols { grid-template-columns: 1fr; max-width: 640px; } }
+  @media (max-width: 1180px) { .cols { grid-template-columns: 1fr; max-width: 640px; } }
 </style>
 </head>
 <body>
@@ -67,23 +67,15 @@
     <clipPath id="m-sq" clipPathUnits="objectBoundingBox"><path d="M1.0000 0.5000L0.9997 0.6227L0.9987 0.6706L0.9971 0.7067L0.9948 0.7367L0.9918 0.7627L0.9882 0.7858L0.9839 0.8067L0.9789 0.8258L0.9733 0.8433L0.9669 0.8594L0.9598 0.8744L0.9520 0.8882L0.9434 0.9010L0.9341 0.9129L0.9239 0.9239L0.9129 0.9341L0.9010 0.9434L0.8882 0.9520L0.8744 0.9598L0.8594 0.9669L0.8433 0.9733L0.8258 0.9789L0.8067 0.9839L0.7858 0.9882L0.7627 0.9918L0.7367 0.9948L0.7067 0.9971L0.6706 0.9987L0.6227 0.9997L0.5000 1.0000L0.3773 0.9997L0.3294 0.9987L0.2933 0.9971L0.2633 0.9948L0.2373 0.9918L0.2142 0.9882L0.1933 0.9839L0.1742 0.9789L0.1567 0.9733L0.1406 0.9669L0.1256 0.9598L0.1118 0.9520L0.0990 0.9434L0.0871 0.9341L0.0761 0.9239L0.0659 0.9129L0.0566 0.9010L0.0480 0.8882L0.0402 0.8744L0.0331 0.8594L0.0267 0.8433L0.0211 0.8258L0.0161 0.8067L0.0118 0.7858L0.0082 0.7627L0.0052 0.7367L0.0029 0.7067L0.0013 0.6706L0.0003 0.6227L0.0000 0.5000L0.0003 0.3773L0.0013 0.3294L0.0029 0.2933L0.0052 0.2633L0.0082 0.2373L0.0118 0.2142L0.0161 0.1933L0.0211 0.1742L0.0267 0.1567L0.0331 0.1406L0.0402 0.1256L0.0480 0.1118L0.0566 0.0990L0.0659 0.0871L0.0761 0.0761L0.0871 0.0659L0.0990 0.0566L0.1118 0.0480L0.1256 0.0402L0.1406 0.0331L0.1567 0.0267L0.1742 0.0211L0.1933 0.0161L0.2142 0.0118L0.2373 0.0082L0.2633 0.0052L0.2933 0.0029L0.3294 0.0013L0.3773 0.0003L0.5000 0.0000L0.6227 0.0003L0.6706 0.0013L0.7067 0.0029L0.7367 0.0052L0.7627 0.0082L0.7858 0.0118L0.8067 0.0161L0.8258 0.0211L0.8433 0.0267L0.8594 0.0331L0.8744 0.0402L0.8882 0.0480L0.9010 0.0566L0.9129 0.0659L0.9239 0.0761L0.9341 0.0871L0.9434 0.0990L0.9520 0.1118L0.9598 0.1256L0.9669 0.1406L0.9733 0.1567L0.9789 0.1742L0.9839 0.1933L0.9882 0.2142L0.9918 0.2373L0.9948 0.2633L0.9971 0.2933L0.9987 0.3294L0.9997 0.3773Z"/></clipPath>
     <clipPath id="m-rr" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".222" ry=".222"/></clipPath>
     <!-- Cópias de x-mono.svg (o navegador não aplica cor a um <img>); a fonte é o arquivo. -->
-    <symbol id="mono-a" viewBox="0 0 108 108"><g transform="translate(29.565 73.818) scale(0.027 -0.027)" fill="currentColor">
-    <path d="M36 1197V1490H1294V1197H842V0H488V1197Z"/>
-    <path d="M1392 167a191 191 0 1 0 382 0a191 191 0 1 0 -382 0Z"/>
-  </g></symbol><symbol id="mono-b" viewBox="0 0 108 108"><g transform="translate(29.565 73.818) scale(0.027 -0.027)" fill="currentColor">
-    <path d="M36 1197V1490H1294V1197H842V0H488V1197Z"/>
-    <path d="M1392 167a191 191 0 1 0 382 0a191 191 0 1 0 -382 0Z"/>
-  </g></symbol><symbol id="mono-c" viewBox="0 0 108 108"><g transform="translate(33.718 76.387) scale(0.0305 -0.0305)" fill="currentColor">
-    <path d="M36 1197V1490H1294V1197H842V488H488V1197Z"/>
-    <path d="M474 167a191 191 0 1 0 382 0a191 191 0 1 0 -382 0Z"/>
-  </g></symbol>
+    <symbol id="mono-a" viewBox="0 0 108 108"><path fill="currentColor" d="M30.537,41.499V33.588H64.503V41.499H52.299V73.818H42.741V41.499Z"/>
+  <path fill="currentColor" d="M67.149,69.309a5.157,5.157 0 1,0 10.314,0a5.157,5.157 0 1,0 -10.314,0Z"/></symbol>
   </defs>
 </svg>
 
 <header>
   <div class="top">
     <div>
-      <div class="overline">TankoReader · identidade · issue #45</div>
+      <div class="overline">TankoReader · identidade aprovada · issue #45</div>
       <h1 class="display-s" style="margin-top:8px">Ícone e splash</h1>
     </div>
     <div class="seg" role="group" aria-label="Fundo da página">
@@ -91,14 +83,13 @@
       <button type="button" data-t="light" aria-pressed="false">Fundo claro</button>
     </div>
   </div>
-  <p class="body-l">Três propostas de ícone adaptativo a partir do logo do rail lateral: <span class="rail-logo" style="font-size:22px">T<span>.</span></span> (Inter Tight 800, ponto em <code>tertiary</code>). O “T” e o ponto foram convertidos em contorno a partir da própria fonte, então os SVGs não dependem de fonte instalada.</p>
+  <p class="body-l">Ícone adaptativo e splash do app, a partir do logo do rail lateral: <span class="rail-logo" style="font-size:22px">T<span>.</span></span> (Inter Tight 800, ponto em <code>tertiary</code>). O “T” e o ponto foram convertidos em contorno a partir da própria fonte, então os SVGs não dependem de fonte instalada.</p>
   <p class="body-s">Camadas de 108×108dp. O launcher mostra só os 72dp centrais (tracejado azul) com a máscara do aparelho; todo o desenho fica dentro do círculo de 66dp (tracejado verde). Os ícones temáticos usam uma paleta de exemplo do sistema; no aparelho a cor vem do papel de parede.</p>
 </header>
 
-<h2 class="title-l">Ícone adaptativo</h2>
-<div class="cols">
+<div class="cols" style="margin-top:40px">
 <section class="card">
-  <div class="overline">Variação A</div>
+  <div class="overline">Variação A · aprovada</div>
   <h3 class="headline-s">Fiel ao rail</h3>
   <p class="body-m muted">“T” claro (#F2F2F2) e ponto brasa (#FF6B3D) sobre preto AMOLED. É o logo do rail sem mudança nenhuma: mesma fonte (Inter Tight 800), mesmo espaçamento −0,04em.</p>
   <div class="anat">
@@ -111,99 +102,39 @@
     <thead><tr><th></th><th>Launcher<br><span>56dp</span></th><th>Pequeno<br><span>24dp</span></th><th>Temático claro<br><span>56dp</span></th><th>Temático escuro<br><span>56dp</span></th><th>Temático<br><span>24dp</span></th></tr></thead>
     <tbody><tr><th><span class="label-m">Círculo</span><span class="body-s faint">Pixel, padrão do AOSP</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td></tr><tr><th><span class="label-m">Squircle</span><span class="body-s faint">Samsung One UI</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td></tr><tr><th><span class="label-m">Quadrado arredondado</span><span class="body-s faint">outros launchers</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-rr)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div></td></tr></tbody>
   </table>
-</section>
-<section class="card">
-  <div class="overline">Variação B</div>
-  <h3 class="headline-s">Invertido</h3>
-  <p class="body-m muted">“T” escuro (#0A0A0A) e ponto brasa do tema claro (#C2410C, 5,2:1 sobre branco) sobre o fundo do tema claro (#FFFFFF). Mesmo desenho da A.</p>
-  <div class="anat">
-    <figure><div class="cv guide"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""><i class="g72"></i><i class="g66"></i></div><figcaption class="label-m">Composto<span class="body-s faint">108dp · guias 72 e 66dp</span></figcaption></figure>
-    <figure><div class="cv chk"><img src="b-frente.svg" alt=""></div><figcaption class="label-m">Frente<a class="body-s" href="b-frente.svg">b-frente.svg</a></figcaption></figure>
-    <figure><div class="cv"><img src="b-fundo.svg" alt=""></div><figcaption class="label-m">Fundo<a class="body-s" href="b-fundo.svg">b-fundo.svg</a></figcaption></figure>
-    <figure><div class="cv chk"><img src="b-mono.svg" alt=""></div><figcaption class="label-m">Monocromático<a class="body-s" href="b-mono.svg">b-mono.svg</a></figcaption></figure>
-  </div>
-  <table class="masks">
-    <thead><tr><th></th><th>Launcher<br><span>56dp</span></th><th>Pequeno<br><span>24dp</span></th><th>Temático claro<br><span>56dp</span></th><th>Temático escuro<br><span>56dp</span></th><th>Temático<br><span>24dp</span></th></tr></thead>
-    <tbody><tr><th><span class="label-m">Círculo</span><span class="body-s faint">Pixel, padrão do AOSP</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td></tr><tr><th><span class="label-m">Squircle</span><span class="body-s faint">Samsung One UI</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td></tr><tr><th><span class="label-m">Quadrado arredondado</span><span class="body-s faint">outros launchers</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-rr)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div></td></tr></tbody>
-  </table>
-</section>
-<section class="card">
-  <div class="overline">Variação C</div>
-  <h3 class="headline-s">Ponto como pé</h3>
-  <p class="body-m muted">O ponto desce para o eixo da haste e vira o “pé” do T. A marca fica simétrica e centrada, o que encaixa melhor no círculo e permite um T maior (45dp de altura contra 40dp da A).</p>
-  <div class="anat">
-    <figure><div class="cv guide"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""><i class="g72"></i><i class="g66"></i></div><figcaption class="label-m">Composto<span class="body-s faint">108dp · guias 72 e 66dp</span></figcaption></figure>
-    <figure><div class="cv chk"><img src="c-frente.svg" alt=""></div><figcaption class="label-m">Frente<a class="body-s" href="c-frente.svg">c-frente.svg</a></figcaption></figure>
-    <figure><div class="cv"><img src="c-fundo.svg" alt=""></div><figcaption class="label-m">Fundo<a class="body-s" href="c-fundo.svg">c-fundo.svg</a></figcaption></figure>
-    <figure><div class="cv chk"><img src="c-mono.svg" alt=""></div><figcaption class="label-m">Monocromático<a class="body-s" href="c-mono.svg">c-mono.svg</a></figcaption></figure>
-  </div>
-  <table class="masks">
-    <thead><tr><th></th><th>Launcher<br><span>56dp</span></th><th>Pequeno<br><span>24dp</span></th><th>Temático claro<br><span>56dp</span></th><th>Temático escuro<br><span>56dp</span></th><th>Temático<br><span>24dp</span></th></tr></thead>
-    <tbody><tr><th><span class="label-m">Círculo</span><span class="body-s faint">Pixel, padrão do AOSP</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td></tr><tr><th><span class="label-m">Squircle</span><span class="body-s faint">Samsung One UI</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-sq);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td></tr><tr><th><span class="label-m">Quadrado arredondado</span><span class="body-s faint">outros launchers</span></th><td><div class="ic" style="--s:56px;clip-path:url(#m-rr)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:56px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td><td><div class="ic" style="--s:24px;clip-path:url(#m-rr);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div></td></tr></tbody>
-  </table>
-</section></div>
-
-<h2 class="title-l">Na tela inicial</h2>
-<div class="wall">
-  <div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div><div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div><div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div>
-  <span class="body-s faint" style="margin:0 12px">círculo</span>
-  <div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div><div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div><div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="c-fundo.svg" alt=""><img src="c-frente.svg" alt=""></div>
-  <span class="body-s faint" style="margin:0 12px">squircle</span>
-  <div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-b"/></svg></div><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-c"/></svg></div>
-  <span class="body-s faint" style="margin-left:12px">temático</span>
-</div>
-
-<h2 class="title-l">Splash (Android 12+)</h2>
-<p class="body-m muted" style="max-width:860px;margin-top:-8px">A janela usa o <code>background</code> do tema (#000 no escuro, #FFF no claro) e mostra a camada da frente do ícone no centro. Sem animação. Celular de 412×915dp mostrado a 48%.</p>
-<div class="cols" style="margin-top:20px"><section class="card"><div class="overline">Splash · variação A</div><p class="body-m muted">Sem fundo de ícone: a marca flutua no fundo da janela (288dp, visível no círculo de 192dp). No tema claro usa a frente da B, que é a mesma marca nas cores do tema claro.</p><div class="sprow"><figure class="sp">
+</section><section class="card"><div class="overline">Splash (Android 12+)</div><p class="body-m muted">Sem fundo de ícone: a marca fica direto no fundo da janela (ícone de 288dp, visível no círculo de 192dp). No tema claro a marca usa as cores do tema claro: T #0A0A0A e ponto #C2410C. O tema “Sistema” segue o modo noturno do aparelho.</p><div class="sprow"><figure class="sp">
   <div class="phone-s" style="background:#000000;color:#F2F2F2">
     <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
     <div class="splash-icon"><div class="sp288"><img src="a-frente.svg" alt=""></div></div>
     <div class="nb"></div>
   </div>
-  <figcaption class="label-m">Escuro<span class="body-s faint">janela #000 · a-frente.svg sem fundo de ícone</span></figcaption>
+  <figcaption class="label-m">Escuro<span class="body-s faint">janela #000 · a-frente.svg</span></figcaption>
 </figure><figure class="sp">
   <div class="phone-s" style="background:#FFFFFF;color:#0A0A0A">
     <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
-    <div class="splash-icon"><div class="sp288"><img src="b-frente.svg" alt=""></div></div>
+    <div class="splash-icon"><div class="sp288"><img src="a-frente-claro.svg" alt=""></div></div>
     <div class="nb"></div>
   </div>
-  <figcaption class="label-m">Claro<span class="body-s faint">janela #FFF · b-frente.svg (T escuro, ponto #C2410C)</span></figcaption>
-</figure></div></section><section class="card"><div class="overline">Splash · variação B</div><p class="body-m muted">Com fundo de ícone (windowSplashScreenIconBackgroundColor): no escuro aparece um disco branco de 160dp. No claro o disco some e fica igual à A.</p><div class="sprow"><figure class="sp">
-  <div class="phone-s" style="background:#000000;color:#F2F2F2">
-    <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
-    <div class="splash-icon"><div class="sp240"><div class="disc"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></div></div>
-    <div class="nb"></div>
-  </div>
-  <figcaption class="label-m">Escuro<span class="body-s faint">janela #000 · disco #FFF de 160dp com b-frente.svg</span></figcaption>
-</figure><figure class="sp">
-  <div class="phone-s" style="background:#FFFFFF;color:#0A0A0A">
-    <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
-    <div class="splash-icon"><div class="sp240"><div class="disc"><img src="b-fundo.svg" alt=""><img src="b-frente.svg" alt=""></div></div></div>
-    <div class="nb"></div>
-  </div>
-  <figcaption class="label-m">Claro<span class="body-s faint">janela #FFF · o disco some no branco</span></figcaption>
-</figure></div></section><section class="card"><div class="overline">Splash · variação C</div><p class="body-m muted">Sem fundo de ícone, como na A. Por ser simétrica, a marca fica no centro óptico da tela.</p><div class="sprow"><figure class="sp">
-  <div class="phone-s" style="background:#000000;color:#F2F2F2">
-    <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
-    <div class="splash-icon"><div class="sp288"><img src="c-frente.svg" alt=""></div></div>
-    <div class="nb"></div>
-  </div>
-  <figcaption class="label-m">Escuro<span class="body-s faint">janela #000 · c-frente.svg</span></figcaption>
-</figure><figure class="sp">
-  <div class="phone-s" style="background:#FFFFFF;color:#0A0A0A">
-    <div class="sb"><span>12:00</span><span class="dots"><i></i><i></i><i></i></span></div>
-    <div class="splash-icon"><div class="sp288"><img src="c-frente-claro.svg" alt=""></div></div>
-    <div class="nb"></div>
-  </div>
-  <figcaption class="label-m">Claro<span class="body-s faint">janela #FFF · c-frente-claro.svg</span></figcaption>
+  <figcaption class="label-m">Claro<span class="body-s faint">janela #FFF · a-frente-claro.svg</span></figcaption>
 </figure></div></section></div>
 
+<h2 class="title-l">Na tela inicial</h2>
+<div class="wall">
+  <div class="ic" style="--s:56px;clip-path:url(#m-circ)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div>
+  <span class="body-s faint" style="margin:0 12px">círculo</span>
+  <div class="ic" style="--s:56px;clip-path:url(#m-sq)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div>
+  <span class="body-s faint" style="margin:0 12px">squircle</span>
+  <div class="ic" style="--s:56px;clip-path:url(#m-rr)"><img src="a-fundo.svg" alt=""><img src="a-frente.svg" alt=""></div>
+  <span class="body-s faint" style="margin:0 12px">quadrado arredondado</span>
+  <div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#D8E2FF;color:#2F4578"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div><div class="ic" style="--s:56px;clip-path:url(#m-circ);background:#2F4578;color:#D8E2FF"><svg viewBox="0 0 108 108"><use href="#mono-a"/></svg></div>
+  <span class="body-s faint" style="margin-left:12px">temático</span>
+</div>
+
+
 <ul class="notes body-m">
-  <li><b>A</b> no papel de parede preto some nas bordas (o fundo do ícone é o próprio preto). É o comportamento esperado de um ícone AMOLED; o ponto brasa ainda marca o app.</li>
-  <li><b>B</b> se destaca em papéis de parede escuros e some nos claros. Na splash do escuro, o disco branco é a única área clara da tela.</li>
-  <li><b>C</b> muda o desenho do logo: se for a escolhida, o rail do tablet também deveria usar a forma nova para não ter dois logos.</li>
-  <li>O monocromático das três é a mesma forma da frente em uma cor só: o Android usa apenas o alfa e aplica a cor do tema.</li>
+  <li>Num papel de parede preto as bordas do ícone somem, porque o fundo do ícone é o próprio preto. É o esperado num ícone AMOLED, e o ponto brasa continua marcando o app. Use “Fundo claro” para ver o contraste num papel de parede claro.</li>
+  <li>O monocromático é a mesma forma da frente em uma cor só: o Android usa apenas o alfa e aplica a cor do tema.</li>
+  <li>No app: <code>mipmap-anydpi/ic_launcher.xml</code> e <code>ic_launcher_round.xml</code> usam os vector drawables <code>ic_launcher_foreground</code>, <code>ic_launcher_background</code> e <code>ic_launcher_monochrome</code>, gerados destes SVGs. A splash usa <code>ic_launcher_foreground</code> no tema escuro e <code>ic_splash_light</code> no claro.</li>
 </ul>
 
 <script>
