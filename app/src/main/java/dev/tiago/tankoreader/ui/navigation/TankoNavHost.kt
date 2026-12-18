@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -14,7 +15,9 @@ import dev.tiago.tankoreader.ui.debug.debugDestinations
 import dev.tiago.tankoreader.ui.debug.rendererDebugRoute
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersScreen
 import dev.tiago.tankoreader.ui.group.GroupScreen
+import dev.tiago.tankoreader.ui.library.LibraryLayout
 import dev.tiago.tankoreader.ui.library.LibraryScreen
+import dev.tiago.tankoreader.ui.library.libraryLayout
 import dev.tiago.tankoreader.ui.onboarding.OnboardingRoute
 import dev.tiago.tankoreader.ui.reader.ReaderScreen
 import dev.tiago.tankoreader.ui.series.SeriesScreen
@@ -40,6 +43,20 @@ private fun NavController.openSectionFrom(entry: NavBackStackEntry, rootId: Long
 /** Back only from the resumed destination, so a double tap on "Voltar" pops just one screen. */
 private fun NavController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
+}
+
+/**
+ * 13b: on expanded windows "Pastas da biblioteca" is the detail pane of Settings, not a screen of
+ * its own. Leaves [entry] for Settings: back to it when it is in the back stack, else in its place.
+ */
+private fun NavController.showFoldersInSettings(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id != entry.id) return
+    if (!popBackStack<Route.Settings>(inclusive = false)) {
+        navigate(Route.Settings) {
+            popUpTo<Route.LibraryFolders> { inclusive = true }
+            launchSingleTop = true
+        }
+    }
 }
 
 @Composable
@@ -126,6 +143,11 @@ fun TankoNavHost(
             )
         }
         composable<Route.LibraryFolders> { entry ->
+            // Opened on a narrower window (12a/13a) and then widened, e.g. a tablet turned to
+            // landscape: switch to the 13b layout (#15).
+            if (libraryLayout() == LibraryLayout.EXPANDED) {
+                LaunchedEffect(entry.id) { navController.showFoldersInSettings(entry) }
+            }
             LibraryFoldersScreen(
                 onBack = { navController.popFrom(entry) },
                 // "Ajustes" in the rail goes back to Settings.
