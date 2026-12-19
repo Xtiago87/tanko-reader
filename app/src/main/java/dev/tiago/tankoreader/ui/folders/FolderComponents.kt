@@ -207,21 +207,23 @@ fun DragHandleIcon(lifted: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * Direction chip (tappable): 28 dp, surfaceContainerHigh, labelMedium onSurface; 16 dp icon in
- * the accent for right → left, onSurfaceVariant for left → right. Tap toggles.
+ * the accent for right → left, onSurfaceVariant for left → right. Tap toggles. With large fonts the
+ * label wraps and the chip grows (at least 28 dp), so "Direita → esquerda" is never cut.
  */
 @Composable
 fun DirectionToggleChip(folderName: String, direction: ReadingDirection, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .height(28.dp)
-            .clip(RoundedCornerShape(50))
+            .heightIn(min = 28.dp)
+            // 14 dp = half of 28 dp: a pill at one line, rounded corners when the label wraps.
+            .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.folders_direction_toggle, folderName),
                 onClick = onToggle,
             )
-            .padding(start = Spacing.space2, end = Spacing.space3),
+            .padding(start = Spacing.space2, end = Spacing.space3, top = Spacing.space1, bottom = Spacing.space1),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
