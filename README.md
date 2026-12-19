@@ -4,21 +4,37 @@ Leitor de mangás e HQs em PDF para Android: bonito, fluido e **sem anúncios, s
 
 A biblioteca espelha as pastas que você já tem (ex.: `Mangá/Kaiju/cap 01.pdf`, `HQ/Demolidor/Arco X/vol 1.pdf`), sem importar nem copiar arquivos. O leitor mostra uma página por tela, com direção RTL (mangá) ou LTR (HQ), modo de rolagem vertical (webtoon), progresso salvo e avanço automático para o próximo capítulo.
 
+## Instalar
+
+O TankoReader funciona no Android 8 ou mais recente. As versões são distribuídas pelas [Releases do GitHub](https://github.com/Xtiago87/tanko-reader/releases).
+
+**Instalação direta** — Abra a versão mais recente no aparelho, baixe o arquivo `TankoReader-v0.1.0.apk` (ou o APK de uma versão mais nova) e abra o arquivo para instalar.
+
+**Para acompanhar atualizações pelo Obtainium**
+
+1. Instale o [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest) e abra o app.
+2. Na opção de adicionar um aplicativo, cole o endereço do repositório no campo de origem:
+   ```text
+   https://github.com/Xtiago87/tanko-reader
+   ```
+3. Confirme que a origem é o GitHub e adicione o TankoReader.
+4. Abra o TankoReader na lista do Obtainium, toque em **Instalar** e confirme a instalação no Android.
+
+Se o Android pedir autorização para instalar apps dessa fonte, conceda a permissão ao aplicativo usado para abrir o APK. Depois de instalar, abra o TankoReader e escolha as pastas dos seus PDFs.
+
+> Se você usa uma versão de teste do CI, a assinatura é diferente. Para instalar a versão oficial, será preciso desinstalar a de teste. Isso apaga o progresso e as preferências do app. Os PDFs continuam nas suas pastas.
+
 ## Stack
 
-- Kotlin, Jetpack Compose, Material 3 (cor dinâmica) e Material 3 Adaptive
+- Kotlin, Jetpack Compose, Material 3 e Material 3 Adaptive
+- Tema próprio (escuro AMOLED, claro ou sistema), com cor dinâmica opcional só no destaque
 - Room e DataStore
 - Coroutines/Flow, MVVM + UDF, Hilt
 - minSdk 26
-
-## Status
-
-🚧 **Em desenvolvimento.** Ainda não há release.
-
-Quando houver, o APK será distribuído só pelas [Releases do GitHub](../../releases) (o app não vai para nenhuma loja).
 
 ## Para contribuir (humanos e agentes)
 
 - [`AGENTS.md`](AGENTS.md) — fonte da verdade do projeto: escopo, stack, regras e fluxo de trabalho.
 - [`docs/design/`](docs/design/) — design aprovado.
 - [`docs/diario/`](docs/diario/) — diário do projeto.
+- [Publicar uma versão no macOS](docs/RELEASE.md) — chave, configuração do GitHub Actions e tag.

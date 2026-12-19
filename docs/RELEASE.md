@@ -1,0 +1,76 @@
+# Publicar uma versão do TankoReader no macOS
+
+O GitHub Actions assina e publica o APK quando você envia uma tag `v*`. Prepare a chave uma vez e reutilize-a em todas as versões. Os comandos abaixo foram testados no macOS com JDK 21.
+
+## 1. Criar e guardar a chave
+
+Se já existe uma chave oficial, use o arquivo e o alias originais. Para a primeira publicação, execute no Terminal, escolha uma senha forte e responda às perguntas do `keytool`. Os dados do certificado ficam públicos no APK.
+
+```sh
+keytool -genkeypair -v -keystore ~/tanko-release.jks -alias tanko \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Apesar da extensão `.jks`, o JDK 21 usa PKCS12 por padrão. A chave e o arquivo usam **uma única senha**.
+
+**Faça backup do arquivo `~/tanko-release.jks` e da senha** em locais seguros e separados, fora do repositório. Sem eles, você perde a capacidade de assinar atualizações compatíveis com as instalações existentes. Nunca inclua o arquivo, a senha ou o Base64 em commits, issues ou logs.
+
+## 2. Cadastrar os quatro secrets
+
+Copie o arquivo em Base64 para a área de transferência, em uma única linha.
+
+```sh
+base64 -i ~/tanko-release.jks | tr -d '\n' | pbcopy
+```
+
+No repositório do GitHub, abra **Settings → Secrets and variables → Actions → Secrets**. Use **New repository secret** para cada entrada.
+
+| Secret | Valor |
+| --- | --- |
+| `KEYSTORE_BASE64` | Cole o conteúdo copiado pelo comando acima. |
+| `KEYSTORE_PASSWORD` | Senha escolhida no `keytool`. |
+| `KEY_ALIAS` | `tanko` |
+| `KEY_PASSWORD` | A mesma senha de `KEYSTORE_PASSWORD`. |
+
+Após colar o Base64, limpe a área de transferência com `pbcopy < /dev/null`.
+
+## 3. Fixar o certificado oficial
+
+Consulte a chave guardada e informe a senha quando solicitado.
+
+```sh
+keytool -list -v -keystore ~/tanko-release.jks -alias tanko
+```
+
+Na seção de impressões digitais do certificado, copie apenas o valor após `SHA256:`. Em **Settings → Secrets and variables → Actions → Variables → New repository variable**, crie **`RELEASE_CERT_SHA256`** com esse valor. São 64 dígitos hexadecimais, com ou sem os dois-pontos e em maiúsculas ou minúsculas.
+
+Se já tiver um APK oficial de confiança, também pode consultar o campo `Signer #1 certificate SHA-256 digest` com o `apksigner` do Android SDK Build Tools.
+
+```sh
+apksigner verify --print-certs TankoReader-v0.1.0.apk
+```
+
+Sem a variável, o workflow para antes de assinar e mostra o comando `keytool`. Se a assinatura for inválida ou o certificado do APK divergir, a publicação falha. Confira a chave e o alias com o backup antes de alterar a variável.
+
+## 4. Enviar a tag após o merge
+
+Confira o CI e o merge do PR na `main`. No diretório de trabalho da `main`, atualize a branch e confira o commit que vai receber a tag.
+
+```sh
+git switch main && git pull --ff-only origin main &&
+  git log -1 --oneline origin/main
+```
+
+Para a primeira versão, confirme que o commit contém `versionName = "0.1.0"` em `app/build.gradle.kts` e a seção `## v0.1.0` em [CHANGELOG.md](../CHANGELOG.md). Envie somente a tag dessa versão.
+
+```sh
+git tag v0.1.0 origin/main && git push origin v0.1.0
+```
+
+O workflow exige que o commit da tag pertença ao histórico da `main`. Nas próximas versões, atualize o código e o nome da versão, as notas e a tag correspondente.
+
+## 5. Validar a publicação
+
+1. Acompanhe **Actions → Release** e confira as notas e o arquivo `TankoReader-v0.1.0.apk` em **Releases**.
+2. Instale pelo [download direto ou Obtainium](../README.md#instalar) no celular e no tablet. Se precisar desinstalar a versão de teste, você perderá o progresso e as preferências locais.
+3. Abra um PDF nos dois aparelhos. Após validar a primeira versão, feche manualmente a [issue #22](https://github.com/Xtiago87/tanko-reader/issues/22).
