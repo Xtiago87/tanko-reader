@@ -52,7 +52,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SIGNING_STORE_FILE: ${{ runner.temp }}/release.jks
           SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_ALIAS: ${{ vars.KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           : "${KEYSTORE_BASE64:?Falta KEYSTORE_BASE64}"
@@ -73,10 +73,15 @@ jobs:
           ' "$dir/output-metadata.json"
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           certs=$("$apksigner" verify --print-certs "$dir/app-release.apk")
-          actual=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest: / {print tolower($NF)}' <<< "$certs")
-          expected=$(printf '%s' "$RELEASE_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+          normalize_sha256() {
+            tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]'
+          }
+          actual=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest://p' <<< "$certs" | normalize_sha256)
+          expected=$(normalize_sha256 <<< "$RELEASE_CERT_SHA256")
           if [[ ! "$actual" =~ ^[0-9a-f]{64}$ || "$actual" != "$expected" ]]; then
             echo "::error::O certificado de assinatura do APK não corresponde a RELEASE_CERT_SHA256."
+            echo "SHA-256 encontrado no APK: ${actual:-<ausente>}"
+            echo "SHA-256 esperado: ${expected:-<ausente>}"
             exit 1
           fi
           mv "$dir/app-release.apk" "TankoReader-$GITHUB_REF_NAME.apk"
