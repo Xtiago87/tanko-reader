@@ -263,6 +263,8 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 | Prints | 30 dos `@Preview` (#40), 38 no #37, 55 no #39, 16 do QA final, 9 da identidade, mais os do #44, #46 e #49 |
 | CI | 71 execuções desde o diário da Fase 3: 69 verdes, 2 canceladas |
 | Dependências novas | 1 (`androidx.core:core-splashscreen`, #46) |
+| Crédito extra | R$ 20, depois do estouro com 4 agentes em paralelo |
+| Limite semanal do Claude no fim do MVP | ~14% |
 | Comentários sem assinatura de agente | 1 (fechamento da #16 pelo Tiago, com o TalkBack conferido no tablet real) |
 
 ### O que funcionou
@@ -278,7 +280,8 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 
 ### Atritos
 
-- **Créditos.** Quatro trabalhadores mais Revisor e QA ao mesmo tempo estouraram os créditos. Daí em diante, um agente por vez (D-042). Quanto foi gasto e quando acabou: não registrado.
+- **Créditos.** Com 4 agentes em paralelo o crédito estourou, e foi preciso colocar R$ 20 a mais. Daí em diante, um agente por vez (D-042). Quando exatamente estourou: não registrado.
+- **Limite semanal do Claude.** No fim do MVP estava em ~14%. A revisão já tinha ido para o Codex para poupá-lo, e o documento de passagem foi escrito para o Codex assumir a orquestração se preciso.
 - **Validar sem emulador.** Com os trabalhadores proibidos de usar o emulador, os testes instrumentados do leitor ficaram 10 rodadas só compilados, e os bugs de gesto só apareciam no QA. Cada ida e volta trabalhador → Revisor → QA custou uma rodada.
 - **Testes de componente isolado.** Os gestos passavam no `ReaderPage` sozinho e falhavam no pager animando. Vários "corrigido" do #39 voltaram no QA seguinte.
 - **Casos de canto em cascata.** O zoom do vertical consumiu 7 rodadas em dois PRs até a regra simples.
@@ -286,11 +289,12 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **TalkBack pelo `adb`.** Os toques do `adb` passam direto pelo TalkBack, e nenhum agente conseguiu ouvir os anúncios. Ficou para o Tiago, no tablet real.
 - **Prints com página real.** Dois prints do #39 mostravam o "Volume 01", num repositório público. O Codex pegou antes do merge, mas as versões antigas continuam no histórico da branch (commit `637602b`).
 - **Commit depois da revisão.** No #49, o ajuste pedido pelo Codex entrou sem nova revisão; só o QA conferiu.
-- **QA do Codex enxuto demais para ser o QA principal.** Confirmou os 2 itens pedidos, com 3 prints, sem olhar o entorno.
+- **QA do Codex enxuto demais para ser o QA principal.** Confirmou os 2 itens pedidos, com 3 prints, sem olhar o entorno. O QA voltou para o Claude.
 
 ### Dicas
 
-- **Paralelismo custa crédito em dobro**: além dos trabalhadores, cada PR puxa Revisor e QA. Rode em paralelo só o que é realmente independente, e prefira uma fila depois do primeiro lote.
+- **Paralelismo custa crédito em dobro**: além dos trabalhadores, cada PR puxa Revisor e QA. Rode em paralelo só o que é realmente independente, e prefira uma fila depois do primeiro lote. Economizar crédito nunca é motivo para adiar uma correção.
+- **Divida os modelos pelo custo do papel**: implementação e QA (as partes mais caras) num, revisão no outro. Acompanhe o limite semanal e escreva o documento de passagem **antes** de o limite acabar.
 - **Faça os contratos primeiro** quando for paralelizar: interfaces, placeholders que compilam, um dono por arquivo e um lugar (uma issue) para combinar mudanças em arquivo comum.
 - **Use outro modelo como Revisor.** Peça revisão restrita ao diff desde o último commit revisado e um formato fixo, com bloqueantes numerados e uma seção "Para o QA visual".
 - **Peça QA detalhado**: tabela por item, aparelho, número de tentativas, como mediu e print. Um QA que só confirma o pedido não acha o bug do lado.

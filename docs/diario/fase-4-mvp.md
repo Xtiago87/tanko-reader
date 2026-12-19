@@ -41,14 +41,20 @@ Todos os implementadores, o Revisor Claude e o QA visual Claude são Claude Code
 
 O passo 2 rodou como planejado: em 16/12, às 10:16, os quatro trabalhadores começaram juntos, cada um no seu worktree criado de `f7ac4fb` (main com o #35). Em 37 minutos havia quatro PRs abertos com Registro e CI verde: #37 (10:25), #38 (10:33), #39 (10:35) e #40 (10:53).
 
-O preço apareceu nos créditos. Segundo o Tiago, **vários agentes rodando ao mesmo tempo estouraram os créditos**, e a partir daí passamos a **rodar um agente por vez**. O documento de passagem do orquestrador virou regra: "Um passo de cada vez. Nunca empilhar várias ações paralelas na mesma resposta", e "créditos só pesam para não rodar muitos agentes em paralelo". Em que momento exato os créditos acabaram e quanto foi gasto: não registrado.
+O preço apareceu nos créditos. Segundo o Tiago, **com 4 agentes rodando em paralelo, o crédito estourou**. Ele colocou **R$ 20 a mais** e, a partir daí, passamos a **rodar um agente por vez**.
+
+A regra que ficou: a economia de créditos só pesa para não rodar muitos agentes juntos, **nunca para adiar uma correção**. O documento de passagem do orquestrador escreve isso assim: "Um passo de cada vez. Nunca empilhar várias ações paralelas na mesma resposta" e "Não sugerir adiar correção só para economizar créditos (créditos só pesam para não rodar muitos agentes em paralelo)". Em que momento exato o crédito estourou: não registrado.
 
 A mudança aparece no GitHub:
 
 - Até a tarde de 16/12, quatro trabalhadores, o Revisor e o QA se revezavam nos mesmos PRs, com horários sobrepostos.
 - Do dia 17 em diante, o trabalho vira uma fila: as rodadas do #39 (17/12 à noite e 18/12 de manhã), depois #37, #44, #46, #47 e #49, um de cada vez.
 - Entre a 3ª rodada do #39 (16/12, 16:27) e a 5ª (17/12, 19:27) há ~27 horas sem trabalho de agente registrado. Motivo da pausa: não registrado.
-- O documento de passagem também prevê **migrar o trabalhador para o Codex se o limite do Claude acabar**. Isso não chegou a acontecer: todos os PRs foram implementados pelo Claude.
+- Para poupar o limite do Claude, a revisão passou para o Codex (ver "O Codex revisando o Claude").
+
+### O limite do Claude no fim do MVP
+
+No fim do MVP, o **limite semanal do Claude estava em ~14%**, segundo o Tiago. Por isso foi criado o `docs/HANDOFF-ORQUESTRADOR.md` (commit `ae76b99`, dentro do PR #46): papéis, fluxo de cada PR, formatos de revisão e QA, regras aprendidas, estado atual e decisões de produto, para o **Codex assumir a orquestração se preciso**. O documento também prevê migrar o trabalhador e o QA para o Codex se o limite acabar. Isso não chegou a acontecer: todos os PRs foram implementados pelo Claude, e o QA final também foi dele.
 
 ### Um emulador por vez
 
@@ -187,7 +193,7 @@ O mesmo PR resolveu os outros dois bugs da #43: o swipe vertical que abria os co
 
 ## O Codex revisando o Claude
 
-Nas Fases 0 a 3, o Revisor era o mesmo modelo de quem implementava. Na Fase 4, a partir da 2ª revisão do #39 (16/12, 17:15), o Revisor passou a ser o **Codex CLI / GPT-6**, num chat separado. O Claude seguiu implementando e fazendo o QA. O motivo da troca não está registrado no GitHub. No documento de passagem, o papel aparece fixo: "Revisor: Codex (GPT-6), chat separado de quem implementou".
+Nas Fases 0 a 3, o Revisor era o mesmo modelo de quem implementava. Na Fase 4, a partir da 2ª revisão do #39 (16/12, 17:15), o Revisor passou a ser o **Codex CLI / GPT-6**, num chat separado. O Claude seguiu implementando e fazendo o QA. O motivo, segundo o Tiago, foi **poupar o limite do Claude**: ele ficou com o trabalho e o QA, que são as partes mais caras, e o Codex ficou com a revisão. No documento de passagem, o papel aparece fixo: "Revisor: Codex (GPT-6), chat separado de quem implementou".
 
 **O Codex achou bem mais.** No #39, a mesma base de código passou pelos dois:
 
@@ -216,7 +222,7 @@ O Codex fez um QA visual uma vez, no reteste do #37 (18/12, 10:42), e dá para c
 | Achados | 3 bugs do leitor, 2 divergências de design, 1 limite do TalkBack pelo `adb` | nenhum |
 | Veredito | 1 parágrafo | "aprovado nos dois itens reavaliados" |
 
-O QA do Codex é **enxuto**: confirma o que foi pedido e para. O do Claude é **detalhado**: testa o entorno e explica como mediu (gravação de tela, brilho quadro a quadro, `uiautomator dump`, número de tentativas). Foi esse hábito que achou os 3 bugs da #43 num PR que não era do leitor. O documento de passagem registra a escolha: "QA visual: Claude (relatório detalhado) → Codex com formato detalhado se o Claude acabar".
+O QA do Codex é **enxuto**: confirma o que foi pedido e para. O do Claude é **detalhado**: testa o entorno e explica como mediu (gravação de tela, brilho quadro a quadro, `uiautomator dump`, número de tentativas). Foi esse hábito que achou os 3 bugs da #43 num PR que não era do leitor. Por isso, segundo o Tiago, **o QA voltou para o Claude** depois dessa rodada: a saída do Codex era enxuta demais. O documento de passagem registra a escolha: "QA visual: Claude (relatório detalhado) → Codex com formato detalhado se o Claude acabar".
 
 ## Dados de teste e assinaturas
 

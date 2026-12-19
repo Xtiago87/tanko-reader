@@ -377,18 +377,18 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 ## D-042 — Um agente por vez depois do estouro de créditos; um emulador por vez
 
 - **Fase:** 4
-- **Contexto:** o passo 2 rodou quatro trabalhadores em paralelo, mais Revisor e QA. Segundo o Tiago, os créditos estouraram.
+- **Contexto:** o passo 2 rodou quatro trabalhadores em paralelo, mais Revisor e QA. Segundo o Tiago, com 4 agentes juntos o crédito estourou, e ele colocou R$ 20 a mais.
 - **Opções:** continuar em paralelo; rodar em fila.
-- **Escolha:** rodar um agente por vez, com o orquestrador entregando um passo de cada vez. O emulador continua com um usuário só (só o QA, ou o trabalhador quando liberado) e um emulador ligado por vez.
-- **Motivo:** custo. O paralelismo fica para quando valer o gasto (duelos, tarefas realmente independentes). Momento exato e quanto foi gasto: não registrado.
+- **Escolha:** rodar um agente por vez, com o orquestrador entregando um passo de cada vez. A economia de créditos só pesa para não rodar muitos agentes juntos, nunca para adiar uma correção. O emulador continua com um usuário só (só o QA, ou o trabalhador quando liberado) e um emulador ligado por vez.
+- **Motivo:** custo. O paralelismo fica para quando valer o gasto (duelos, tarefas realmente independentes). Momento exato do estouro: não registrado.
 - **Link:** `docs/HANDOFF-ORQUESTRADOR.md` (§1 e §5), `docs/PROMPTS-ORCA.md` ("Regras aprendidas").
 
 ## D-043 — Codex (GPT-6) como Revisor do trabalho do Claude
 
 - **Fase:** 4
 - **Contexto:** até a Fase 3, o Revisor era o mesmo modelo de quem implementava (Claude Code / Opus 5.5).
-- **Escolha:** a partir da 2ª revisão do #39 (16/12), o Revisor passa a ser o Codex CLI / GPT-6, num chat separado, com revisões restritas ao diff desde o último commit revisado e um formato fixo (tabelas de itens anteriores e de risco do diff, bloqueantes numerados, "Para o QA visual"). O QA visual continua com o Claude, pelo relatório mais detalhado.
-- **Motivo:** o motivo da troca não está registrado no GitHub. O resultado sim: no #39, depois de 5 itens do Revisor Claude, o Codex pediu mais 16 em 5 rodadas.
+- **Escolha:** a partir da 2ª revisão do #39 (16/12), o Revisor passa a ser o Codex CLI / GPT-6, num chat separado, com revisões restritas ao diff desde o último commit revisado e um formato fixo (tabelas de itens anteriores e de risco do diff, bloqueantes numerados, "Para o QA visual"). O QA visual continua com o Claude: o Codex fez um QA (reteste do #37), a saída foi enxuta demais e o QA voltou para o Claude.
+- **Motivo:** poupar o limite do Claude, que ficou com o trabalho e o QA (relato do Tiago). No fim do MVP o limite semanal do Claude estava em ~14%, e o `docs/HANDOFF-ORQUESTRADOR.md` foi criado para o Codex assumir a orquestração se preciso. O resultado da troca: no #39, depois de 5 itens do Revisor Claude, o Codex pediu mais 16 em 5 rodadas.
 - **Link:** revisões do [PR #39](https://github.com/Xtiago87/tanko-reader/pull/39) e do [PR #44](https://github.com/Xtiago87/tanko-reader/pull/44); `docs/HANDOFF-ORQUESTRADOR.md` §3 e §4.
 
 ## D-044 — Ícone e splash: variação A

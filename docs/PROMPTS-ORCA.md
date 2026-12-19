@@ -11,9 +11,9 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | 1 — Design               | #4 a #7                  | Concluída: AMOLED venceu (PR #25), consolidado no PR #28, diário #29     |
 | 2 — Projeto Android base | #8                       | Concluída (PR #30, diário #31)                                           |
 | 3 — Duelo do motor       | #9, #10, #11             | Concluída: PdfRenderer venceu (PR #32), PDFium fechado (#33), diário #34 |
-| 4 — Features             | #12 a #16                | **Próxima**                                                              |
-| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 3 registradas                                                  |
-| Release v0.1.0           | #22                      | Pendente                                                                 |
+| 4 — Features             | #12 a #16                | Concluída: MVP aprovado no QA final (PRs #35 a #49), diário #50          |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 4 registradas                                                  |
+| Release v0.1.0           | #22                      | **Próxima**                                                              |
 
 
 ## Fluxo de cada tarefa
