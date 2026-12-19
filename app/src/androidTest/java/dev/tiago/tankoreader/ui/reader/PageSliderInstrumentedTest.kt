@@ -5,9 +5,11 @@ import android.os.Build
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.model.ReadingSettings
@@ -44,10 +47,10 @@ class PageSliderInstrumentedTest {
     private var seeks = mutableListOf<Int>()
     private lateinit var view: View
 
-    private fun setBar(page: Int, pageCount: Int = 8, rtl: Boolean = false) {
+    private fun setBar(page: Int, pageCount: Int = 8, rtl: Boolean = false, layout: LayoutDirection = LayoutDirection.Ltr) {
         composeRule.setContent {
             view = LocalView.current
-            TankoReaderTheme {
+            CompositionLocalProvider(LocalLayoutDirection provides layout) { TankoReaderTheme {
                 ReaderTheme {
                     Box(Modifier.fillMaxSize().testTag("screen")) {
                         ReaderBottomBar(
@@ -66,7 +69,7 @@ class PageSliderInstrumentedTest {
                         )
                     }
                 }
-            }
+            } }
         }
         composeRule.waitForIdle()
     }
@@ -131,5 +134,33 @@ class PageSliderInstrumentedTest {
         composeRule.onNodeWithTag("screen").performTouchInput { click(Offset(2f, sliderCenterY())) }
 
         assertEquals(listOf(7), seeks)
+    }
+
+    // Issue #48: an RTL app language (Arabic) must not mirror the slider a second time.
+
+    @Test
+    fun inAnRtlLayoutWithLtrReadingTheLeftScreenEdgeIsTheFirstPage() {
+        setBar(page = 7, layout = LayoutDirection.Rtl)
+
+        composeRule.onNodeWithTag("screen").performTouchInput { click(Offset(2f, sliderCenterY())) }
+
+        assertEquals(listOf(0), seeks)
+    }
+
+    @Test
+    fun inAnRtlLayoutWithRtlReadingTheLeftScreenEdgeIsTheLastPage() {
+        setBar(page = 0, rtl = true, layout = LayoutDirection.Rtl)
+
+        composeRule.onNodeWithTag("screen").performTouchInput { click(Offset(2f, sliderCenterY())) }
+
+        assertEquals(listOf(7), seeks)
+    }
+
+    @Test
+    fun theSliderTouchRowIsAtLeast48DpTall() {
+        setBar(page = 3)
+        val node = composeRule.onNodeWithContentDescription("Página").fetchSemanticsNode()
+        val heightDp = node.size.height / composeRule.density.density
+        assertTrue("slider row: $heightDp dp", heightDp >= 48f - 0.5f)
     }
 }
