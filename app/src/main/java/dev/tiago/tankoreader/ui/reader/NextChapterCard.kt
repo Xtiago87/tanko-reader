@@ -19,11 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.domain.model.ChapterRef
+import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoTheme
@@ -39,7 +41,7 @@ private const val CARD_FADE_MS = 250
 internal fun NextChapterCard(
     next: ChapterRef,
     seriesName: String,
-    rtl: Boolean,
+    direction: ReadingDirection,
     visible: Boolean,
     /** A tap in the middle of the screen (controls); edge taps are handled by the reader around the card. */
     onCenterTap: () -> Unit,
@@ -58,7 +60,13 @@ internal fun NextChapterCard(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.space2)) {
                     Icon(
-                        painter = painterResource(if (rtl) R.drawable.ic_arrow_back else R.drawable.ic_arrow_forward),
+                        painter = painterResource(
+                            if (ReadingSides(direction, LocalLayoutDirection.current).nextArrowIsBack) {
+                                R.drawable.ic_arrow_back
+                            } else {
+                                R.drawable.ic_arrow_forward
+                            },
+                        ),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(24.dp),

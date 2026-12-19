@@ -5,6 +5,8 @@
     <string name="settings_rescan_scanning">Procurando arquivos…</string>
     <!-- "Leitura" bottom sheet (mockup 07, fit hints from 07b). -->
     <string name="reading_settings_title">Leitura</string>
+    <!-- TalkBack: the drag handle on top of the sheet. -->
+    <string name="reading_settings_handle">Alça da folha Leitura</string>
     <string name="reading_settings_subtitle">%1$s · vale só para esta série</string>
     <string name="reading_settings_subtitle_unnamed">Vale só para esta série</string>
     <string name="reading_settings_direction">Direção</string>

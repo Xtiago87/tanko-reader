@@ -47,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import dev.tiago.tankoreader.R
-import dev.tiago.tankoreader.domain.model.ReadingDirection
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.Spacing
@@ -107,7 +106,6 @@ internal fun VerticalReader(
     val latestStripZoom by rememberUpdatedState(onStripZoom)
     val latestPages by rememberUpdatedState(pages)
     val density = LocalDensity.current
-    val rtl = state.settings.direction == ReadingDirection.RTL
 
     fun maxOffsetX(s: Float) = (viewport.width * s - viewport.width) / 2f
 
@@ -372,7 +370,7 @@ internal fun VerticalReader(
                         NextChapterCard(
                             next = next,
                             seriesName = state.document.seriesName,
-                            rtl = rtl,
+                            direction = state.settings.direction,
                             // Black until the user reaches it (a short last page leaves it in view on opening).
                             visible = cardReached,
                             onCenterTap = onCenterTap,

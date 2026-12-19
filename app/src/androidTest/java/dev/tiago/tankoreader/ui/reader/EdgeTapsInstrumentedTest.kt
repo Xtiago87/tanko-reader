@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.ChapterRef
+import dev.tiago.tankoreader.domain.model.ReadingDirection
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +44,7 @@ class EdgeTapsInstrumentedTest {
                 NextChapterCard(
                     next = ChapterRef(documentId = 48, title = "Cap 48"),
                     seriesName = "Kaiju",
-                    rtl = false,
+                    direction = ReadingDirection.LTR,
                     visible = true,
                     onCenterTap = { cardTaps++ },
                     modifier = Modifier.fillMaxSize(),
