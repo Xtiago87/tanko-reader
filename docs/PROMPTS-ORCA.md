@@ -12,8 +12,9 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | 2 — Projeto Android base | #8                       | Concluída (PR #30, diário #31)                                           |
 | 3 — Duelo do motor       | #9, #10, #11             | Concluída: PdfRenderer venceu (PR #32), PDFium fechado (#33), diário #34 |
 | 4 — Features             | #12 a #16                | Concluída: MVP aprovado no QA final (PRs #35 a #49), diário #50          |
-| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 4 registradas                                                  |
-| Release v0.1.0           | #22                      | **Próxima**                                                              |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 4 e release v0.1.0 registradas                                 |
+| Release v0.1.0           | #22                      | Concluída: v0.1.0 publicada (PRs #67 a #69), diário #70                  |
+| Pós-MVP / v0.2.0         | —                        | **Próxima**                                                              |
 
 
 ## Fluxo de cada tarefa

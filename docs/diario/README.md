@@ -29,6 +29,7 @@ docs/diario/
 | 2 | Projeto Android base | Concluída em 14/12/2026 ([fase-2-fundacao.md](fase-2-fundacao.md)) |
 | 3 | Motor de renderização de PDF | Concluída em 15/12/2026 ([fase-3-motor.md](fase-3-motor.md)) |
 | 4 | MVP: biblioteca, leitor, configurações | Concluída em 19/12/2026 ([fase-4-mvp.md](fase-4-mvp.md)) |
+| 5 | Release v0.1.0 | Publicada em 19/12/2026 ([fase-5-release.md](fase-5-release.md)) |
 
 ### Fase 0 — Base
 
@@ -70,6 +71,14 @@ docs/diario/
 - 18/12: o [#44](https://github.com/Xtiago87/tanko-reader/pull/44) corrige 3 bugs do leitor, e o zoom do modo vertical vira uma regra de limite (`24fc7d1`). O [#46](https://github.com/Xtiago87/tanko-reader/pull/46) traz o ícone e a splash, variação A (`1c0e96f`). O QA final aprova o MVP sem bloqueantes ([#47](https://github.com/Xtiago87/tanko-reader/pull/47), `f82708e`).
 - 19/12, 09:46: o [#49](https://github.com/Xtiago87/tanko-reader/pull/49) corrige RTL pelo idioma e acessibilidade (`1dd9e0f`). O Tiago confere o TalkBack no tablet real e fecha a #16.
 
+### Fase 5 — Release v0.1.0
+
+- 19/12/2026, 10:20: o Codex CLI / GPT-6 abre o PR [#67](https://github.com/Xtiago87/tanko-reader/pull/67) (CHANGELOG, README com Obtainium, `release.yml`). É o primeiro PR implementado pelo Codex. Ele mesmo aprova em 34 s; o Tiago pede uma revisão do Claude, que aprova com 5 sugestões (passo a passo no repo, certificado fixado, tag só da `main`, `Refs #22`, README). Tudo aplicado; merge em `d938e08` às 11:01.
+- 10:57–11:01: keystore oficial PKCS12 com uma senha, backup fora do repo, 4 secrets e a variável `RELEASE_CERT_SHA256` (cadastrada primeiro como secret, por engano). 1ª tag.
+- 11:02–11:20: o Release falha duas vezes com "não corresponde", com o valor certo. O [#68](https://github.com/Xtiago87/tanko-reader/pull/68) normaliza o SHA, loga os dois valores e passa o `KEY_ALIAS`, que mascarava o nome do repositório nos logs, para variável (`47af1ee`, 14:59).
+- 15:02: a 2ª tag falha com "encontrado: \<ausente\>": a extração testada no macOS não lia o `apksigner` no Linux do runner. O [#69](https://github.com/Xtiago87/tanko-reader/pull/69) cria `scripts/verify-apk.sh`, roda a verificação no CI dos PRs e adiciona o modo de teste `publicar=false` (`5ee1dde`, 15:12).
+- 15:12: o modo de teste passa. 15:21: a 3ª tag publica a [v0.1.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.1.0) com o APK assinado. 15:27: a #22 é fechada.
+
 ## Índice
 
 - [Fase 0 — Base do repositório](fase-0-base.md)
@@ -77,5 +86,6 @@ docs/diario/
 - [Fase 2 — Fundação](fase-2-fundacao.md)
 - [Fase 3 — Motor de renderização](fase-3-motor.md)
 - [Fase 4 — MVP](fase-4-mvp.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4)
+- [Fase 5 — Release v0.1.0](fase-5-release.md)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5)
 - [Estudo do Orca](estudo-orca.md)
