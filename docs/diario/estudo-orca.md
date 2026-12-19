@@ -304,3 +304,60 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Para testar atualização ou manter os dados do QA, compile local com a mesma chave** (ou use um `applicationIdSuffix` lado a lado). APK do CI só por cima de outro do mesmo run.
 - **Acessibilidade de verdade só no aparelho**: deixe o agente conferir a árvore (`uiautomator dump`, rótulos, alvos ≥ 48 dp) e entregue um checklist do TalkBack para o humano.
 - **Antes do merge, peça a alguém para abrir todos os prints** procurando conteúdo com direitos autorais.
+
+---
+
+## Fase 5 — Release v0.1.0
+
+### Números
+
+| Métrica | Valor |
+| --- | --- |
+| Agentes que rodaram | 3 papéis: implementador (Codex CLI / GPT-6), Revisor Codex (o próprio autor) e Revisor Claude (Claude Code / Opus 5.5) |
+| PRs abertos na fase | 3 (#67, #68, #69) |
+| PRs mergeados | 3, todos por squash |
+| PRs descartados | 0 |
+| Revisões | #67: 2 (Codex, autor: aprovado · Claude: aprovado com 5 sugestões) · #68: 0 · #69: 0 |
+| Sugestões do Revisor Claude aplicadas | 5 de 5, em 2 commits |
+| Commits depois da última revisão | 2 (#67) + o #68 e o #69 inteiros |
+| Tempo dos agentes | não registrado (os Registros não têm início e fim) |
+| Da abertura do #67 à Release | 5h01 (10:20 → 15:21) |
+| Da 1ª tag à Release | 4h20 (11:01 → 15:21) |
+| Tags enviadas | 3 (`d938e08`, `47af1ee`, `5ee1dde`), duas apagadas e recriadas |
+| Runs do workflow Release | 4 runs, 5 tentativas: 3 falhas (2 "não corresponde", 1 "\<ausente\>"), 1 teste verde, 1 publicação verde |
+| Duração de um run verde | ~2 min (2:27 no teste, 2:09 na publicação) |
+| CI | 7 execuções, todas verdes |
+| Configuração no GitHub | 3 secrets e 2 variáveis no fim (4 secrets e 1 variável no começo) |
+| APK publicado | `TankoReader-v0.1.0.apk`, 12.014.440 bytes |
+| Instalação nos aparelhos | não registrada |
+| Comentários humanos | 1 (fechamento da #22: "vamoooo") |
+| Issues fechadas | 1 (#22) |
+
+### O que funcionou
+
+- **A revisão de outro modelo.** O Codex aprovou o próprio PR em 34 s. A revisão do Claude, pedida pelo Tiago, simulou o workflow com uma keystore temporária, instalou o APK de release no emulador e achou 5 pontos reais: o passo a passo apagado, o certificado sem fixar, a tag de qualquer branch, o `Closes` precoce e o texto do tema. Todos entraram antes do merge.
+- **Certificado fixado.** A trava que mais atrasou a release é a que protege as atualizações: o workflow se recusou três vezes a publicar um APK que ele não conseguia provar que era da chave oficial. Não saiu nenhuma Release errada.
+- **Melhorar o diagnóstico antes de corrigir.** O #68 não achou o defeito, mas fez o log mostrar os dois valores. O run seguinte mostrou `<ausente>` e apontou direto para a extração.
+- **O modo de teste.** O `publicar=false` passou na primeira vez, 16 s depois do merge, e a tag seguinte já publicou.
+- **Verificação no CI dos PRs.** O `scripts/verify-apk.sh` roda em todo PR no Ubuntu, com o certificado de debug. Um defeito igual ao da 2ª falha agora aparece antes do merge.
+
+### Atritos
+
+- **Autorrevisão.** A revisão do Codex no #67 conferiu o diff e o Registro, mas não rodou nada e citou os testes do próprio implementador. O AGENTS.md §8 pede o agente Revisor, e o fluxo não diz que ele precisa ser outro agente.
+- **PRs de correção sem revisão.** O #68 e o #69 entraram sem Revisor (o #69, 4 min depois de abrir). Os dois mexiam no passo que decide o que é publicado.
+- **Teste no ambiente errado.** O #67 e o #68 testaram a extração no macOS. O runner é Ubuntu, e a extração voltava vazia lá.
+- **A tag como botão de teste.** Até o #69 não havia como rodar a assinatura oficial sem uma tag. Foram três tags e duas recriações.
+- **Secret mascarando o log.** O `KEY_ALIAS` `tanko` virou `***` em qualquer lugar do log, inclusive no nome do repositório e na dica do próprio workflow.
+- **Secret no lugar de variável.** A `RELEASE_CERT_SHA256` foi cadastrada primeiro como secret. O workflow lê `vars`, e a diferença não aparece na tela de cadastro.
+- **Mensagem de erro sem valores.** "Não corresponde" não dizia se o problema era o valor esperado ou o lido. Custou uma reexecução e um PR.
+- **Sem tempo dos agentes e sem relato da instalação.** Os Registros do Codex não têm início e fim, e a #22 foi fechada sem dizer em que aparelhos o APK foi instalado.
+
+### Dicas
+
+- **Teste no mesmo ambiente do CI.** Se o script roda no runner Linux, rode o teste local num container Linux ou ponha o script num passo do CI dos PRs com uma chave de teste.
+- **Tenha um modo de teste antes de depender de tag.** Um `workflow_dispatch` que faz tudo menos publicar custa poucas linhas e evita apagar e recriar tags.
+- **O Revisor não pode ser o autor.** Peça a revisão a outro modelo, ou pelo menos a outro chat, e exija que ela rode algo (build, simulação, aparelho), não só leia o diff.
+- **Correção de workflow de publicação também passa pelo Revisor**, mesmo que pequena.
+- **Público em variável, segredo em secret.** O GitHub mascara qualquer ocorrência do valor de um secret. Um valor curto e comum (um alias, um nome) esconde partes do log que não têm nada a ver com ele.
+- **Mensagem de erro com os dois lados.** Numa comparação que pode falhar, logue o valor esperado e o encontrado (quando forem públicos).
+- **Peça ao implementador a hora de início e fim**, também ao Codex, e registre na issue em que aparelhos a versão foi instalada.

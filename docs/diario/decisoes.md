@@ -408,3 +408,56 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Escolha:** (b), no #49, com testes para as 4 combinações layout × leitura.
 - **Motivo:** (a) deixaria o cartão "Próximo" e as páginas com o texto em LTR num idioma RTL. A direção de leitura vem só da configuração de leitura (AGENTS.md §4.8).
 - **Link:** [PR #49](https://github.com/Xtiago87/tanko-reader/pull/49), issue [#48](https://github.com/Xtiago87/tanko-reader/issues/48).
+
+## D-046 — Distribuir pelo GitHub Releases, com notas do CHANGELOG e um só APK
+
+- **Fase:** 5 (release)
+- **Contexto:** o AGENTS.md §2 permite só APK nas Releases do GitHub. O workflow do kit da Fase 0 publicava o que achasse na pasta de saída.
+- **Opções:** (a) anexar o que o Gradle gerar, com notas escritas na hora; (b) notas da seção `## vX.Y.Z` do `CHANGELOG.md` e um único arquivo, `TankoReader-vX.Y.Z.apk`, escolhido pelo nome.
+- **Escolha:** (b), no #67. Tag sem notas falha, e a versão do APK precisa bater com a tag. O README explica a instalação direta e pelo Obtainium.
+- **Motivo:** o CHANGELOG dá notas para quem lê, e a seleção explícita evita anexar um APK sem assinatura (Registro do #67). Com um arquivo só, o Obtainium não precisa de filtro (revisão do Claude).
+- **Link:** [PR #67](https://github.com/Xtiago87/tanko-reader/pull/67), `CHANGELOG.md`.
+
+## D-047 — Certificado oficial fixado em `RELEASE_CERT_SHA256`
+
+- **Fase:** 5 (release)
+- **Contexto:** o `apksigner verify` só prova que o APK está assinado, não com qual chave. A revisão do Claude no #67 apontou isso (sugestão 2).
+- **Opções:** (a) confiar na validade da assinatura; (b) guardar o SHA-256 do certificado numa variável do repositório e comparar antes de publicar.
+- **Escolha:** (b). Sem a variável, o workflow para antes de assinar e mostra o comando do `keytool`. Desde o #68, a comparação ignora espaços, dois-pontos e maiúsculas, e a divergência mostra os dois valores.
+- **Motivo:** publicar com uma keystore errada quebraria as atualizações de quem já instalou (o Android recusa atualizar com outra chave). A impressão digital é pública, então fica em variável, não em secret.
+- **Link:** [PR #67](https://github.com/Xtiago87/tanko-reader/pull/67) (`43baea8`), [PR #68](https://github.com/Xtiago87/tanko-reader/pull/68).
+
+## D-048 — Tag só da `main`; `Refs #22` em vez de `Closes #22`
+
+- **Fase:** 5 (release)
+- **Contexto:** na 1ª versão do #67, uma tag em qualquer branch publicaria a Release, e o `Closes #22` fecharia a issue no merge, antes da tag, dos secrets e da instalação nos aparelhos (sugestões 3 e 4 do Claude).
+- **Escolha:** o workflow busca o histórico completo e exige que o commit da tag pertença à `main`. O PR passa a usar `Refs #22`, e a issue é fechada à mão depois da validação.
+- **Motivo:** a `main` é protegida e só recebe PR com CI verde (AGENTS.md §8). A Release tem de sair dela. A issue só termina com o app instalado.
+- **Link:** [PR #67](https://github.com/Xtiago87/tanko-reader/pull/67) (`43baea8`), `docs/RELEASE.md` §5.
+
+## D-049 — Keystore PKCS12 com uma senha, backup fora do repo, guia para macOS
+
+- **Fase:** 5 (release)
+- **Contexto:** o PR #67 apagou os únicos comandos de release que havia no repositório, e um deles (`base64 -w0`) não existe no macOS, onde o dono trabalha.
+- **Opções:** (a) deixar os comandos num comentário do `release.yml`; (b) um guia próprio, `docs/RELEASE.md`.
+- **Escolha:** (b), validado no macOS com JDK 21. Chave RSA 4096 em PKCS12 (padrão do `keytool`), com uma só senha (`KEY_PASSWORD` = `KEYSTORE_PASSWORD`). Backup do arquivo e da senha em lugares separados, fora do repositório.
+- **Motivo:** perder a chave é perder as atualizações compatíveis. Com o PKCS12 padrão do `keytool`, a senha da chave é a do arquivo, por isso os dois secrets têm de ser iguais (revisão do Claude).
+- **Link:** [PR #67](https://github.com/Xtiago87/tanko-reader/pull/67) (`dacba4d`), revisão do Claude (sugestão 1).
+
+## D-050 — `KEY_ALIAS` vira variável
+
+- **Fase:** 5 (release)
+- **Contexto:** o alias `tanko` estava num secret. O GitHub mascara nos logs qualquer ocorrência do valor de um secret, e o nome do repositório aparecia como `***-reader`. A dica do workflow virava `-keystore ~/***-release.jks -alias ***`.
+- **Opções:** (a) manter em secret e conviver com os logs mascarados; (b) passar para `vars.KEY_ALIAS`.
+- **Escolha:** (b). A keystore e as senhas continuam em secrets. O `RELEASE.md` manda apagar o secret antigo depois de criar a variável.
+- **Motivo:** o alias é público (fica no APK), e mascará-lo só atrapalhava o diagnóstico. Regra que fica: o que é público vai em variável, o que é segredo em secret.
+- **Link:** [PR #68](https://github.com/Xtiago87/tanko-reader/pull/68).
+
+## D-051 — Verificação num script testado no CI Linux e modo de teste sem publicar
+
+- **Fase:** 5 (release)
+- **Contexto:** a extração do SHA-256 testada no macOS voltava vazia no Ubuntu do runner ("encontrado: \<ausente\>"). Cada tentativa exigia apagar e recriar a tag.
+- **Opções:** (a) uma expressão ancorada em `Signer #1`; (b) buscar a linha `certificate SHA-256 digest` em qualquer prefixo, com o `apksigner` executável do Build Tools mais recente, pelo caminho completo.
+- **Escolha:** (b), em `scripts/verify-apk.sh`, usado pelo Release e por um passo novo do CI dos PRs, que roda no APK de debug com o certificado de debug. Mais o `workflow_dispatch` com `publicar` (padrão `false`), que assina com a chave oficial, confere e só envia o artefato `TankoReader-release-test`.
+- **Motivo:** a expressão ancorada depende do formato do prefixo (Registro do #69). O runner do CI testa no Linux sem expor a chave oficial no PR. O modo de teste tira a tag do ciclo de tentativa e erro.
+- **Link:** [PR #69](https://github.com/Xtiago87/tanko-reader/pull/69), runs [50520908262](https://github.com/Xtiago87/tanko-reader/actions/runs/50520908262) (falha) e [50521978248](https://github.com/Xtiago87/tanko-reader/actions/runs/50521978248) (teste verde).
