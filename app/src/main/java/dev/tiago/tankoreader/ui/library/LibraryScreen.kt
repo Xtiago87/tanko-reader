@@ -50,6 +50,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -307,13 +309,16 @@ private fun SeriesOverline(text: String, actions: LibraryActions, modifier: Modi
     Box(modifier) { Overline(text, tagged) }
 }
 
-/** Section tabs (design-tokens.md §6): titleLarge, active onSurface + 16×2 accent line, count in superscript. */
+/**
+ * Section tabs (design-tokens.md §6): titleLarge, active onSurface + 16×2 accent line, count in
+ * superscript. Each tab is 48 dp tall (touch target), the content at the bottom as in the mockups.
+ */
 @Composable
 private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, onSelect: (Long) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.space4),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
@@ -324,8 +329,10 @@ private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, on
             val faint = TankoTheme.colors.onSurfaceFaint
             Column(
                 modifier = Modifier
+                    .fillMaxHeight()
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(section.rootId) })
                     .padding(bottom = 4.dp),
+                verticalArrangement = Arrangement.Bottom,
             ) {
                 Text(
                     text = buildAnnotatedString {
@@ -374,13 +381,15 @@ private fun ContinueHero(
     modifier: Modifier = Modifier,
 ) {
     val series = entry.series
+    val coverLabel = stringResource(R.string.library_continue_cover, series.name, entry.resume.chapterTitle)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.space4)) {
         SeriesCover(
             seriesFolderId = series.folderId,
             modifier = Modifier
                 .width(coverWidth)
                 .clip(RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = series.name) { onOpenSeries(series.folderId) },
+                .clickable(onClickLabel = stringResource(R.string.library_open_series)) { onOpenSeries(series.folderId) }
+                .semantics { contentDescription = coverLabel },
         )
         Column(
             modifier = Modifier

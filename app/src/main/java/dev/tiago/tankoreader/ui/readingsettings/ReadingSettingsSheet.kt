@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,11 +121,16 @@ fun ReadingSettingsSheet(
     }
 }
 
-/** Handle of .sheet (amoled.css): 32 x 4 dp, `onSurfaceFaint`, 16 dp above and 8 dp below. */
+/**
+ * Handle of .sheet (amoled.css): 32 x 4 dp, `onSurfaceFaint`, 16 dp above and 8 dp below. The sheet
+ * makes it a button (tap closes the sheet); the label is what TalkBack reads for it.
+ */
 @Composable
 private fun SheetHandle() {
+    val label = stringResource(R.string.reading_settings_handle)
     Box(
         Modifier
+            .semantics { contentDescription = label }
             .padding(top = Spacing.space4, bottom = Spacing.space2)
             .size(width = 32.dp, height = 4.dp)
             .background(TankoTheme.colors.onSurfaceFaint, RoundedCornerShape(2.dp)),
