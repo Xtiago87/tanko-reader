@@ -53,7 +53,19 @@ apksigner verify --print-certs TankoReader-v0.1.0.apk
 
 Sem a variável, o workflow para antes de assinar e mostra o comando `keytool`. A comparação ignora espaços, dois-pontos e diferenças entre maiúsculas e minúsculas. Em caso de divergência, o log mostra as duas impressões digitais públicas normalizadas. Se a assinatura for inválida ou o certificado do APK divergir, a publicação falha. Confira a chave e o alias com o backup antes de alterar a variável.
 
-## 4. Enviar a tag após o merge
+## 4. Testar a assinatura sem publicar
+
+Após o merge, execute na pasta do repositório.
+
+```sh
+gh workflow run release.yml --ref main -f publicar=false
+```
+
+Em **Actions → Release**, abra a execução manual. Com `publicar` desmarcado (padrão), o workflow compila e assina com a chave oficial, verifica o certificado e envia apenas o artefato **TankoReader-release-test**. Dispensa tag e notas de versão. O APK tem assinatura oficial. Confira o resultado antes de enviar a tag.
+
+O commit selecionado precisa pertencer ao histórico da main. Com `publicar=true`, selecione uma tag `v*` já existente. O envio de uma tag `v*` continua publicando automaticamente. Ambos os caminhos de publicação exigem notas e versão correspondente.
+
+## 5. Enviar a tag após o merge
 
 Confira o CI e o merge do PR na `main`. No diretório de trabalho da `main`, atualize a branch e confira o commit que vai receber a tag.
 
@@ -70,7 +82,7 @@ git tag v0.1.0 origin/main && git push origin v0.1.0
 
 O workflow exige que o commit da tag pertença ao histórico da `main`. Nas próximas versões, atualize o código e o nome da versão, as notas e a tag correspondente.
 
-## 5. Validar a publicação
+## 6. Validar a publicação
 
 1. Acompanhe **Actions → Release** e confira as notas e o arquivo `TankoReader-v0.1.0.apk` em **Releases**.
 2. Instale pelo [download direto ou Obtainium](../README.md#instalar) no celular e no tablet. Se precisar desinstalar a versão de teste, você perderá o progresso e as preferências locais.

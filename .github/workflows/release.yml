@@ -1,6 +1,12 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar Release (exige uma tag v*)
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -11,6 +17,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publicar }}
       RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v7
@@ -20,8 +27,12 @@ jobs:
 
       - name: Conferir origem da tag e configuração do certificado
         run: |
+          if [[ "$PUBLISH" == true && "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error::Para publicar, selecione uma tag v*."
+            exit 1
+          fi
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
-            echo "::error::O commit da tag precisa fazer parte do histórico da main."
+            echo "::error::O commit selecionado precisa fazer parte do histórico da main."
             exit 1
           }
           if [[ -z "$RELEASE_CERT_SHA256" ]]; then
@@ -30,6 +41,7 @@ jobs:
           fi
 
       - name: Extrair notas da versão
+        if: env.PUBLISH == 'true'
         run: |
           awk -v tag="$GITHUB_REF_NAME" '
             /^## / { selected = ($0 == "## " tag); next }
@@ -68,27 +80,24 @@ jobs:
       - name: Conferir versão e assinatura do APK
         run: |
           dir=app/build/outputs/apk/release
-          jq -e --arg tag "$GITHUB_REF_NAME" '
-            .elements[0] | ("v" + .versionName == $tag) and (.outputFile == "app-release.apk")
+          jq -e --arg tag "$GITHUB_REF_NAME" --arg publish "$PUBLISH" '
+            .elements[0] | ($publish == "false" or "v" + .versionName == $tag) and (.outputFile == "app-release.apk")
           ' "$dir/output-metadata.json"
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          certs=$("$apksigner" verify --print-certs "$dir/app-release.apk")
-          normalize_sha256() {
-            tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]'
-          }
-          actual=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest://p' <<< "$certs" | normalize_sha256)
-          expected=$(normalize_sha256 <<< "$RELEASE_CERT_SHA256")
-          if [[ ! "$actual" =~ ^[0-9a-f]{64}$ || "$actual" != "$expected" ]]; then
-            echo "::error::O certificado de assinatura do APK não corresponde a RELEASE_CERT_SHA256."
-            echo "SHA-256 encontrado no APK: ${actual:-<ausente>}"
-            echo "SHA-256 esperado: ${expected:-<ausente>}"
-            exit 1
-          fi
-          mv "$dir/app-release.apk" "TankoReader-$GITHUB_REF_NAME.apk"
+          bash scripts/verify-apk.sh "$dir/app-release.apk"
+
+      - name: Enviar APK de teste
+        if: env.PUBLISH == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: TankoReader-release-test
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
 
       - name: Criar Release no GitHub
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mv app/build/outputs/apk/release/app-release.apk "TankoReader-$GITHUB_REF_NAME.apk"
           gh release create "$GITHUB_REF_NAME" "TankoReader-$GITHUB_REF_NAME.apk" \
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
