@@ -236,3 +236,71 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - Quando um agente publicar algo com o `gh` da sua conta, peça que ele assine o texto ("Escrito por: Claude Code / Opus 5.5, agente do #N"), como o Revisor já faz.
 - Para conteúdo com direitos autorais: arquivo fora do repositório, chave de "cobrir página" na tela de debug desde o primeiro dia e PDF sintético nos testes.
 - Ao fechar o perdedor, decida se os prints dele vêm para `docs/diario/artefatos/` ou se a branch fica guardada. Neste projeto, a regra é não apagar as branches perdedoras.
+
+---
+
+## Fase 4 — MVP e fechamento
+
+### Números
+
+| Métrica | Valor |
+| --- | --- |
+| Agentes que rodaram | 9 papéis: coordenador, 6 trabalhadores (#12, #13, #14, #15, #43, #48), agente de design (#45), Revisor, QA visual. Implementação toda com Claude Code / Opus 5.5; Revisor Claude e Codex CLI / GPT-6; QA Claude e, uma vez, Codex |
+| Agentes em paralelo no pico | 4 trabalhadores (16/12, 10:16), mais Revisor e QA nos mesmos PRs |
+| PRs abertos na fase | 11 (#35 a #40, #42, #44, #46, #47 e #49) |
+| PRs mergeados | 11, todos por squash |
+| PRs descartados | 0 |
+| Revisões do Claude | 10: #35 (2), #38 (2), #40 (3), #42 (2), #39 (1) |
+| Revisões do Codex | 19: #39 (10), #44 (5), #37 (2), #46 (1), #49 (1) |
+| Rodadas de QA visual | 14: Claude 13 (#40 2, #37 1, #39 5, #44 2, #46 1, #49 1, QA final 1), Codex 1 (#37) |
+| Rodadas do trabalhador no PR mais longo | 15 (#39, leitor), mais 5 no #44 (bugs do leitor) |
+| Itens pedidos pelo Codex no #39 | 16 em 5 revisões com mudanças, depois dos 5 do Revisor Claude |
+| Tempo dos trabalhadores (Registro) | #12: 32 min (com o #42) · #13: 59 min · #14: ~150 min em 15 rodadas · #15: ~51 min · #43: 171 min · #45 e #48: não registrado · coordenador: ~65 min |
+| Do início ao fim da fase | ~3 dias e 13h (15/12 20:35 → 19/12 09:47) |
+| Issues novas abertas pelos agentes | 4 (#41, #43, #45, #48), todas fechadas na fase |
+| Tamanho dos PRs grandes | #39: 151 arquivos, +6059/−141, 58 commits · #40: 137 arquivos, +5784/−208 · #44: 48 arquivos, +627/−48, 32 commits |
+| Testes | 238 unitários no fim (contagem do Codex no #49) · até 51 instrumentados no tablet (fim do #44) |
+| Prints | 30 dos `@Preview` (#40), 38 no #37, 55 no #39, 16 do QA final, 9 da identidade, mais os do #44, #46 e #49 |
+| CI | 71 execuções desde o diário da Fase 3: 69 verdes, 2 canceladas |
+| Dependências novas | 1 (`androidx.core:core-splashscreen`, #46) |
+| Crédito extra | R$ 20, depois do estouro com 4 agentes em paralelo |
+| Limite semanal do Claude no fim do MVP | ~14% |
+| Comentários sem assinatura de agente | 1 (fechamento da #16 pelo Tiago, com o TalkBack conferido no tablet real) |
+
+### O que funcionou
+
+- **Contratos antes do paralelismo.** Com interfaces, placeholders que compilam e um mapa de donos, quatro worktrees abriram PR em 37 minutos e os merges deram só conflitos triviais. As poucas mudanças em código de outro dono foram combinadas na #16 antes (D-033).
+- **Agente que para e pergunta.** O #12 (pastas mistas), o #15 (indicador de varredura) e o QA (trava no tablet) pararam numa decisão de produto, em vez de inventar. Saíram as decisões 7, 8 e D-039.
+- **Um modelo revisando o outro.** O Codex achou muito mais que o Revisor Claude no mesmo PR, sempre com arquivo:linha e um cenário concreto. A revisão restrita ao diff novo deixou cada rodada curta (D-043).
+- **O QA detalhado do Claude.** Ao testar o entorno e medir (gravação, brilho quadro a quadro, `uiautomator dump`), achou os 3 bugs da #43 num PR de Configurações, a trava sem efeito no tablet e os 6 itens de acessibilidade do QA final.
+- **Teste que falha primeiro, com o caso real.** A partir da 11ª rodada do #39, todo bug de gesto começou com um teste instrumentado do leitor inteiro, rodado contra o código antigo. Foi o que destravou o ciclo dos toques.
+- **Trocar a mecânica por uma regra.** O zoom do vertical saiu do ciclo de casos de canto quando o Tiago trocou "como chegar ao cartão com zoom" por "com zoom não há cartão" (D-041). O código ficou menor.
+- **Fixtures de uma vez.** Os PDFs sintéticos do QA final ficaram nos emuladores e foram reutilizados no #49 sem gerar de novo.
+- **Documento de passagem.** O `docs/HANDOFF-ORQUESTRADOR.md` guardou papéis, fluxo, formatos de revisão e QA, regras aprendidas e estado atual, para outro chat (ou outro modelo) assumir a orquestração.
+
+### Atritos
+
+- **Créditos.** Com 4 agentes em paralelo o crédito estourou, e foi preciso colocar R$ 20 a mais. Daí em diante, um agente por vez (D-042). Quando exatamente estourou: não registrado.
+- **Limite semanal do Claude.** No fim do MVP estava em ~14%. A revisão já tinha ido para o Codex para poupá-lo, e o documento de passagem foi escrito para o Codex assumir a orquestração se preciso.
+- **Validar sem emulador.** Com os trabalhadores proibidos de usar o emulador, os testes instrumentados do leitor ficaram 10 rodadas só compilados, e os bugs de gesto só apareciam no QA. Cada ida e volta trabalhador → Revisor → QA custou uma rodada.
+- **Testes de componente isolado.** Os gestos passavam no `ReaderPage` sozinho e falhavam no pager animando. Vários "corrigido" do #39 voltaram no QA seguinte.
+- **Casos de canto em cascata.** O zoom do vertical consumiu 7 rodadas em dois PRs até a regra simples.
+- **Assinaturas diferentes.** APKs do CI de execuções diferentes não instalam um por cima do outro. Desinstalar apagava pastas e progresso, e o QA seguinte refazia tudo à mão. O `connectedDebugAndroidTest` também desinstala o app.
+- **TalkBack pelo `adb`.** Os toques do `adb` passam direto pelo TalkBack, e nenhum agente conseguiu ouvir os anúncios. Ficou para o Tiago, no tablet real.
+- **Prints com página real.** Dois prints do #39 mostravam o "Volume 01", num repositório público. O Codex pegou antes do merge, mas as versões antigas continuam no histórico da branch (commit `637602b`).
+- **Commit depois da revisão.** No #49, o ajuste pedido pelo Codex entrou sem nova revisão; só o QA conferiu.
+- **QA do Codex enxuto demais para ser o QA principal.** Confirmou os 2 itens pedidos, com 3 prints, sem olhar o entorno. O QA voltou para o Claude.
+
+### Dicas
+
+- **Paralelismo custa crédito em dobro**: além dos trabalhadores, cada PR puxa Revisor e QA. Rode em paralelo só o que é realmente independente, e prefira uma fila depois do primeiro lote. Economizar crédito nunca é motivo para adiar uma correção.
+- **Divida os modelos pelo custo do papel**: implementação e QA (as partes mais caras) num, revisão no outro. Acompanhe o limite semanal e escreva o documento de passagem **antes** de o limite acabar.
+- **Faça os contratos primeiro** quando for paralelizar: interfaces, placeholders que compilam, um dono por arquivo e um lugar (uma issue) para combinar mudanças em arquivo comum.
+- **Use outro modelo como Revisor.** Peça revisão restrita ao diff desde o último commit revisado e um formato fixo, com bloqueantes numerados e uma seção "Para o QA visual".
+- **Peça QA detalhado**: tabela por item, aparelho, número de tentativas, como mediu e print. Um QA que só confirma o pedido não acha o bug do lado.
+- **Para gesto ou animação, exija o teste do caso real primeiro**, rodado contra o código antigo, e libere o emulador para quem implementa (um por vez).
+- **Quando os casos de canto não param**, pergunte se dá para trocar a mecânica por uma regra de limite, mesmo aceitando um limite documentado.
+- **Gere os dados de teste uma vez** numa pasta fixa (`~/tanko-fixtures` no host, `/sdcard/Documents/tanko-fixtures` no emulador) e diga no prompt para reutilizar.
+- **Para testar atualização ou manter os dados do QA, compile local com a mesma chave** (ou use um `applicationIdSuffix` lado a lado). APK do CI só por cima de outro do mesmo run.
+- **Acessibilidade de verdade só no aparelho**: deixe o agente conferir a árvore (`uiautomator dump`, rótulos, alvos ≥ 48 dp) e entregue um checklist do TalkBack para o humano.
+- **Antes do merge, peça a alguém para abrir todos os prints** procurando conteúdo com direitos autorais.

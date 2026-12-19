@@ -28,7 +28,7 @@ docs/diario/
 | 1 | Design (mockups e design tokens) | Concluída em 14/12/2026 ([fase-1-design.md](fase-1-design.md)) |
 | 2 | Projeto Android base | Concluída em 14/12/2026 ([fase-2-fundacao.md](fase-2-fundacao.md)) |
 | 3 | Motor de renderização de PDF | Concluída em 15/12/2026 ([fase-3-motor.md](fase-3-motor.md)) |
-| 4 | MVP: biblioteca, leitor, configurações | — |
+| 4 | MVP: biblioteca, leitor, configurações | Concluída em 19/12/2026 ([fase-4-mvp.md](fase-4-mvp.md)) |
 
 ### Fase 0 — Base
 
@@ -61,11 +61,21 @@ docs/diario/
 - 15/12, 17:33–18:00: o agente do #32 roda os dois motores no mesmo harness e dá empate (6,2–6,6% × 6,2–7,0%). A diferença anterior vinha do teste e da tela de debug do #32. As otimizações do #33 já estavam no #32.
 - 18:03: Revisor aprova o #32 com 6 pontos não bloqueantes. 19:24: os 4 de robustez vão para a issue #14, num comentário escrito pelo agente do #32. 19:26: merge por squash em `f499438`. 20:29: issue #11 fechada.
 
+### Fase 4 — MVP
+
+- 15/12/2026, 21:30: o coordenador (Claude Code / Opus 5.5) abre o PR [#35](https://github.com/Xtiago87/tanko-reader/pull/35) com os contratos e o mapa de donos. 16/12, 10:13: merge em `f7ac4fb`, depois de 2 rodadas do Revisor. As decisões de produto 1 a 9 ficam em `docs/fase-4-contratos.md` (#35 e [#36](https://github.com/Xtiago87/tanko-reader/pull/36)).
+- 16/12, 10:16: quatro trabalhadores começam em paralelo, sem emulador. Em 37 min abrem os PRs [#37](https://github.com/Xtiago87/tanko-reader/pull/37) (configurações), [#38](https://github.com/Xtiago87/tanko-reader/pull/38) (scanner), [#39](https://github.com/Xtiago87/tanko-reader/pull/39) (leitor) e [#40](https://github.com/Xtiago87/tanko-reader/pull/40) (biblioteca). O paralelismo estoura os créditos, e a fase segue com um agente por vez.
+- 16/12: merges do #38 (`c4e9189`), do #40 (`be7b1e2`) e do [#42](https://github.com/Xtiago87/tanko-reader/pull/42) (ordem natural, `91351aa`). Às 17:15, o Codex CLI / GPT-6 faz a sua primeira revisão no projeto e assume o papel de Revisor.
+- 17–18/12: o leitor (#39) passa por 15 rodadas. No caminho, a trava de orientação, ignorada pelo Android 16+ em telas ≥ 600 dp, é escondida no tablet. Merge em `74d4ae8`, seguido do #37 (`36f99ff`).
+- 18/12: o [#44](https://github.com/Xtiago87/tanko-reader/pull/44) corrige 3 bugs do leitor, e o zoom do modo vertical vira uma regra de limite (`24fc7d1`). O [#46](https://github.com/Xtiago87/tanko-reader/pull/46) traz o ícone e a splash, variação A (`1c0e96f`). O QA final aprova o MVP sem bloqueantes ([#47](https://github.com/Xtiago87/tanko-reader/pull/47), `f82708e`).
+- 19/12, 09:46: o [#49](https://github.com/Xtiago87/tanko-reader/pull/49) corrige RTL pelo idioma e acessibilidade (`1dd9e0f`). O Tiago confere o TalkBack no tablet real e fecha a #16.
+
 ## Índice
 
 - [Fase 0 — Base do repositório](fase-0-base.md)
 - [Fase 1 — Design](fase-1-design.md)
 - [Fase 2 — Fundação](fase-2-fundacao.md)
 - [Fase 3 — Motor de renderização](fase-3-motor.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3)
+- [Fase 4 — MVP](fase-4-mvp.md)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4)
 - [Estudo do Orca](estudo-orca.md)

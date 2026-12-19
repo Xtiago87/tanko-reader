@@ -294,3 +294,117 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Escolha:** o PDF vai só para o emulador, por `adb push`, e nunca entra no repositório. As telas de debug têm uma chave "Cobrir página", e os prints do Volume 01 saem com a página coberta (só nome e métricas aparecem). Os testes instrumentados e os prints de nitidez e RTL usam um PDF sintético gerado com `PdfDocument`.
 - **Motivo:** não publicar conteúdo de terceiros. O Revisor conferiu os prints e que não há `.pdf` no `git ls-files`.
 - **Link:** [PR #32](https://github.com/Xtiago87/tanko-reader/pull/32), [PR #33](https://github.com/Xtiago87/tanko-reader/pull/33) (commit `c3201f6`).
+
+## D-033 — Contratos e mapa de donos antes dos trabalhadores em paralelo
+
+- **Fase:** 4
+- **Contexto:** quatro tarefas (#12 a #15) em worktrees paralelos precisavam das mesmas interfaces, modelos e UiStates, e iam mexer em arquivos comuns (NavHost, strings, DAOs, schema do Room).
+- **Opções:** (a) cada trabalhador define o que precisa e resolve no merge; (b) um passo de contratos antes, com só interfaces; (c) contratos com placeholders que compilam e não fazem nada, um módulo Hilt por dono, e um mapa de donos por arquivo.
+- **Escolha:** (c), no PR #35. O schema fica só com o #12; arquivos sem dono só mudam depois de combinar na issue #16; depois do merge, mudança de schema vira versão nova com `AutoMigration`.
+- **Motivo:** só interfaces não compilariam sem os bindings do Hilt até o merge do dono; stubs com `TODO()` derrubariam o app no QA de um PR que entrasse antes do outro. Na prática, os conflitos do passo 2 foram triviais (ícones copiados byte a byte, queries no fim dos DAOs), e as duas mudanças em código de outro dono (#40 no `LibraryIndex`, #37 no `TankoNavHost`) foram registradas na #16.
+- **Link:** [PR #35](https://github.com/Xtiago87/tanko-reader/pull/35), `docs/fase-4-contratos.md`.
+
+## D-034 — Decisões de produto 1 a 6 (progresso, "Continuar", "NOVO", Cap/Vol, ordens)
+
+- **Fase:** 4
+- **Contexto:** o AGENTS.md e o design não diziam como contar o progresso da série, o que o "Continuar" retoma, quando aparece o selo "NOVO", quando é "Cap" ou "Vol" e como ordenar.
+- **Opções:** propostas pelo coordenador no PR #35.
+- **Escolha:** 1 a 5 confirmadas como propostas pelo Tiago em 16/12; a 6 (três ordenações das séries, salva por seção em `library_root.series_sort`) definida por ele. Texto completo em `docs/fase-4-contratos.md`.
+- **Motivo:** fixar a regra antes de quatro agentes a implementarem em paralelo. A regra de progresso entrou já testada no #35, porque o #12 e o #14 dependiam dela.
+- **Link:** [PR #35](https://github.com/Xtiago87/tanko-reader/pull/35), decisões 1–6 de `docs/fase-4-contratos.md`.
+
+## D-035 — PDFs soltos ao lado de subpastas viram a série "Avulsos" (decisão 7)
+
+- **Fase:** 4
+- **Contexto:** o trabalhador do #12 parou para perguntar o que fazer com uma pasta que tem subpastas e PDFs juntos, e com PDFs na raiz. As regras 2 e 3 da §4 não cobriam o caso.
+- **Opções:** (a) a proposta do #12: série extra com o nome da pasta, no topo da seção; (b) série "Avulsos", sempre por último.
+- **Escolha:** (b), decidida pelo Tiago. Pasta só com PDFs, inclusive a raiz, vira série com o próprio nome. A série é marcada pelo fragmento `#avulsos` na URI, sem coluna nova.
+- **Motivo:** o nome "Avulsos" e a posição fixa no fim deixam claro que são sobras da pasta, em qualquer ordenação. O fragmento na URI evitou uma migração do Room.
+- **Link:** [PR #36](https://github.com/Xtiago87/tanko-reader/pull/36), [PR #38](https://github.com/Xtiago87/tanko-reader/pull/38).
+
+## D-036 — "Procurando arquivos…" durante a varredura e ajuste igual ao padrão remove a sobrescrita (decisões 8 e 9)
+
+- **Fase:** 4
+- **Contexto:** o trabalhador do #15 perguntou como mostrar uma varredura em andamento (não estava no design) e o que fazer quando a série escolhe o mesmo valor da seção.
+- **Escolha:** (8) o subtítulo vira "Procurando arquivos…" com um indicador pequeno e volta à última varredura ao terminar; (9) escolher o valor da seção remove o ajuste próprio, e "Restaurar" só fica ativo com ajuste próprio.
+- **Motivo:** (9) gravar o valor igual prenderia a série, e uma mudança posterior na seção não chegaria nela.
+- **Link:** [PR #36](https://github.com/Xtiago87/tanko-reader/pull/36), [PR #37](https://github.com/Xtiago87/tanko-reader/pull/37).
+
+## D-037 — "Largura" só rola na vertical; capítulo concluído reabre na página 1 e continua lido
+
+- **Fase:** 4
+- **Contexto:** duas perguntas abertas pelo trabalhador do #14: arrastar para baixo além do fim da página em "Largura" vira a página? Reabrir um capítulo concluído começa onde?
+- **Escolha:** em "Largura", o arraste vertical só rola; virar é swipe horizontal ou toque nas bordas, e só o modo vertical passa de página com arraste vertical. Concluído reabre na página 1 e reler não desfaz o "lido". Decisões do Tiago, escritas no AGENTS.md §5.
+- **Motivo:** não registrado além da decisão. Gravar a releitura numa coluna nova foi descartado pelo agente para não mudar o schema.
+- **Link:** [PR #39](https://github.com/Xtiago87/tanko-reader/pull/39), 3ª rodada.
+
+## D-038 — Trava de orientação sempre em retrato e em toda a tela do leitor
+
+- **Fase:** 4
+- **Contexto:** a 1ª versão usava `SCREEN_ORIENTATION_LOCKED` (trava na orientação atual) e só valia no estado `Ready`. O mockup 07 diz "Mantém em pé enquanto lê". O Revisor (Claude) apontou a divergência e a perda da trava na troca de capítulo.
+- **Opções:** (a) travar em retrato; (b) mudar o subtítulo do mockup.
+- **Escolha:** (a), decidida pelo Tiago: `SCREEN_ORIENTATION_USER_PORTRAIT`, aplicada em carregamento, erro, leitura e troca de capítulo (`OrientationLocks` junta os pedidos dos dois leitores durante a troca).
+- **Motivo:** fiel ao mockup aprovado. `USER_PORTRAIT` em vez de `PORTRAIT` para respeitar a rotação automática de 180°.
+- **Link:** [PR #39](https://github.com/Xtiago87/tanko-reader/pull/39), 4ª rodada; AGENTS.md §5.
+
+## D-039 — Esconder "Travar orientação" em telas com menor largura ≥ 600 dp
+
+- **Fase:** 4
+- **Contexto:** o QA visual do #39 viu a trava sem efeito no tablet. No Android 16+, com targetSdk ≥ 36 e menor largura ≥ 600 dp, o sistema ignora pedidos de orientação (`ignoreOrientationRequest=true`). É o uso principal do app.
+- **Opções:** (a) opt-out `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`; (b) esconder a opção em telas grandes; (c) manter e documentar.
+- **Escolha:** (b), decidida pelo Tiago. O leitor não pede trava, a barra mostra 3 ações e a folha "Leitura" esconde o switch. O limite usa a menor largura da **tela** (`maximumWindowMetrics`), para o tablet em split-screen continuar tablet.
+- **Motivo:** o opt-out não vale com targetSdk 37; uma opção que não faz nada confunde. No tablet, a rotação fica com o bloqueio do próprio sistema.
+- **Link:** [PR #39](https://github.com/Xtiago87/tanko-reader/pull/39), 8ª rodada; [PR #37](https://github.com/Xtiago87/tanko-reader/pull/37); AGENTS.md §5.
+
+## D-040 — Barra e % da série só chegam a 100% com tudo concluído (decisão 10)
+
+- **Fase:** 4
+- **Contexto:** o QA do #37 viu "3 de 3 lidos · 100%" com o último capítulo em leitura. A contagem estava certa pela decisão 1; a % seguia lidos ÷ total.
+- **Opções:** (1) manter; (2) contar só os concluídos em "lidos"; (3) manter a contagem e mudar só a barra e a %.
+- **Escolha:** (3), do Tiago. O capítulo em leitura vale a fração lida. Na revisão do #44, o Codex completou: arredondar para baixo, no máximo 99% enquanto houver capítulo não concluído.
+- **Motivo:** uma série com o último capítulo pela metade parecia terminada; 99,6% aparecia como 100%.
+- **Link:** [PR #44](https://github.com/Xtiago87/tanko-reader/pull/44), decisão 10 de `docs/fase-4-contratos.md`.
+
+## D-041 — Zoom no modo vertical: área limitada às páginas; cartão "Próximo" só a 1×
+
+- **Fase:** 4
+- **Contexto:** o fim do capítulo com zoom no vertical passou por 7 rodadas (3 no #39 e 4 no #44). Cada correção (voltar a 1×, ir ao cartão se ele ocupa ≥ 50%, recuar e compensar na camada, `userMoved`) abria um caso de canto novo, apontado pelo QA ou pelo Codex.
+- **Opções:** (a) corrigir o caso do `userMoved` (rolagem antiga a 1× que transformava o duplo toque em avanço); (b) trocar a mecânica por uma regra simples de limite.
+- **Escolha:** (b), do Tiago, interrompendo (a) pela metade. Com zoom, a área visível termina no fim da última página e o cartão sai da lista; para seguir, o usuário tira o zoom e rola.
+- **Motivo:** a regra elimina a classe de bugs em vez de cada caso, e a implementação tirou código (`cardShare`, `scrollBackOffCard`, `userMoved`). Limite aceito e escrito no AGENTS.md §5: uma página mais baixa que a área ampliada ainda pode mostrar parte preta.
+- **Link:** [PR #44](https://github.com/Xtiago87/tanko-reader/pull/44), 5ª rodada, commit `7f1e08e`.
+
+## D-042 — Um agente por vez depois do estouro de créditos; um emulador por vez
+
+- **Fase:** 4
+- **Contexto:** o passo 2 rodou quatro trabalhadores em paralelo, mais Revisor e QA. Segundo o Tiago, com 4 agentes juntos o crédito estourou, e ele colocou R$ 20 a mais.
+- **Opções:** continuar em paralelo; rodar em fila.
+- **Escolha:** rodar um agente por vez, com o orquestrador entregando um passo de cada vez. A economia de créditos só pesa para não rodar muitos agentes juntos, nunca para adiar uma correção. O emulador continua com um usuário só (só o QA, ou o trabalhador quando liberado) e um emulador ligado por vez.
+- **Motivo:** custo. O paralelismo fica para quando valer o gasto (duelos, tarefas realmente independentes). Momento exato do estouro: não registrado.
+- **Link:** `docs/HANDOFF-ORQUESTRADOR.md` (§1 e §5), `docs/PROMPTS-ORCA.md` ("Regras aprendidas").
+
+## D-043 — Codex (GPT-6) como Revisor do trabalho do Claude
+
+- **Fase:** 4
+- **Contexto:** até a Fase 3, o Revisor era o mesmo modelo de quem implementava (Claude Code / Opus 5.5).
+- **Escolha:** a partir da 2ª revisão do #39 (16/12), o Revisor passa a ser o Codex CLI / GPT-6, num chat separado, com revisões restritas ao diff desde o último commit revisado e um formato fixo (tabelas de itens anteriores e de risco do diff, bloqueantes numerados, "Para o QA visual"). O QA visual continua com o Claude: o Codex fez um QA (reteste do #37), a saída foi enxuta demais e o QA voltou para o Claude.
+- **Motivo:** poupar o limite do Claude, que ficou com o trabalho e o QA (relato do Tiago). No fim do MVP o limite semanal do Claude estava em ~14%, e o `docs/HANDOFF-ORQUESTRADOR.md` foi criado para o Codex assumir a orquestração se preciso. O resultado da troca: no #39, depois de 5 itens do Revisor Claude, o Codex pediu mais 16 em 5 rodadas.
+- **Link:** revisões do [PR #39](https://github.com/Xtiago87/tanko-reader/pull/39) e do [PR #44](https://github.com/Xtiago87/tanko-reader/pull/44); `docs/HANDOFF-ORQUESTRADOR.md` §3 e §4.
+
+## D-044 — Ícone e splash: variação A
+
+- **Fase:** 4 (fechamento)
+- **Contexto:** o app ainda tinha o ícone do template. A issue #45 pediu 3 variações a partir do logo "T." do rail.
+- **Opções:** A (fiel ao rail, "T" claro e ponto brasa sobre preto), B (invertida), C (ponto como pé).
+- **Escolha:** A, do Tiago. Splash com `androidx.core:core-splashscreen` 1.2.0, a única dependência nova da fase, justificada no PR.
+- **Motivo:** de ter escolhido A: não registrado além de "fiel ao rail". Da dependência: API oficial do AndroidX, leva a splash aos Android 8–11, sem Play Services.
+- **Link:** [PR #46](https://github.com/Xtiago87/tanko-reader/pull/46), `docs/design/identidade/`.
+
+## D-045 — Direção de leitura independente do idioma do app
+
+- **Fase:** 4 (fechamento)
+- **Contexto:** o QA final viu, com o app em árabe, swipe, slider e seta "Próximo" invertidos: o Compose já espelha em layout RTL e o código invertia de novo pela direção de leitura.
+- **Opções:** (a) forçar `LocalLayoutDirection = Ltr` no pager inteiro; (b) compensar só o que precisa (`xor` no `reverseLayout`, slider com layout LTR fixo, gestos em coordenadas de tela).
+- **Escolha:** (b), no #49, com testes para as 4 combinações layout × leitura.
+- **Motivo:** (a) deixaria o cartão "Próximo" e as páginas com o texto em LTR num idioma RTL. A direção de leitura vem só da configuração de leitura (AGENTS.md §4.8).
+- **Link:** [PR #49](https://github.com/Xtiago87/tanko-reader/pull/49), issue [#48](https://github.com/Xtiago87/tanko-reader/issues/48).
