@@ -15,7 +15,7 @@ Apesar da extensão `.jks`, o JDK 21 usa PKCS12 por padrão. A chave e o arquivo
 
 **Faça backup do arquivo `~/tanko-release.jks` e da senha** em locais seguros e separados, fora do repositório. Sem eles, você perde a capacidade de assinar atualizações compatíveis com as instalações existentes. Nunca inclua o arquivo, a senha ou o Base64 em commits, issues ou logs.
 
-## 2. Cadastrar os quatro secrets
+## 2. Cadastrar os três secrets
 
 Copie o arquivo em Base64 para a área de transferência, em uma única linha.
 
@@ -29,12 +29,13 @@ No repositório do GitHub, abra **Settings → Secrets and variables → Actions
 | --- | --- |
 | `KEYSTORE_BASE64` | Cole o conteúdo copiado pelo comando acima. |
 | `KEYSTORE_PASSWORD` | Senha escolhida no `keytool`. |
-| `KEY_ALIAS` | `tanko` |
 | `KEY_PASSWORD` | A mesma senha de `KEYSTORE_PASSWORD`. |
 
 Após colar o Base64, limpe a área de transferência com `pbcopy < /dev/null`.
 
-## 3. Fixar o certificado oficial
+## 3. Configurar o alias e fixar o certificado oficial
+
+Em **Settings → Secrets and variables → Actions → Variables → New repository variable**, crie `KEY_ALIAS` com o valor `tanko`. O alias é público. Se já existir um secret com esse nome, remova-o depois de criar a variável para evitar que o GitHub mascare o nome do repositório nos logs.
 
 Consulte a chave guardada e informe a senha quando solicitado.
 
@@ -50,7 +51,7 @@ Se já tiver um APK oficial de confiança, também pode consultar o campo `Signe
 apksigner verify --print-certs TankoReader-v0.1.0.apk
 ```
 
-Sem a variável, o workflow para antes de assinar e mostra o comando `keytool`. Se a assinatura for inválida ou o certificado do APK divergir, a publicação falha. Confira a chave e o alias com o backup antes de alterar a variável.
+Sem a variável, o workflow para antes de assinar e mostra o comando `keytool`. A comparação ignora espaços, dois-pontos e diferenças entre maiúsculas e minúsculas. Em caso de divergência, o log mostra as duas impressões digitais públicas normalizadas. Se a assinatura for inválida ou o certificado do APK divergir, a publicação falha. Confira a chave e o alias com o backup antes de alterar a variável.
 
 ## 4. Enviar a tag após o merge
 
