@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -120,6 +122,7 @@ fun PillButton(
     tonal: Boolean = false,
     @DrawableRes trailingIcon: Int? = null,
     enabled: Boolean = true,
+    contentDescription: String? = null,
 ) {
     val padding = PaddingValues(horizontal = if (small) Spacing.space4 else Spacing.space6)
     val height = if (small) 40.dp else 48.dp
@@ -128,7 +131,14 @@ fun PillButton(
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
             Box(Modifier.width(Spacing.space2))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // TalkBack reads contentDescription in place of the visible text, never both.
+            modifier = if (contentDescription == null) Modifier else Modifier.clearAndSetSemantics { this.contentDescription = contentDescription },
+        )
         if (trailingIcon != null) {
             Box(Modifier.width(Spacing.space2))
             Icon(painterResource(trailingIcon), contentDescription = null, modifier = Modifier.size(20.dp))

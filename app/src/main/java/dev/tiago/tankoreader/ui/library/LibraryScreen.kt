@@ -50,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -381,14 +382,16 @@ private fun ContinueHero(
     modifier: Modifier = Modifier,
 ) {
     val series = entry.series
-    val coverLabel = stringResource(R.string.library_continue_cover, series.name, entry.resume.chapterTitle)
+    // TalkBack: the cover says what it opens (the series) and carries the series name once; the title
+    // below does the same on touch, so it is hidden from TalkBack. Only the button resumes the chapter.
+    val coverLabel = stringResource(R.string.library_open_series_named, series.name)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.space4)) {
         SeriesCover(
             seriesFolderId = series.folderId,
             modifier = Modifier
                 .width(coverWidth)
                 .clip(RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = stringResource(R.string.library_open_series)) { onOpenSeries(series.folderId) }
+                .clickable { onOpenSeries(series.folderId) }
                 .semantics { contentDescription = coverLabel },
         )
         Column(
@@ -412,6 +415,7 @@ private fun ContinueHero(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(top = 6.dp)
+                    .clearAndSetSemantics {}
                     .clickable { onOpenSeries(series.folderId) },
             )
             ProgressLine(
@@ -429,6 +433,7 @@ private fun ContinueHero(
                 text = stringResource(R.string.library_continue),
                 icon = R.drawable.ic_play_arrow_fill,
                 onClick = { onOpenChapter(entry.resume.documentId) },
+                contentDescription = stringResource(R.string.library_continue_reading),
                 small = true,
                 tonal = tonal,
             )

@@ -4,9 +4,8 @@
 
     <!-- Library (mockups 01, 02a, 02b, 10) -->
     <string name="library_continue_reading">Continuar lendo</string>
-    <!-- TalkBack: cover of the "Continuar lendo" card (series, chapter or volume) and what a tap does. -->
-    <string name="library_continue_cover">Continuar lendo %1$s, %2$s</string>
-    <string name="library_open_series">abrir a série</string>
+    <!-- TalkBack: cover of the "Continuar lendo" card, which opens the series. -->
+    <string name="library_open_series_named">Abrir série %1$s</string>
     <string name="library_section_overline">Seção</string>
     <plurals name="library_series_count_overline">
         <item quantity="one">%d série</item>
