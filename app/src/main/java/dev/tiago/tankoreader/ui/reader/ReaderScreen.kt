@@ -388,7 +388,8 @@ private fun PagedReader(
     HorizontalPager(
         state = pagerState,
         userScrollEnabled = !animating,
-        reverseLayout = rtl,
+        // Page 0 on the reading's start in any app language (an RTL layout already mirrors the pager).
+        reverseLayout = ReadingSides(state.settings.direction, LocalLayoutDirection.current).pagerReverseLayout,
         beyondViewportPageCount = 1,
         key = { it },
         modifier = Modifier.fillMaxSize(),
@@ -397,7 +398,7 @@ private fun PagedReader(
             NextChapterCard(
                 next = state.document.next ?: return@HorizontalPager,
                 seriesName = state.document.seriesName,
-                rtl = rtl,
+                direction = state.settings.direction,
                 visible = pagerState.settledPage == index,
                 onCenterTap = onCenterTap,
             )

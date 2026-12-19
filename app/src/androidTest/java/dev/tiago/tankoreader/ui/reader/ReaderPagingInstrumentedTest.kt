@@ -1,11 +1,13 @@
 package dev.tiago.tankoreader.ui.reader
 
 import android.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +24,8 @@ import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.ChapterRef
@@ -57,7 +61,14 @@ class ReaderPagingInstrumentedTest {
     private val targets = mutableListOf<Int>()
     private val opened = mutableListOf<Long>()
 
-    private fun setReader(rtl: Boolean = false, vertical: Boolean = false, fit: FitMode = FitMode.PAGE, next: ChapterRef? = null, pageCount: Int = 30) {
+    private fun setReader(
+        rtl: Boolean = false,
+        vertical: Boolean = false,
+        fit: FitMode = FitMode.PAGE,
+        next: ChapterRef? = null,
+        pageCount: Int = 30,
+        layout: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         val state = ReaderUiState.Ready(
             document = ReaderDocument(
                 documentId = 1,
@@ -82,7 +93,7 @@ class ReaderPagingInstrumentedTest {
             lockOrientation = false,
         )
         composeRule.setContent {
-            TankoReaderTheme {
+            CompositionLocalProvider(LocalLayoutDirection provides layout) { TankoReaderTheme {
                 ReaderTheme {
                     ReaderReadyContent(
                         state = state,
@@ -101,7 +112,7 @@ class ReaderPagingInstrumentedTest {
                         onControlsVisibleChanged = { controlsVisible = it },
                     )
                 }
-            }
+            } }
         }
         composeRule.waitForIdle()
     }
@@ -244,6 +255,30 @@ class ReaderPagingInstrumentedTest {
         assertEquals(1, settledPage)
         assertTrue(controlsVisible)
     }
+
+    // Issue #48: the swipe follows the reading direction in any app language (layout × reading).
+
+    private fun swipeForward(rtl: Boolean, layout: LayoutDirection) {
+        setReader(rtl = rtl, layout = layout)
+        composeRule.onNodeWithTag("reader").performTouchInput {
+            // RTL reading advances with the finger going right; LTR with the finger going left.
+            if (rtl) swipeRight(startX = width * 0.1f, endX = width * 0.9f) else swipeLeft(startX = width * 0.9f, endX = width * 0.1f)
+        }
+        composeRule.waitForIdle()
+        assertEquals("layout $layout, rtl reading $rtl", 1, settledPage)
+    }
+
+    @Test
+    fun aSwipeAdvancesInLtrReadingWithAnLtrLayout() = swipeForward(rtl = false, layout = LayoutDirection.Ltr)
+
+    @Test
+    fun aSwipeAdvancesInRtlReadingWithAnLtrLayout() = swipeForward(rtl = true, layout = LayoutDirection.Ltr)
+
+    @Test
+    fun aSwipeAdvancesInLtrReadingWithAnRtlLayout() = swipeForward(rtl = false, layout = LayoutDirection.Rtl)
+
+    @Test
+    fun aSwipeAdvancesInRtlReadingWithAnRtlLayout() = swipeForward(rtl = true, layout = LayoutDirection.Rtl)
 
     @Test
     fun aSwipeStillTurnsThePageAndASecondSwipeDuringItsSettleTurnsAnother() {
