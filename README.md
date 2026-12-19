@@ -26,7 +26,8 @@ Se o Android pedir autorização para instalar apps dessa fonte, conceda a permi
 
 ## Stack
 
-- Kotlin, Jetpack Compose, Material 3 (cor dinâmica) e Material 3 Adaptive
+- Kotlin, Jetpack Compose, Material 3 e Material 3 Adaptive
+- Tema próprio (escuro AMOLED, claro ou sistema), com cor dinâmica opcional só no destaque
 - Room e DataStore
 - Coroutines/Flow, MVVM + UDF, Hilt
 - minSdk 26
@@ -36,3 +37,4 @@ Se o Android pedir autorização para instalar apps dessa fonte, conceda a permi
 - [`AGENTS.md`](AGENTS.md) — fonte da verdade do projeto: escopo, stack, regras e fluxo de trabalho.
 - [`docs/design/`](docs/design/) — design aprovado.
 - [`docs/diario/`](docs/diario/) — diário do projeto.
+- [Publicar uma versão no macOS](docs/RELEASE.md) — chave, configuração do GitHub Actions e tag.
