@@ -82,15 +82,15 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 Fases 0 a 4 concluídas, MVP aprovado no QA final. A [v0.1.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.1.0) é a única release publicada até aqui. Saiu em 19/12/2026 com o APK assinado `TankoReader-v0.1.0.apk` (diário #70). O teste dessa instalação nos dois aparelhos ficou **não confirmado**.
 
-**Consulta via `gh` antes de abrir o PR deste documento**
+**Consulta via `gh` durante a revisão do PR #78**
 
 | Milestone | Issues abertas |
 |---|---|
-| Pós-MVP (18) | #51 a #66, #76 (o check do Registro não reage à edição da descrição do PR) e #77 (este handoff). |
+| Pós-MVP (19) | #51 a #66, #76 (o check do Registro não reage à edição da descrição do PR), #77 (este handoff) e #79 (gesto extremamente rápido na faixa do sistema, ainda não confirmado em aparelho). |
 | v0.2.0 (1) | #72, leitura de quadrinhos CBZ, CBR, CB7 e CBT, parte da épica #71. |
 | Sem milestone (2) | #71, épica de formatos além de PDF, e #73, leitura de EPUB. |
 
-**PRs abertos** — ambos do Dependabot, #74 (AndroidX Core KTX 1.20.0) e #75 (quatro atualizações do grupo Kotlin).
+**PR aberto** — apenas o #78, que atualiza este documento. O #74 foi integrado e o #75 foi fechado sem merge.
 
 ### Próxima mensagem a enviar
 
@@ -115,6 +115,7 @@ Quais destas issues do Pós-MVP você quer incluir junto com ela?
 - #65 — Evitar o corte do “g” de “Mangá” nas abas com fonte 2,0
 - #66 — Preservar o progresso ao renomear um PDF
 - #76 — CI: check do Registro não reage à edição da descrição do PR
+- #79 — Investigar virada de página com gesto extremamente rápido na faixa do sistema
 ```
 
 ## 7. Decisões de produto já tomadas (resumo)
