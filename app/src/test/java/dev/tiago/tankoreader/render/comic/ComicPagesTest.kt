@@ -121,6 +121,14 @@ class ComicPagesTest {
     }
 
     @Test
+    fun `an index too big for the memory is refused, even with few entries`() {
+        val names = Array(500) { "$it".padStart(40_000, '0') + ".jpg" }
+        val bytes = TestArchives.write(ArchiveFormat.ZIP, TestArchives.entries(*names))
+        val error = assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, ComicLimits()) }
+        assertTrue("${error.cause}", generateSequence<Throwable>(error) { it.cause }.any { it is ComicLimitException })
+    }
+
+    @Test
     fun `a page over the limit fails and the pages before it still open`() = eachFormat { format ->
         val bytes = TestArchives.write(format, listOf(TestEntry("1.jpg"), TestEntry("2.jpg", ByteArray(1_001))))
         open(bytes).use { pages ->

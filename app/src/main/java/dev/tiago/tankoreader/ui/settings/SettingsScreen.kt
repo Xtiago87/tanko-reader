@@ -117,11 +117,13 @@ fun SettingsScreen(
     foldersPane: @Composable (Modifier) -> Unit = { LibraryFoldersPane(it) },
 ) {
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     val actions = SettingsActions(
         onOpenLibraryFolders = onOpenLibraryFolders,
         onRescan = onRescan,
         onOpenTheme = { showThemeDialog = true },
         onDynamicAccentChange = onDynamicAccentChange,
+        onOpenLicenses = { showLicenses = true },
     )
 
     RailLayout(
@@ -167,6 +169,7 @@ fun SettingsScreen(
             onDismiss = { showThemeDialog = false },
         )
     }
+    if (showLicenses) ThirdPartyLicensesDialog(onDismiss = { showLicenses = false })
 }
 
 @Composable
@@ -179,6 +182,7 @@ private class SettingsActions(
     val onRescan: () -> Unit,
     val onOpenTheme: () -> Unit,
     val onDynamicAccentChange: (Boolean) -> Unit,
+    val onOpenLicenses: () -> Unit,
 )
 
 /** Mockup 13b: list of 400 dp, 1 dp divider, detail pane with "Pastas da biblioteca". */
@@ -302,6 +306,13 @@ private fun SettingsList(
             icon = R.drawable.ic_info,
             title = stringResource(R.string.settings_about),
             subtitle = stringResource(R.string.settings_about_summary, state.appVersion),
+        )
+        SettingRow(
+            icon = R.drawable.ic_description,
+            title = stringResource(R.string.settings_licenses),
+            subtitle = stringResource(R.string.settings_licenses_subtitle),
+            modifier = Modifier.clickable(role = Role.Button, onClick = actions.onOpenLicenses),
+            trailing = { if (!expanded) Chevron() },
         )
     }
 }

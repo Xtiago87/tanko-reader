@@ -71,15 +71,13 @@ class DiskCoverRepository @Inject constructor(
 
     private suspend fun generate(document: Document, key: String, file: File) {
         try {
-            renderer.open(document.documentUri.toUri()).use { pdf ->
-                if (pdf.pageCount == 0) {
+            renderer.open(document.documentUri.toUri()).use { opened ->
+                if (opened.pageCount == 0) {
                     failed += key
                     return
                 }
-                val size = pdf.pageSize(0)
-                val height = (COVER_WIDTH_PX.toLong() * size.height / size.width.coerceAtLeast(1))
-                    .toInt().coerceIn(1, COVER_WIDTH_PX * MAX_ASPECT)
-                val bitmap = pdf.renderPage(0, COVER_WIDTH_PX, height)
+                val frame = CoverFrame.of(opened.pageSize(0), COVER_WIDTH_PX)
+                val bitmap = opened.renderRegion(0, COVER_WIDTH_PX, frame.pageHeight, frame.visible)
                 val tmp = File(directory, "$key.tmp")
                 FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
                 bitmap.recycle()
@@ -123,7 +121,6 @@ class DiskCoverRepository @Inject constructor(
 
         /** Wide enough for the large cover on a tablet; smaller requests are downsampled. */
         const val COVER_WIDTH_PX = 720
-        const val MAX_ASPECT = 3
         const val JPEG_QUALITY = 88
         const val MAX_PARALLEL_RENDERS = 2
         const val MEMORY_CACHE_BYTES = 24 * 1024 * 1024

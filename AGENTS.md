@@ -5,7 +5,7 @@ Se algo aqui conflitar com o prompt da tarefa, pergunte antes de seguir.
 
 ## 1. O que é
 
-**TankoReader** é um app Android de leitura de mangás e HQs em PDF: bonito, fluido e **sem anúncios, sem paywall, sem conta e 100% offline**.
+**TankoReader** é um app Android de leitura de mangás e HQs em PDF e em quadrinhos compactados (CBZ, CBR, CB7 e CBT): bonito, fluido e **sem anúncios, sem paywall, sem conta e 100% offline**.
 O usuário principal é o próprio dev, que lê num celular e num tablet Samsung (Android).
 
 Motivação: os leitores atuais ou são feios, ou têm anúncio/barreira paga. O diferencial é **bonito + confortável + sem barreira**:
@@ -67,8 +67,8 @@ Regras:
 1. O usuário escolhe uma ou mais **pastas raiz** (ex.: Mangá, HQ) via `ACTION_OPEN_DOCUMENT_TREE`, com `takePersistableUriPermission`. Cada raiz vira uma **seção** da biblioteca.
 1b. **Gerenciar pastas:** em Configurações há a tela "Pastas da biblioteca", que lista as pastas raiz e permite adicionar, remover (sem apagar arquivos, só tira da biblioteca) e reordenar as seções. Ao adicionar, a direção padrão é esquerda → direita; a seção pode ser marcada como direita → esquerda. Remover guarda o progresso das séries: se a pasta for adicionada de novo, o progresso volta.
 2. Pasta que contém **subpastas** = **agrupador** (ex.: Capitã Aurora).
-3. Pasta que contém **arquivos PDF** = **série/arco** lido em sequência (ex.: Lâmina do Vento, Arco 1).
-4. Arquivo PDF = **capítulo/volume**.
+3. Pasta que contém **arquivos PDF ou de quadrinhos** (CBZ, CBR, CB7, CBT), misturados ou não = **série/arco** lido em sequência (ex.: Lâmina do Vento, Arco 1).
+4. Arquivo PDF ou de quadrinhos = **capítulo/volume**. A extensão vale em maiúsculas ou minúsculas. Num quadrinho, as páginas são as imagens do arquivo em ordem natural; o que não é imagem é ignorado.
 5. Funciona com qualquer profundidade (mangá costuma ter 2 níveis, HQ 3).
 6. **Ordenação natural** ("Cap 2" antes de "Cap 10"), ignorando maiúsculas e acentos.
 7. **Capa** = primeira página do primeiro arquivo da série (gerada uma vez e cacheada em disco).
