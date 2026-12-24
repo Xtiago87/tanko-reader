@@ -8,6 +8,7 @@ import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
 import dev.tiago.tankoreader.data.db.entity.ReadingProgress
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
@@ -16,6 +17,7 @@ import javax.inject.Inject
  */
 interface ReaderStore {
     suspend fun document(id: Long): Document?
+    fun observeDocumentExists(id: Long): Flow<Boolean>
     suspend fun folder(id: Long): Folder?
     suspend fun root(id: Long): LibraryRoot?
 
@@ -33,6 +35,7 @@ class RoomReaderStore @Inject constructor(
     private val progressDao: ReadingProgressDao,
 ) : ReaderStore {
     override suspend fun document(id: Long): Document? = documentDao.getById(id)
+    override fun observeDocumentExists(id: Long): Flow<Boolean> = documentDao.observeExists(id)
     override suspend fun folder(id: Long): Folder? = folderDao.getById(id)
     override suspend fun root(id: Long): LibraryRoot? = rootDao.getById(id)
     override suspend fun documentsOf(folderId: Long): List<Document> = documentDao.getByFolder(folderId)

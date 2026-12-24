@@ -23,15 +23,19 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.tiago.tankoreader.data.prefs.ThemeMode
+import dev.tiago.tankoreader.domain.repository.LibraryScanner
 import dev.tiago.tankoreader.ui.navigation.Route
 import dev.tiago.tankoreader.ui.navigation.TankoNavHost
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.isDark
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    @Inject lateinit var scanner: LibraryScanner
 
     /** Set once the themed UI is composed; until then the splash stays on screen. */
     private var contentReady = false
@@ -75,6 +79,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        scanner.onAppForeground()
+    }
+
+    override fun onStop() {
+        // A rotation recreates the activity without the user ever leaving the app.
+        if (!isChangingConfigurations) scanner.onAppBackground()
+        super.onStop()
     }
 
     /**

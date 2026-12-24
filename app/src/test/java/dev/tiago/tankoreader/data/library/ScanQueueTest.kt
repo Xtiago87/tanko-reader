@@ -95,4 +95,37 @@ class ScanQueueTest {
 
         assertEquals(ScanState.Idle, queue.state.value)
     }
+
+    @Test
+    fun `an automatic scan shows as soon as the user asks for one`() = runTest {
+        val recorder = Recorder()
+        val queue = ScanQueue(this, recorder::scan)
+
+        queue.request(null, automatic = true)
+        runCurrent()
+        assertEquals(ScanState.Scanning(null, automatic = true), queue.state.value)
+        queue.request(null)
+        assertEquals(ScanState.Scanning(null), queue.state.value)
+
+        recorder.finishCurrent(this)
+        assertEquals(ScanState.Scanning(null), queue.state.value)
+        recorder.finishCurrent(this)
+        assertEquals(ScanState.Idle, queue.state.value)
+    }
+
+    @Test
+    fun `asking for a waiting automatic scan makes it visible without repeating it`() = runTest {
+        val recorder = Recorder()
+        val queue = ScanQueue(this, recorder::scan)
+
+        queue.request(1)
+        runCurrent()
+        queue.request(null, automatic = true)
+        queue.request(null)
+        recorder.finishCurrent(this)
+        assertEquals(ScanState.Scanning(null), queue.state.value)
+        recorder.finishCurrent(this)
+
+        assertEquals(listOf(1L, null), recorder.started)
+    }
 }

@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.data.library
 
 import android.content.Context
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.net.toUri
@@ -61,16 +62,10 @@ class RoomLibraryScanner @Inject constructor(
     /** Only touched inside [queue], which runs one scan at a time. */
     private var fingerprinting: Job? = null
 
-    private val queue = ScanQueue(scope) { rootId ->
-        // A new scan never waits for the background pass: it stops here and resumes afterwards.
-        fingerprinting?.cancelAndJoin()
-        withContext(Dispatchers.IO) {
-            val roots = if (rootId == null) rootDao.getAll() else listOfNotNull(rootDao.getById(rootId))
-            roots.forEach { scanRoot(it) }
-        }
-        fingerprinting = scope.launch(Dispatchers.IO) { fingerprintNewFiles() }
-    }
+    private val queue = ScanQueue(scope) { rootId -> scan(rootId) }
     override val state: StateFlow<ScanState> = queue.state
+
+    private val returnScan = ReturnScan(scope, state, SystemClock::elapsedRealtime) { queue.request(null, automatic = true) }
 
     private val startupScanDone = AtomicBoolean(false)
 
@@ -79,9 +74,26 @@ class RoomLibraryScanner @Inject constructor(
     /** See [ScanQueue]: repeated requests still waiting are dropped; one made during a running scan is queued. */
     override fun requestScan(rootId: Long?) = queue.request(rootId)
 
+    override fun onAppBackground() = returnScan.onBackground()
+
+    override fun onAppForeground() = returnScan.onForeground()
+
     /** Rescan of every root when the app opens (AGENTS.md §4), once per process. */
     fun requestStartupScan() {
         if (startupScanDone.compareAndSet(false, true)) requestScan(null)
+    }
+
+    private suspend fun scan(rootId: Long?) {
+        // A new scan never waits for the background pass: it stops here and resumes afterwards.
+        fingerprinting?.cancelAndJoin()
+        withContext(Dispatchers.IO) {
+            if (rootId == null) {
+                returnScan.trackFullScan { rootDao.getAll().forEach { scanRoot(it) } }
+            } else {
+                rootDao.getById(rootId)?.let { scanRoot(it) }
+            }
+        }
+        fingerprinting = scope.launch(Dispatchers.IO) { fingerprintNewFiles() }
     }
 
     private suspend fun scanRoot(root: LibraryRoot) {

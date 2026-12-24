@@ -8,6 +8,8 @@ import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.domain.repository.ReaderRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,7 +29,7 @@ class RoomReaderRepository internal constructor(
     @Inject constructor(store: ReaderStore) : this(store, System::currentTimeMillis)
 
     /**
-     * What saveProgress needs, cached by loadDocument so a page change costs a single upsert.
+     * What saveProgress needs, cached by loadDocument so a page change costs one read by primary key and one upsert.
      * [completed]: the chapter's last page was reached; it stays read while it is read again.
      */
     private data class SaveKeys(
@@ -70,9 +72,15 @@ class RoomReaderRepository internal constructor(
         )
     }
 
+    override fun observeInLibrary(documentId: Long): Flow<Boolean> =
+        store.observeDocumentExists(documentId).distinctUntilChanged()
+
     override suspend fun saveProgress(documentId: Long, page: Int, pageCount: Int) {
         if (pageCount <= 0) return
-        val saveKeys = keys[documentId] ?: lookUpKeys(documentId) ?: return
+        // A scan may run while the chapter is open (#56): a renamed file has a new URI, a deleted one
+        // must not get its progress back.
+        val document = store.document(documentId) ?: return
+        val saveKeys = keys[documentId]?.takeIf { it.documentUri == document.documentUri } ?: lookUpKeys(document) ?: return
         val progress = ReadingProgress(
             documentUri = saveKeys.documentUri,
             seriesUri = saveKeys.seriesUri,
@@ -91,12 +99,11 @@ class RoomReaderRepository internal constructor(
         if (updated != saveKeys) keys[documentId] = updated
     }
 
-    private suspend fun lookUpKeys(documentId: Long): SaveKeys? {
-        val document = store.document(documentId) ?: return null
+    private suspend fun lookUpKeys(document: Document): SaveKeys? {
         val series = store.folder(document.folderId) ?: return null
         val completed = store.progress(document.documentUri)?.isCompleted == true
         return SaveKeys(document.documentUri, series.documentUri, document.pageCount, completed)
-            .also { keys[documentId] = it }
+            .also { keys[document.id] = it }
     }
 
     /** "Mangá/Kaiju" or "HQ/Demolidor/Arco X": the root's name, then each folder down to where the file is. */

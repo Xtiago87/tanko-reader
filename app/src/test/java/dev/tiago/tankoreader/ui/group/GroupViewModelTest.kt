@@ -14,6 +14,7 @@ import dev.tiago.tankoreader.ui.library.Samples
 import dev.tiago.tankoreader.ui.series.ChapterOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -79,4 +80,32 @@ class GroupViewModelTest {
         )
         assertEquals(listOf("Arco 2", "Arco 1"), state.orderedChildren("Avulsos").map { it.name })
     }
+
+    @Test
+    fun `coming back after a while in the background never blanks the group`() = runTest {
+        val library = FakeLibraryRepository()
+        library.groups.value = mapOf(1L to group(listOf(11)))
+        val vm = GroupViewModel(SavedStateHandle(mapOf(GroupViewModel.ARG_FOLDER_ID to 1L)), library, NoCovers)
+        val screen = launch { vm.uiState.collect {} }
+        delay(100)
+        screen.cancel()
+        delay(60_000)
+
+        library.latencyMs = 50
+        library.groups.value = mapOf(1L to group(listOf(11, 12)))
+        val seen = mutableListOf<GroupUiState>()
+        val back = launch { vm.uiState.collect { seen += it } }
+        delay(100)
+        back.cancel()
+
+        assertEquals(listOf(1, 2), seen.map { (it as GroupUiState.Ready).detail.children.size })
+    }
+
+    private fun group(seriesIds: List<Long>) = GroupDetail(
+        summary = GroupSummary(1, "Demolidor", seriesIds.size, 30, seriesIds, 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
+        sectionName = "HQ",
+        breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Demolidor")),
+        children = seriesIds.map { LibraryItem.Series(Samples.summary(it)) },
+        direction = ReadingDirection.LTR,
+    )
 }

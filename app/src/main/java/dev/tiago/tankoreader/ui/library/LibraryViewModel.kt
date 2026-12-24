@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tiago.tankoreader.domain.model.LibraryItem
 import dev.tiago.tankoreader.domain.model.LibrarySection
-import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.domain.model.SectionContent
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import dev.tiago.tankoreader.domain.repository.LibraryRepository
@@ -58,7 +57,7 @@ class LibraryViewModel @Inject constructor(
         } else {
             library.observeSection(rootId)
                 .map { rootId to it }
-                .onStart { emit(rootId to null) }
+                .onStart { emit(rootId to contentOnScreen(rootId)) }
         }
     }
 
@@ -77,11 +76,18 @@ class LibraryViewModel @Inject constructor(
                 sections = list,
                 selectedRootId = rootId,
                 content = sectionContent,
-                isScanning = scan is ScanState.Scanning,
+                isScanning = scan.isVisible,
                 selectedSeriesId = resolveSeriesId(sectionContent, seriesId),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState.Loading)
+
+    /**
+     * What the screen already shows of [rootId]. After some seconds in the background the flows
+     * restart; starting them from null would blank the list and lose its scroll position (#56).
+     */
+    private fun contentOnScreen(rootId: Long): SectionContent? =
+        (uiState.value as? LibraryUiState.Ready)?.takeIf { it.selectedRootId == rootId }?.content
 
     /** Tab (compact) or rail item (medium/expanded). */
     fun selectSection(rootId: Long) {

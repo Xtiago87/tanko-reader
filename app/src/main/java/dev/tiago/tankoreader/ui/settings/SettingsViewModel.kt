@@ -7,7 +7,6 @@ import dev.tiago.tankoreader.BuildConfig
 import dev.tiago.tankoreader.data.prefs.ThemeMode
 import dev.tiago.tankoreader.data.prefs.UserPreferencesRepository
 import dev.tiago.tankoreader.domain.model.LibrarySection
-import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.domain.repository.LibraryRepository
 import dev.tiago.tankoreader.domain.repository.LibraryRootsRepository
 import dev.tiago.tankoreader.domain.repository.LibraryScanner
@@ -52,7 +51,7 @@ class SettingsViewModel @Inject constructor(
             rootNames = roots.map { it.name },
             seriesCount = roots.sumOf { it.seriesCount },
             lastScan = LastScanLabel.from(lastScanAt),
-            scanning = scanState is ScanState.Scanning,
+            scanning = scanState.isVisible,
             themeMode = prefs.themeMode,
             dynamicAccent = prefs.dynamicAccent,
             sections = sections,
@@ -69,7 +68,7 @@ class SettingsViewModel @Inject constructor(
 
     /** "Procurar arquivos novos": incremental rescan of every root, in the background (#12). */
     fun rescan() {
-        if (scanner.state.value is ScanState.Scanning) return
+        if (scanner.state.value.isVisible) return
         scanner.requestScan(rootId = null)
     }
 }

@@ -12,6 +12,7 @@ import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.progress.ChapterProgressInput
 import dev.tiago.tankoreader.domain.progress.ProgressRecord
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +30,7 @@ class RoomReaderRepositoryTest {
         var pageCountWrites = 0
 
         override suspend fun document(id: Long) = documents[id]
+        override fun observeDocumentExists(id: Long) = flowOf(id in documents)
         override suspend fun folder(id: Long) = folders[id]
         override suspend fun root(id: Long) = roots[id]
         // Like DocumentDao.getByFolder: no order; the repository sorts.
@@ -242,4 +244,29 @@ class RoomReaderRepositoryTest {
     }
 
     private suspend fun seriesStates() = seriesInputs().map { SeriesProgress.chapterState(it.progress) }
+
+    @Test
+    fun `a chapter renamed while it is open keeps saving under its new URI`() = runTest {
+        repository.loadDocument(101)
+        repository.saveProgress(documentId = 101, page = 3, pageCount = 24)
+
+        // What a scan does with a renamed file (#66): same row, new URI, progress moved with it.
+        store.documents[101] = store.documents.getValue(101).copy(documentUri = "doc://cap 2.pdf", name = "cap 2.pdf")
+        store.progress["doc://cap 2.pdf"] = store.progress.remove("doc://vol 2.pdf")!!.copy(documentUri = "doc://cap 2.pdf")
+        repository.saveProgress(documentId = 101, page = 4, pageCount = 24)
+
+        assertEquals(mapOf("doc://cap 2.pdf" to 4), store.progress.mapValues { it.value.page })
+    }
+
+    @Test
+    fun `a chapter deleted while it is open does not get its progress back`() = runTest {
+        repository.loadDocument(101)
+        repository.saveProgress(documentId = 101, page = 3, pageCount = 24)
+
+        store.documents.remove(101)
+        store.progress.clear()
+        repository.saveProgress(documentId = 101, page = 4, pageCount = 24)
+
+        assertTrue(store.progress.isEmpty())
+    }
 }

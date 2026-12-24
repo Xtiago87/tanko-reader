@@ -109,6 +109,8 @@ class LibraryFoldersViewModelTest {
         assertTrue(vm.uiState.value.isScanning(2))
         scanner.scanState.value = ScanState.Scanning(null)
         assertTrue(vm.uiState.value.isScanning(1))
+        scanner.scanState.value = ScanState.Scanning(null, automatic = true)
+        assertFalse(vm.uiState.value.isScanning(1))
     }
 
     @Test

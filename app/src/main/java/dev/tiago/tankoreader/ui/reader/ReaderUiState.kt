@@ -13,7 +13,7 @@ enum class ReaderError { NOT_FOUND, PASSWORD_PROTECTED, CORRUPTED, UNREADABLE }
 sealed interface ReaderUiState {
     data object Loading : ReaderUiState
 
-    /** [document] is null when the chapter is not in the library any more. "Pular para cap. N" uses document.next. */
+    /** [document] is null when the chapter was not in the library to begin with. "Pular para cap. N" uses document.next. */
     data class Error(val error: ReaderError, val document: ReaderDocument?) : ReaderUiState
 
     data class Ready(

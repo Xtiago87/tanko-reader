@@ -14,6 +14,10 @@ interface DocumentDao {
     @Query("SELECT * FROM document WHERE id = :id")
     suspend fun getById(id: Long): Document?
 
+    /** Reader (#56): turns false when a scan finds out that the open file was deleted. */
+    @Query("SELECT EXISTS(SELECT 1 FROM document WHERE id = :id)")
+    fun observeExists(id: Long): Flow<Boolean>
+
     @Upsert
     suspend fun upsert(document: Document): Long
 

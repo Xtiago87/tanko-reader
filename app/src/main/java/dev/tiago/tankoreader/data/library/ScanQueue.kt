@@ -16,6 +16,9 @@ import kotlinx.coroutines.sync.withLock
  * covered by a queued full scan, is dropped. A request made while the same target is **running**
  * is queued, because the running pass may have read its root list or tree before the change
  * (e.g. a folder added during a full scan would otherwise stay empty).
+ *
+ * An automatic scan (see [ScanState.Scanning.automatic]) becomes a visible one as soon as somebody
+ * asks for a scan that waits for it.
  */
 class ScanQueue(
     private val scope: CoroutineScope,
@@ -27,16 +30,22 @@ class ScanQueue(
     private val mutex = Mutex()
     private val lock = Any()
 
-    /** Targets waiting for their turn (not running). */
-    private val waiting = mutableSetOf<Long?>()
+    /** Targets waiting for their turn (not running), and whether each one is automatic. */
+    private val waiting = mutableMapOf<Long?, Boolean>()
 
     /** Requests accepted and not finished yet (waiting + running). */
     private var pending = 0
 
-    fun request(rootId: Long?) {
+    fun request(rootId: Long?, automatic: Boolean = false) {
         synchronized(lock) {
-            if (null in waiting || rootId in waiting) return
-            waiting += rootId
+            val running = _state.value
+            if (!automatic && running is ScanState.Scanning) _state.value = running.copy(automatic = false)
+            val covering = if (null in waiting) null else rootId
+            if (covering in waiting) {
+                if (!automatic) waiting[covering] = false
+                return
+            }
+            waiting[rootId] = automatic
             pending++
         }
         scope.launch {
@@ -44,8 +53,11 @@ class ScanQueue(
             try {
                 mutex.withLock {
                     started = true
-                    synchronized(lock) { waiting -= rootId }
-                    _state.value = ScanState.Scanning(rootId)
+                    synchronized(lock) {
+                        // Still automatic only if nobody asked for this scan, or for one after it.
+                        val own = waiting.remove(rootId) ?: false
+                        _state.value = ScanState.Scanning(rootId, automatic = own && waiting.values.all { it })
+                    }
                     scan(rootId)
                 }
             } finally {
