@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -27,6 +28,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 
 /**
  * Issue #66 end to end: real scanner, Room, SAF queries and reader repository over a documents
@@ -53,7 +56,7 @@ class RenameScanTest {
     @Before
     fun setUp() {
         disk.deleteRecursively()
-        FolderDocumentsProvider.opened.clear()
+        FolderDocumentsProvider.reset()
         copyFixtures("", disk)
         db = Room.inMemoryDatabaseBuilder(context, TankoDatabase::class.java).build()
         val access = RootAccess(context)
@@ -77,6 +80,7 @@ class RenameScanTest {
         scope.cancel()
         db.close()
         disk.deleteRecursively()
+        FolderDocumentsProvider.reset()
     }
 
     @Test
@@ -205,6 +209,42 @@ class RenameScanTest {
     }
 
     @Test
+    fun refusedFilesDoNotStopTheBackgroundPass() = runBlocking<Unit> {
+        FolderDocumentsProvider.onOpen = { name -> refusals[name]?.let { throw it() } }
+        (refusals.keys + "Z.pdf").forEachIndexed { index, name ->
+            File(series, "Cap 01.pdf").copyTo(File(series, name)).appendText("%$index\n")
+        }
+
+        scan()
+
+        val fingerprints = db.documentDao().getByRoot(rootId).associate { it.name to it.fingerprint }
+        assertEquals(refusals.keys, fingerprints.filterValues { it == null }.keys)
+    }
+
+    @Test
+    fun refusedFilesDoNotStopTheScanNorOtherRenames() = runBlocking<Unit> {
+        for ((name, refusal) in refusals) {
+            FolderDocumentsProvider.onOpen = { if (it == name) throw refusal() }
+            val ok = "ok $name"
+            File(series, "Cap 01.pdf").copyTo(File(series, "old $name")).appendText("%1\n")
+            File(series, "Cap 01.pdf").copyTo(File(series, "old $ok")).appendText("%22\n")
+            scan()
+            read("old $name", page = 1)
+            read("old $ok", page = 3)
+
+            rename("old $name", name)
+            rename("old $ok", ok)
+            scan()
+
+            assertEquals(name, ChapterState.Unread, chapter(name).state)
+            assertEquals(name, ChapterState.Reading(3, PAGES), chapter(ok).state)
+            File(series, name).delete()
+            File(series, ok).delete()
+            scan()
+        }
+    }
+
+    @Test
     fun deletedFileStillLosesItsProgress() = runBlocking<Unit> {
         read("Cap 02.pdf", page = 3)
         val uri = db.documentDao().getByRoot(rootId).single { it.name == "Cap 02.pdf" }.documentUri
@@ -221,7 +261,7 @@ class RenameScanTest {
         delay(5) // last_scan_at has millisecond resolution
         scanner.requestScan(rootId)
         waitUntil { db.libraryRootDao().getById(rootId)!!.lastScanAt != before }
-        waitUntil { db.documentDao().getWithoutFingerprint(rootId).isEmpty() }
+        waitUntil { scope.coroutineContext.job.children.none() } // the background fingerprint pass
     }
 
     private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(10_000) {
@@ -262,5 +302,15 @@ class RenameScanTest {
 
     private companion object {
         const val PAGES = 6
+
+        /** What a provider may answer when asked to open a file, by file name. */
+        val refusals: Map<String, () -> Exception> = mapOf(
+            "A.pdf" to { UnsupportedOperationException("refused") },
+            "B.pdf" to { SecurityException("refused") },
+            "C.pdf" to { FileNotFoundException("refused") },
+            "D.pdf" to { IOException("refused") },
+            "E.pdf" to { IllegalStateException("refused") },
+            "F.pdf" to { NullPointerException("refused") },
+        )
     }
 }

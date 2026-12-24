@@ -25,8 +25,10 @@ class FolderDocumentsProvider : DocumentsProvider() {
 
     override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(projection ?: emptyArray())
 
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor =
-        MatrixCursor(projection ?: COLUMNS).also { add(it, existing(documentId)) }
+    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        if (offline) throw FileNotFoundException("Storage removed")
+        return MatrixCursor(projection ?: COLUMNS).also { add(it, existing(documentId)) }
+    }
 
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
         MatrixCursor(projection ?: COLUMNS).also { cursor ->
@@ -38,6 +40,7 @@ class FolderDocumentsProvider : DocumentsProvider() {
 
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         opened += documentId
+        onOpen?.invoke(documentId.substringAfterLast('/'))
         return ParcelFileDescriptor.open(existing(documentId), ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
@@ -72,6 +75,18 @@ class FolderDocumentsProvider : DocumentsProvider() {
 
         /** Ids of the documents whose content was opened, in order: what a scan costs in reads. */
         val opened: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+        /** Called with the file name before a file is opened; throws to refuse it. */
+        @Volatile var onOpen: ((name: String) -> Unit)? = null
+
+        /** Folders cannot be found, as when the SD card is removed. */
+        @Volatile var offline = false
+
+        fun reset() {
+            opened.clear()
+            onOpen = null
+            offline = false
+        }
 
         /** The folder on disk the provider serves. */
         fun folder(context: Context) = File(context.filesDir, "test-documents")

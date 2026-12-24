@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.FileInputStream
-import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
@@ -16,7 +15,7 @@ import javax.inject.Inject
 interface DocumentFingerprinter {
     /**
      * Null when the content cannot be verified: unreadable, not seekable, or no longer
-     * [sizeBytes] long (e.g. still being copied). Blocking: call on an I/O thread.
+     * [sizeBytes] long (e.g. still being copied). Never throws. Blocking: call on an I/O thread.
      */
     fun fingerprint(documentUri: String, sizeBytes: Long): String?
 }
@@ -29,19 +28,11 @@ class SafDocumentFingerprinter @Inject constructor(
         context.contentResolver.openFileDescriptor(documentUri.toUri(), "r")?.let { descriptor ->
             ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { ContentHash.of(it, sizeBytes) }
         }
-    } catch (e: IOException) {
-        unreadable(e)
-    } catch (e: SecurityException) {
-        unreadable(e)
-    } catch (e: IllegalArgumentException) {
-        unreadable(e)
-    } catch (e: IllegalStateException) {
-        unreadable(e)
-    }
-
-    private fun unreadable(e: Exception): String? {
+    } catch (e: Exception) {
+        // A provider may answer with any exception (UnsupportedOperationException, for one), and one
+        // refused file must not stop the others. Nothing here suspends, so no cancellation is lost.
         Log.w(TAG, "File could not be fingerprinted", e)
-        return null
+        null
     }
 
     private companion object {
