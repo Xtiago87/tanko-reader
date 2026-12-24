@@ -84,4 +84,29 @@ class StripPositionTest {
         assertTrue(StripPosition.shownRows(height, 2.5f, offsetY).endInclusive < 2400f)
         assertFalse(StripPosition.atEnd(items, totalCount = 10, viewportHeight = height, scale = 2.5f, offsetY = offsetY))
     }
+
+    @Test
+    fun `the card text is in the middle of the rows of the card on screen`() {
+        // Issue #60: the strip stopped with the card on the bottom 60% of the screen (1440 rows).
+        val items = listOf(StripSlot(4, top = -567, size = 1527), StripSlot(5, top = 960, size = height))
+        val shown = StripPosition.cardRowsShown(items, pageCount = 5, viewportHeight = height)
+
+        assertEquals(1440, shown)
+        assertEquals(620, StripPosition.cardTextTop(shown, textHeight = 200, minTop = 40))
+        // Filling the screen, it is in the middle of the card.
+        val full = StripPosition.cardRowsShown(listOf(StripSlot(5, top = 0, size = height)), pageCount = 5, viewportHeight = height)
+        assertEquals(1100, StripPosition.cardTextTop(full, textHeight = 200, minTop = 40))
+    }
+
+    @Test
+    fun `with too few rows of the card on screen its text comes in from the top of the card`() {
+        assertEquals(40, StripPosition.cardTextTop(shown = 100, textHeight = 200, minTop = 40))
+    }
+
+    @Test
+    fun `with only pages on screen no row of the card is shown`() {
+        val items = listOf(StripSlot(3, top = -1000, size = 3000), StripSlot(4, top = 2000, size = 3000))
+
+        assertEquals(0, StripPosition.cardRowsShown(items, pageCount = 5, viewportHeight = height))
+    }
 }

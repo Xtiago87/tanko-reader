@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,8 @@ internal fun NextChapterCard(
     /** A tap in the middle of the screen (controls); edge taps are handled by the reader around the card. */
     onCenterTap: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Rows of the card on screen, from its top, when it can be partly on screen (vertical mode); null: all of it. */
+    shownRows: (() -> Int)? = null,
 ) {
     val latestTap by rememberUpdatedState(onCenterTap)
     Box(
@@ -56,7 +59,12 @@ internal fun NextChapterCard(
             .readerTaps(key = Unit) { latestTap() },
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(visible = visible, enter = fadeIn(tween(CARD_FADE_MS)), exit = fadeOut(tween(CARD_FADE_MS))) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(CARD_FADE_MS)),
+            exit = fadeOut(tween(CARD_FADE_MS)),
+            modifier = if (shownRows == null) Modifier else Modifier.centeredInShownRows(shownRows),
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.space2)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.space2)) {
                     Icon(
@@ -84,5 +92,15 @@ internal fun NextChapterCard(
                 )
             }
         }
+    }
+}
+
+/** Moves the text from the middle of the card to the middle of its rows on screen ([StripPosition.cardTextTop]). */
+private fun Modifier.centeredInShownRows(shownRows: () -> Int): Modifier = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    layout(text.width, text.height) {
+        // Read while placing: scrolling moves the text without composing or measuring the card again.
+        val top = StripPosition.cardTextTop(shownRows(), text.height, minTop = Spacing.space4.roundToPx())
+        text.place(0, top - (constraints.maxHeight - text.height) / 2)
     }
 }

@@ -1,14 +1,17 @@
 package dev.tiago.tankoreader.ui.reader
 
 import android.graphics.Color
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -37,6 +40,7 @@ import dev.tiago.tankoreader.domain.model.ReadingSettings
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.ui.theme.ReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -68,6 +72,8 @@ class ReaderPagingInstrumentedTest {
         next: ChapterRef? = null,
         pageCount: Int = 30,
         layout: LayoutDirection = LayoutDirection.Ltr,
+        /** False for a fling into the end of the list: the system stretch effect never idles in a test. */
+        overscroll: Boolean = true,
     ) {
         val state = ReaderUiState.Ready(
             document = ReaderDocument(
@@ -93,7 +99,10 @@ class ReaderPagingInstrumentedTest {
             lockOrientation = false,
         )
         composeRule.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides layout) { TankoReaderTheme {
+            CompositionLocalProvider(
+                LocalLayoutDirection provides layout,
+                LocalOverscrollFactory provides if (overscroll) LocalOverscrollFactory.current else null,
+            ) { TankoReaderTheme {
                 ReaderTheme {
                     ReaderReadyContent(
                         state = state,
@@ -401,15 +410,96 @@ class ReaderPagingInstrumentedTest {
         }
     }
 
+    /** The card fills the screen (the end of the list): its texts are in the middle of the screen. */
+    private fun theNextCardFillsTheScreen(): Boolean {
+        if (!theNextCardIsComposed()) return false
+        val screen = composeRule.onNodeWithTag("reader").fetchSemanticsNode().boundsInRoot
+        return abs(cardTexts().center.y - screen.center.y) < 2f
+    }
+
+    /** Bounds of the card's two lines (next chapter and series name), clipped to the screen. */
+    private fun cardTexts(): Rect {
+        val next = composeRule.onAllNodesWithText("Próximo: cap. 02").fetchSemanticsNodes()
+        assertTrue("the card's text is composed", next.isNotEmpty())
+        val series = composeRule.onAllNodesWithText("Lâmina do Vento").fetchSemanticsNodes()
+        val top = next.first().boundsInRoot
+        val bottom = series.first().boundsInRoot
+        return Rect(minOf(top.left, bottom.left), top.top, maxOf(top.right, bottom.right), bottom.bottom)
+    }
+
+    /** First black row of the reader at the left edge, where the card has no text: with white pages, the top of the card. */
+    private fun cardTop(image: PixelMap = composeRule.onNodeWithTag("reader").captureToImage().toPixelMap()): Int =
+        (0 until image.height).firstOrNull { y -> image[2, y].let { it.red + it.green + it.blue < 0.3f } } ?: image.height
+
+    /** Issue #60: the part of the card on screen shows "Próximo: cap. 02", whole and in the middle of that black part. */
+    private fun assertTheBlackPartIsCaptioned() {
+        val image = composeRule.onNodeWithTag("reader").captureToImage().toPixelMap()
+        val top = cardTop(image)
+        val texts = cardTexts()
+        assertTrue("texts $texts inside the black rows $top..${image.height}", texts.top >= top && texts.bottom <= image.height)
+        assertEquals("the texts are in the middle of the black part", (top + image.height) / 2f, texts.center.y, 3f)
+        val lit = (texts.top.toInt() until texts.bottom.toInt()).any { y ->
+            (texts.left.toInt() until texts.right.toInt()).any { x -> image[x, y].let { it.red + it.green + it.blue > 2f } }
+        }
+        assertTrue("the texts are drawn, not only laid out", lit)
+    }
+
+    /** At 1x, slow drags of 8% of the screen, the finger held still before lifting (no fling), until the card takes [share] of it. */
+    private fun slowDragsAt1xUntilTheCardTakes(share: Float) {
+        val reader = composeRule.onNodeWithTag("reader")
+        val height = reader.fetchSemanticsNode().size.height
+        for (drag in 0 until 80) {
+            if (height - cardTop() >= height * share) return
+            reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+            repeat(8) {
+                reader.performTouchInput { moveBy(Offset(0f, -this.height * 0.01f)) }
+                composeRule.mainClock.advanceTimeByFrame()
+            }
+            composeRule.mainClock.advanceTimeBy(300)
+            reader.performTouchInput { up() }
+            composeRule.waitForIdle()
+        }
+        throw AssertionError("the card never took $share of the screen")
+    }
+
+    /** A quick swipe up of 40% of the screen, lifted while moving. The clock must be manual (autoAdvance off). */
+    private fun fling() {
+        val reader = composeRule.onNodeWithTag("reader")
+        reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
+        repeat(8) {
+            reader.performTouchInput { moveBy(Offset(0f, -height * 0.05f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        reader.performTouchInput { up() }
+    }
+
+    /**
+     * At 1x, flings until the card comes in, and stops the clock with the strip still moving and the
+     * card on at least [share] of the screen.
+     */
+    private fun flingAt1xUntilTheCardTakes(share: Float) {
+        val reader = composeRule.onNodeWithTag("reader")
+        val height = reader.fetchSemanticsNode().size.height
+        composeRule.mainClock.autoAdvance = false
+        for (fling in 0 until 20) {
+            fling()
+            repeat(60) {
+                composeRule.mainClock.advanceTimeByFrame()
+                if (height - cardTop() >= height * share) return
+            }
+        }
+        throw AssertionError("the card never took $share of the screen")
+    }
+
     /**
      * At 1x, drags up frame by frame like a finger (the reader sees the strip moving) until the card
-     * counts as reached (its text is composed). No drag after that: pulling past the end of the list
-     * runs the system stretch effect, which never idles.
+     * fills the screen. The last drag can pull past the end of the list (it did on the tablet): the
+     * reader is set without overscroll, see [setReader].
      */
     private fun dragsAt1xUntilTheCard() {
         val reader = composeRule.onNodeWithTag("reader")
         for (swipe in 0 until 60) {
-            if (theNextCardIsComposed()) break
+            if (theNextCardFillsTheScreen()) break
             reader.performTouchInput { down(percentOffset(0.5f, 0.8f)) }
             repeat(6) {
                 reader.performTouchInput { moveBy(Offset(0f, -height * 0.1f)) }
@@ -422,12 +512,75 @@ class ReaderPagingInstrumentedTest {
 
     @Test
     fun inVerticalModeAt1xTheEndOfTheChapterShowsTheNextCardAndOpensIt() {
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3, overscroll = false)
         dragsAt1xUntilTheCard()
 
         assertTheNextCardIsOnScreen()
         composeRule.mainClock.advanceTimeBy(2_000)
         composeRule.waitForIdle()
+        assertEquals(listOf(2L), opened)
+    }
+
+    // Issue #60 (visual QA of PR #44): at 1x, a strip that stopped with the card partly on screen left
+    // about 60% of the screen black, with no text, for as long as nobody touched it.
+
+    @Test
+    fun inALongChapterAt1xASlowDragThatStopsOnPartOfTheCardShowsTheNextChapterThere() {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        whitePages(3)
+        for (share in listOf(0.3f, 0.6f)) {
+            slowDragsAt1xUntilTheCardTakes(share)
+            composeRule.mainClock.advanceTimeBy(2_000)
+            composeRule.waitForIdle()
+
+            assertTheBlackPartIsCaptioned()
+            // The card opens the next chapter only at the end of the list.
+            assertEquals(emptyList<Long>(), opened)
+        }
+    }
+
+    @Test
+    fun inAShortChapterAt1xThePartOfTheCardOnScreenShowsTheNextChapterFromTheStart() {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1)
+        oneShortWhitePage(0.6f)
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertTheBlackPartIsCaptioned()
+
+        slowDragsAt1xUntilTheCardTakes(0.6f)
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertTheBlackPartIsCaptioned()
+        assertEquals(emptyList<Long>(), opened)
+    }
+
+    @Test
+    fun inALongChapterAt1xAFlingToTheEndShowsTheNextChapterWhileTheCardComesInAndOpensIt() = flingToTheEnd {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3, overscroll = false)
+        whitePages(3)
+    }
+
+    @Test
+    fun inAShortChapterAt1xAFlingToTheEndShowsTheNextChapterWhileTheCardComesInAndOpensIt() = flingToTheEnd {
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 1, overscroll = false)
+        oneShortWhitePage(0.6f)
+    }
+
+    private fun flingToTheEnd(chapter: () -> Unit) {
+        chapter()
+        flingAt1xUntilTheCardTakes(0.5f)
+        assertTheNextCardIsOnScreen()
+        assertTrue("still coming in", !theNextCardFillsTheScreen())
+        assertEquals(emptyList<Long>(), opened)
+
+        // A fling that stops before the end is followed by another one.
+        composeRule.mainClock.advanceTimeBy(3_000)
+        if (!theNextCardFillsTheScreen()) {
+            fling()
+            composeRule.mainClock.advanceTimeBy(3_000)
+        }
+        assertTrue("the card fills the screen", theNextCardFillsTheScreen())
+        assertTheNextCardIsOnScreen()
         assertEquals(listOf(2L), opened)
     }
 
@@ -462,7 +615,7 @@ class ReaderPagingInstrumentedTest {
     @Test
     fun inVerticalModeZoomedAtTheEndZoomingOutAndScrollingShowsTheNextCardAndOpensIt() {
         // To go on to the next chapter the user zooms out (double tap) and scrolls, as at 1x.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3, overscroll = false)
         zoomedDragsToTheEnd(pageCount = 3, movesPerDrag = 12, holdMs = 0)
         assertEquals(emptyList<Long>(), opened)
         composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(center) }
