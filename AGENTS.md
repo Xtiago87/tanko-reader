@@ -47,21 +47,21 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 O usuário já organiza tudo em pastas. O app **espelha essa estrutura**, sem importar nem copiar arquivos.
 
-Exemplo real:
+Exemplo:
 ```
 Mangá/
-  Kaiju/          -> cap 01.pdf, cap 02.pdf, ...
-  Naruto/         -> ...
+  Lâmina do Vento/  -> cap 01.pdf, cap 02.pdf, ...
+  Naruto/           -> ...
 HQ/
-  Demolidor/
-    Arco X/       -> vol 1.pdf, vol 2.pdf, ...
+  Capitã Aurora/
+    Arco 1/         -> vol 1.pdf, vol 2.pdf, ...
 ```
 
 Regras:
 1. O usuário escolhe uma ou mais **pastas raiz** (ex.: Mangá, HQ) via `ACTION_OPEN_DOCUMENT_TREE`, com `takePersistableUriPermission`. Cada raiz vira uma **seção** da biblioteca.
 1b. **Gerenciar pastas:** em Configurações há a tela "Pastas da biblioteca", que lista as pastas raiz e permite adicionar, remover (sem apagar arquivos, só tira da biblioteca) e reordenar as seções. Ao adicionar, a direção padrão é esquerda → direita; a seção pode ser marcada como direita → esquerda. Remover guarda o progresso das séries: se a pasta for adicionada de novo, o progresso volta.
-2. Pasta que contém **subpastas** = **agrupador** (ex.: Demolidor).
-3. Pasta que contém **arquivos PDF** = **série/arco** lido em sequência (ex.: Kaiju, Arco X).
+2. Pasta que contém **subpastas** = **agrupador** (ex.: Capitã Aurora).
+3. Pasta que contém **arquivos PDF** = **série/arco** lido em sequência (ex.: Lâmina do Vento, Arco 1).
 4. Arquivo PDF = **capítulo/volume**.
 5. Funciona com qualquer profundidade (mangá costuma ter 2 níveis, HQ 3).
 6. **Ordenação natural** ("Cap 2" antes de "Cap 10"), ignorando maiúsculas e acentos.

@@ -29,7 +29,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Instrumented tests run on their own build type, a copy of debug with another applicationId, so
+    // installing and uninstalling them never touches the library and progress of the real debug app.
+    testBuildType = "instrumented"
+
     signingConfigs {
+        // Same key on every machine and on the CI, so any debug APK updates another with install -r.
+        // It is a public, debug-only key with the standard Android credentials (see tools/README.md).
+        getByName("debug") {
+            storeFile = rootProject.file("tools/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (signingStoreFile != null) {
             create("release") {
                 storeFile = file(signingStoreFile)
@@ -48,6 +60,18 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.findByName("release")
+        }
+        create("instrumented") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".instrumented"
+            matchingFallbacks += "debug"
+        }
+    }
+    sourceSets {
+        getByName("instrumented") {
+            java.directories += "src/debug/java"
+            kotlin.directories += "src/debug/java"
+            res.directories += "src/debug/res"
         }
     }
     compileOptions {
@@ -98,4 +122,6 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    "instrumentedImplementation"(libs.androidx.compose.ui.tooling)
+    "instrumentedImplementation"(libs.androidx.compose.ui.test.manifest)
 }

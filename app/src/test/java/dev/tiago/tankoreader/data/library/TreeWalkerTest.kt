@@ -24,9 +24,9 @@ class TreeWalkerTest {
     }
 
     private val tree = mapOf(
-        "HQ" to listOf(dir("HQ/Demolidor"), dir("HQ/.thumbnails"), pdf("HQ/oneshot.pdf")),
-        "HQ/Demolidor" to listOf(dir("HQ/Demolidor/Arco X")),
-        "HQ/Demolidor/Arco X" to listOf(pdf("HQ/Demolidor/Arco X/vol 1.pdf")),
+        "HQ" to listOf(dir("HQ/Capitã Aurora"), dir("HQ/.thumbnails"), pdf("HQ/oneshot.pdf")),
+        "HQ/Capitã Aurora" to listOf(dir("HQ/Capitã Aurora/Arco 1")),
+        "HQ/Capitã Aurora/Arco 1" to listOf(pdf("HQ/Capitã Aurora/Arco 1/vol 1.pdf")),
     )
 
     @Test
@@ -35,14 +35,14 @@ class TreeWalkerTest {
 
         val root = TreeWalker(source).walk("tree")
 
-        assertEquals(listOf("HQ", "HQ/Demolidor", "HQ/Demolidor/Arco X"), source.listed)
+        assertEquals(listOf("HQ", "HQ/Capitã Aurora", "HQ/Capitã Aurora/Arco 1"), source.listed)
         assertEquals(listOf("oneshot.pdf"), root.files.map { it.name })
         assertEquals("vol 1.pdf", root.folders.single().folders.single().files.single().name)
     }
 
     @Test
     fun `a failing listing aborts the whole walk`() = runTest {
-        val result = runCatching { TreeWalker(FakeSource(tree, failOn = "HQ/Demolidor")).walk("tree") }
+        val result = runCatching { TreeWalker(FakeSource(tree, failOn = "HQ/Capitã Aurora")).walk("tree") }
 
         assertTrue(result.exceptionOrNull() is TreeUnreadableException)
     }

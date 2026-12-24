@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("dev.tiago.tankoreader", appContext.packageName)
+        // Isolated from the real app, so the tests never wipe its data.
+        assertEquals("dev.tiago.tankoreader.instrumented", appContext.packageName)
     }
 }

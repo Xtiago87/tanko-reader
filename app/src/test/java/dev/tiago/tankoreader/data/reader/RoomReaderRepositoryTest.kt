@@ -48,8 +48,8 @@ class RoomReaderRepositoryTest {
     private var clock = 1_000L
     private val store = FakeStore().apply {
         roots[1] = LibraryRoot(id = 1, treeUri = "tree://hq", displayName = "HQ", position = 0)
-        folders[10] = folder(id = 10, parent = null, name = "Demolidor", kind = FolderKind.GROUP)
-        folders[11] = folder(id = 11, parent = 10, name = "Arco X", kind = FolderKind.SERIES)
+        folders[10] = folder(id = 10, parent = null, name = "Capitã Aurora", kind = FolderKind.GROUP)
+        folders[11] = folder(id = 11, parent = 10, name = "Arco 1", kind = FolderKind.SERIES)
         // Natural order comes from the scanner's sort_key: "vol 2" before "vol 10".
         documents[100] = document(id = 100, name = "vol 1.pdf")
         documents[102] = document(id = 102, name = "vol 10.pdf")
@@ -73,9 +73,9 @@ class RoomReaderRepositoryTest {
 
         assertEquals("vol 2", document.chapterTitle)
         assertEquals("vol 2.pdf", document.fileName)
-        assertEquals("Arco X", document.seriesName)
+        assertEquals("Arco 1", document.seriesName)
         assertEquals(11L, document.seriesFolderId)
-        assertEquals("HQ/Demolidor/Arco X", document.folderPath)
+        assertEquals("HQ/Capitã Aurora/Arco 1", document.folderPath)
         assertEquals(ChapterRef(100, "vol 1"), document.previous)
         assertEquals(ChapterRef(102, "vol 10"), document.next)
         assertEquals(0, document.startPage)
@@ -93,8 +93,8 @@ class RoomReaderRepositoryTest {
 
     @Test
     fun `loose PDFs are a series of their own, saved under the Avulsos URI`() = runTest {
-        // Decision 7: "Avulsos" is a folder row "<parent>#avulsos" inside the group "Demolidor".
-        val looseUri = LooseSeries.uri("doc://Demolidor")
+        // Decision 7: "Avulsos" is a folder row "<parent>#avulsos" inside the group "Capitã Aurora".
+        val looseUri = LooseSeries.uri("doc://Capitã Aurora")
         store.folders[12] = Folder(
             id = 12, rootId = 1, parentId = 10, documentUri = looseUri, name = "Avulsos",
             kind = FolderKind.SERIES, sortKey = "avulsos", lastModified = 0,
@@ -104,7 +104,7 @@ class RoomReaderRepositoryTest {
 
         val loose = repository.loadDocument(201)!!
         assertEquals("Avulsos", loose.seriesName)
-        assertEquals("HQ/Demolidor", loose.folderPath) // where the file really is
+        assertEquals("HQ/Capitã Aurora", loose.folderPath) // where the file really is
         assertEquals(ChapterRef(200, "especial 2"), loose.next)
         assertNull(loose.previous)
 
@@ -129,16 +129,16 @@ class RoomReaderRepositoryTest {
 
     @Test
     fun `opens at the saved page, and a finished chapter starts over`() = runTest {
-        store.progress["doc://vol 2.pdf"] = ReadingProgress("doc://vol 2.pdf", "doc://Arco X", page = 11, pageCount = 24, updatedAt = 1)
+        store.progress["doc://vol 2.pdf"] = ReadingProgress("doc://vol 2.pdf", "doc://Arco 1", page = 11, pageCount = 24, updatedAt = 1)
         assertEquals(11, repository.loadDocument(101)!!.startPage)
 
-        store.progress["doc://vol 2.pdf"] = ReadingProgress("doc://vol 2.pdf", "doc://Arco X", page = 23, pageCount = 24, updatedAt = 1)
+        store.progress["doc://vol 2.pdf"] = ReadingProgress("doc://vol 2.pdf", "doc://Arco 1", page = 23, pageCount = 24, updatedAt = 1)
         assertEquals(0, repository.loadDocument(101)!!.startPage)
     }
 
     @Test
     fun `a finished chapter read again stays read`() = runTest {
-        val finished = ReadingProgress("doc://vol 2.pdf", "doc://Arco X", page = 23, pageCount = 24, updatedAt = 1)
+        val finished = ReadingProgress("doc://vol 2.pdf", "doc://Arco 1", page = 23, pageCount = 24, updatedAt = 1)
         store.progress["doc://vol 2.pdf"] = finished
 
         assertEquals(0, repository.loadDocument(101)!!.startPage)
@@ -151,7 +151,7 @@ class RoomReaderRepositoryTest {
 
     @Test
     fun `a finished chapter stays read without loading first too`() = runTest {
-        store.progress["doc://vol 10.pdf"] = ReadingProgress("doc://vol 10.pdf", "doc://Arco X", page = 19, pageCount = 20, updatedAt = 1)
+        store.progress["doc://vol 10.pdf"] = ReadingProgress("doc://vol 10.pdf", "doc://Arco 1", page = 19, pageCount = 20, updatedAt = 1)
 
         repository.saveProgress(documentId = 102, page = 4, pageCount = 20)
 
@@ -177,7 +177,7 @@ class RoomReaderRepositoryTest {
         repository.saveProgress(documentId = 101, page = 7, pageCount = 24)
 
         assertEquals(
-            ReadingProgress("doc://vol 2.pdf", "doc://Arco X", page = 7, pageCount = 24, updatedAt = 5_000L),
+            ReadingProgress("doc://vol 2.pdf", "doc://Arco 1", page = 7, pageCount = 24, updatedAt = 5_000L),
             store.progress["doc://vol 2.pdf"],
         )
         // Page count already known: no extra write.

@@ -11,6 +11,8 @@ keystore.properties
 # Signing keys (never commit)
 *.jks
 *.keystore
+# Except the shared debug key: public by design, never used for release (tools/README.md)
+!/tools/debug.keystore
 
 # Android Studio / IntelliJ
 .idea/

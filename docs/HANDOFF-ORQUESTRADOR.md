@@ -58,7 +58,9 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 ## 5. Regras aprendidas (não quebrar)
 
 - **Emulador é recurso compartilhado:** só um agente usa por vez. Medições de performance com um emulador ligado só.
-- Instalar APK com assinatura diferente falha; desinstalar antes. O `connectedDebugAndroidTest` diz "BUILD SUCCESSFUL" sem rodar nada se a instalação falhar — conferir no relatório XML. Os testes instrumentados desinstalam o app ao terminar.
+- Instalar APK com assinatura diferente falha; desinstalar antes. Os APKs de debug do CI e das máquinas usam a mesma chave ([`tools/debug.keystore`](../tools/README.md)) e se atualizam com `adb install -r`.
+- Testes instrumentados rodam com `./gradlew connectedInstrumentedAndroidTest`, num app separado (`dev.tiago.tankoreader.instrumented`), sem apagar a biblioteca nem o progresso do app de debug. A tarefa pode dizer "BUILD SUCCESSFUL" sem rodar nada se a instalação falhar. Confira no relatório XML.
+- Fixtures de QA ficam em [`tools/fixtures`](../tools/fixtures/README.md). Não gerar outras à mão.
 - **Direitos autorais:** PDFs reais (ex.: `/Users/tiagohalliday/Downloads/Volume 01.pdf`) nunca entram no repo nem em prints. Prints só com PDF sintético.
 - **E-mail:** commits com o noreply do GitHub (config local do repo).
 - Tudo que um agente publica com o gh começa identificando CLI e modelo.
