@@ -10,7 +10,6 @@ import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.domain.repository.ReaderRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,36 +27,17 @@ class RoomReaderRepository internal constructor(
 
     @Inject constructor(store: ReaderStore) : this(store, System::currentTimeMillis)
 
-    /**
-     * What saveProgress needs, cached by loadDocument so a page change costs one read by primary key and one upsert.
-     * [completed]: the chapter's last page was reached; it stays read while it is read again.
-     */
-    private data class SaveKeys(
-        val documentUri: String,
-        val seriesUri: String,
-        val pageCount: Int?,
-        val completed: Boolean,
-    )
-
-    private val keys = ConcurrentHashMap<Long, SaveKeys>()
-
-    override suspend fun loadDocument(documentId: Long): ReaderDocument? {
-        val document = store.document(documentId) ?: return null
-        val series = store.folder(document.folderId) ?: return null
+    override suspend fun loadDocument(documentId: Long): ReaderDocument? = store.transaction {
+        val document = store.document(documentId) ?: return@transaction null
+        val series = store.folder(document.folderId) ?: return@transaction null
         // Same chapter order and titles as the series screen (#12): natural order (sort_key, then name).
         val chapters = store.documentsOf(series.id)
             .sortedWith(compareBy<Document> { it.sortKey }.thenBy { it.name })
             .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
         val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
         val progress = store.progress(document.documentUri)
-        keys[documentId] = SaveKeys(
-            document.documentUri,
-            series.documentUri,
-            document.pageCount,
-            completed = progress?.isCompleted == true,
-        )
 
-        return ReaderDocument(
+        ReaderDocument(
             documentId = document.id,
             uri = document.documentUri,
             seriesFolderId = series.id,
@@ -75,35 +55,32 @@ class RoomReaderRepository internal constructor(
     override fun observeInLibrary(documentId: Long): Flow<Boolean> =
         store.observeDocumentExists(documentId).distinctUntilChanged()
 
+    /**
+     * The URIs are looked up and the page written in one transaction, never from what was known when
+     * the chapter was opened: a scan may rename or delete the file meanwhile (#56, #66). If the scan
+     * comes first, the page goes to the new URI or, for a deleted file, nowhere; if the page comes
+     * first, the scan moves or deletes it with the rest. Three reads by unique key and one upsert.
+     */
     override suspend fun saveProgress(documentId: Long, page: Int, pageCount: Int) {
         if (pageCount <= 0) return
-        // A scan may run while the chapter is open (#56): a renamed file has a new URI, a deleted one
-        // must not get its progress back.
-        val document = store.document(documentId) ?: return
-        val saveKeys = keys[documentId]?.takeIf { it.documentUri == document.documentUri } ?: lookUpKeys(document) ?: return
-        val progress = ReadingProgress(
-            documentUri = saveKeys.documentUri,
-            seriesUri = saveKeys.seriesUri,
-            page = page.coerceIn(0, pageCount - 1),
-            pageCount = pageCount,
-            updatedAt = now(),
-        )
-        // AGENTS.md §5: a finished chapter read again stays read (its saved progress is not
-        // rolled back to an earlier page); a chapter in progress saves every page.
-        if (!saveKeys.completed) store.saveProgress(progress)
-        var updated = saveKeys.copy(completed = saveKeys.completed || progress.isCompleted)
-        if (saveKeys.pageCount != pageCount) {
-            store.setPageCount(documentId, pageCount)
-            updated = updated.copy(pageCount = pageCount)
+        store.transaction {
+            val document = store.document(documentId) ?: return@transaction
+            val series = store.folder(document.folderId) ?: return@transaction
+            // AGENTS.md §5: a finished chapter read again stays read (its saved progress is not
+            // rolled back to an earlier page); a chapter in progress saves every page.
+            if (store.progress(document.documentUri)?.isCompleted != true) {
+                store.saveProgress(
+                    ReadingProgress(
+                        documentUri = document.documentUri,
+                        seriesUri = series.documentUri,
+                        page = page.coerceIn(0, pageCount - 1),
+                        pageCount = pageCount,
+                        updatedAt = now(),
+                    ),
+                )
+            }
+            if (document.pageCount != pageCount) store.setPageCount(documentId, pageCount)
         }
-        if (updated != saveKeys) keys[documentId] = updated
-    }
-
-    private suspend fun lookUpKeys(document: Document): SaveKeys? {
-        val series = store.folder(document.folderId) ?: return null
-        val completed = store.progress(document.documentUri)?.isCompleted == true
-        return SaveKeys(document.documentUri, series.documentUri, document.pageCount, completed)
-            .also { keys[document.id] = it }
     }
 
     /** "Mangá/Kaiju" or "HQ/Demolidor/Arco X": the root's name, then each folder down to where the file is. */

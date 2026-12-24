@@ -29,6 +29,8 @@ class RoomReaderRepositoryTest {
         var progressWrites = 0
         var pageCountWrites = 0
 
+        // Against a real scan and a real database: RenameScanTest.
+        override suspend fun <T> transaction(block: suspend () -> T): T = block()
         override suspend fun document(id: Long) = documents[id]
         override fun observeDocumentExists(id: Long) = flowOf(id in documents)
         override suspend fun folder(id: Long) = folders[id]

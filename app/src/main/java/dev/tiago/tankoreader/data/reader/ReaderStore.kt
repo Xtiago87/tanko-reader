@@ -1,5 +1,7 @@
 package dev.tiago.tankoreader.data.reader
 
+import androidx.room.withTransaction
+import dev.tiago.tankoreader.data.db.TankoDatabase
 import dev.tiago.tankoreader.data.db.dao.DocumentDao
 import dev.tiago.tankoreader.data.db.dao.FolderDao
 import dev.tiago.tankoreader.data.db.dao.LibraryRootDao
@@ -16,6 +18,12 @@ import javax.inject.Inject
  * rules are unit-tested with a fake without depending on every DAO method.
  */
 interface ReaderStore {
+    /**
+     * Runs [block] as one database write transaction. A scan applies its result in one too, so
+     * either sees all of the other or nothing of it: what [block] read is still true when it writes.
+     */
+    suspend fun <T> transaction(block: suspend () -> T): T
+
     suspend fun document(id: Long): Document?
     fun observeDocumentExists(id: Long): Flow<Boolean>
     suspend fun folder(id: Long): Folder?
@@ -29,11 +37,13 @@ interface ReaderStore {
 }
 
 class RoomReaderStore @Inject constructor(
+    private val db: TankoDatabase,
     private val documentDao: DocumentDao,
     private val folderDao: FolderDao,
     private val rootDao: LibraryRootDao,
     private val progressDao: ReadingProgressDao,
 ) : ReaderStore {
+    override suspend fun <T> transaction(block: suspend () -> T): T = db.withTransaction(block)
     override suspend fun document(id: Long): Document? = documentDao.getById(id)
     override fun observeDocumentExists(id: Long): Flow<Boolean> = documentDao.observeExists(id)
     override suspend fun folder(id: Long): Folder? = folderDao.getById(id)

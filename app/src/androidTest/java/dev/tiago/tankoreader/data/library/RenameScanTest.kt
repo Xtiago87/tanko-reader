@@ -72,7 +72,7 @@ class RenameScanTest {
             SafDocumentFingerprinter(context),
         )
         library = RoomLibraryRepository(db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), access, scanner)
-        val store = RoomReaderStore(db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao())
+        val store = RoomReaderStore(db, db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao())
         reader = RoomReaderRepository(object : ReaderStore by store {
             override suspend fun document(id: Long): Document? {
                 val found = store.document(id)
