@@ -38,3 +38,9 @@ Se o Android pedir autorização para instalar apps dessa fonte, conceda a permi
 - [`docs/design/`](docs/design/) — design aprovado.
 - [`docs/diario/`](docs/diario/) — diário do projeto.
 - [Publicar uma versão no macOS](docs/RELEASE.md) — chave, configuração do GitHub Actions e tag.
+
+## Licença
+
+Copyright 2026 Xtiago87 e colaboradores do TankoReader.
+
+Distribuído sob a licença Apache 2.0. Veja o arquivo [`LICENSE`](LICENSE).

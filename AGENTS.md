@@ -15,6 +15,8 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 ### Dentro
 - Formato: **PDF** (cada arquivo = um capítulo ou volume).
+- Quadrinhos em arquivo compactado (**v0.2.0**, #72): **CBZ, CBR, CB7 e CBT**. São imagens dentro de um arquivo compactado:
+  reaproveitam o leitor de páginas, com as mesmas regras de biblioteca e leitura do PDF.
 - Biblioteca baseada nas **pastas do usuário** (ver seção 4).
 - Leitor de **uma página por tela** (celular e tablet, sempre em pé por padrão).
 - Direção **RTL e LTR**, escolhida pelo usuário.
@@ -24,7 +26,8 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 ### Fora (não implementar sem pedir)
 - Página dupla / spread.
-- EPUB, CBZ, CBR (fase 2; arquitetar para permitir, não implementar).
+- EPUB (planejado para a **v0.3.0**, #73; arquitetar para permitir, não implementar antes).
+- DjVu, DOC/DOCX e CHM.
 - Sync em nuvem, contas, backend, analytics, anúncios, compras.
 - **Play Store:** o app não vai para loja nenhuma. Distribuição só por APK nas Releases do GitHub.
   Não adicionar Play Services, Firebase, AAB, Play Console, in-app updates nem nada do tipo.
@@ -39,6 +42,9 @@ poucas opções, todas boas, em vez de 200 toggles.
 - **Coroutines/Flow**; arquitetura **MVVM + UDF** (ViewModel expõe `StateFlow<UiState>`).
 - Injeção de dependência: **Hilt**.
 - Motor de renderização: definido na Fase 3 (PdfRenderer do sistema vs PDFium). Manter atrás de uma interface `PageRenderer` para poder trocar.
+- Quadrinhos compactados: **Apache Commons Compress + XZ for Java** (CBZ, CB7 e CBT) e **junrar** (CBR), atrás da mesma `PageRenderer`.
+- Licença do repositório: **Apache-2.0** (`LICENSE`). **Nenhuma dependência com licença GPL ou incompatível com Apache-2.0.**
+  A licença UnRAR, do junrar, foi aceita pelo dono: o app só lê RAR, e o código do junrar **nunca** pode ser usado para compactar RAR.
 - Nome do app: **TankoReader**. Repo: `tanko-reader`. Pacote/applicationId: `dev.tiago.tankoreader`.
 - minSdk 26, targetSdk/compileSdk = último estável.
 - Código, nomes e commits em **inglês**; textos da UI em **português (pt-BR)** via `strings.xml`.
