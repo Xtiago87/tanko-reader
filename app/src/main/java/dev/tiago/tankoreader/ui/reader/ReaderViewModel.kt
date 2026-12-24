@@ -132,6 +132,12 @@ class ReaderViewModel @Inject constructor(
             loader.pages.collect { shown -> if (pages.page in shown) pages.onShown(pages.page) }
         }
         load.value = Load.Opened(document, pageCount)
+        // Deleted while open (seen by the scan of coming back to the app, #56): the file is gone, so
+        // the pages not rendered yet may be too.
+        viewModelScope.launch {
+            readerRepository.observeInLibrary(documentId).first { inLibrary -> !inLibrary }
+            load.value = Load.Failed(ReaderError.NOT_FOUND, document)
+        }
     }
 
     /**

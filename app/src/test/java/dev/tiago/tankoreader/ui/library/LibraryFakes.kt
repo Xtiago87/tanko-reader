@@ -23,10 +23,12 @@ import dev.tiago.tankoreader.domain.repository.LibraryRepository
 import dev.tiago.tankoreader.domain.repository.LibraryRootsRepository
 import dev.tiago.tankoreader.domain.repository.LibraryScanner
 import dev.tiago.tankoreader.domain.repository.ReadingSettingsRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /** In-memory fakes of the Phase 4 contracts for the ViewModel tests. */
 class FakeLibraryRepository : LibraryRepository {
@@ -34,12 +36,15 @@ class FakeLibraryRepository : LibraryRepository {
     val contents = MutableStateFlow<Map<Long, SectionContent>>(emptyMap())
     val groups = MutableStateFlow<Map<Long, GroupDetail>>(emptyMap())
     val series = MutableStateFlow<Map<Long, SeriesDetail>>(emptyMap())
+    /** Time the database takes to answer a new subscription. */
+    var latencyMs = 0L
     val savedSorts = mutableListOf<Pair<Long, SeriesSort>>()
 
     override fun observeSections(): Flow<List<LibrarySection>> = sections
-    override fun observeSection(rootId: Long): Flow<SectionContent?> = contents.map { it[rootId] }
-    override fun observeGroup(folderId: Long): Flow<GroupDetail?> = groups.map { it[folderId] }
-    override fun observeSeries(folderId: Long): Flow<SeriesDetail?> = series.map { it[folderId] }
+    override fun observeSection(rootId: Long): Flow<SectionContent?> = contents.map { it[rootId] }.late()
+    override fun observeGroup(folderId: Long): Flow<GroupDetail?> = groups.map { it[folderId] }.late()
+    override fun observeSeries(folderId: Long): Flow<SeriesDetail?> = series.map { it[folderId] }.late()
+    private fun <T> Flow<T>.late(): Flow<T> = onStart { if (latencyMs > 0) delay(latencyMs) }
     override suspend fun setSeriesSort(rootId: Long, sort: SeriesSort) {
         savedSorts += rootId to sort
     }
@@ -53,6 +58,8 @@ class FakeLibraryScanner : LibraryScanner {
     override fun requestScan(rootId: Long?) {
         requests += rootId
     }
+    override fun onAppBackground() = Unit
+    override fun onAppForeground() = Unit
 }
 
 class FakeRootsRepository : LibraryRootsRepository {

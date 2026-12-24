@@ -4,7 +4,9 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.data.db.TankoDatabase
+import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.data.reader.ReaderStore
 import dev.tiago.tankoreader.data.reader.RoomReaderRepository
 import dev.tiago.tankoreader.data.reader.RoomReaderStore
 import dev.tiago.tankoreader.domain.model.Chapter
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,6 +52,9 @@ class RenameScanTest {
     private lateinit var reader: RoomReaderRepository
     private var rootId = 0L
 
+    /** Runs once, right after the reader has looked its document up and before it does anything with it. */
+    private var afterDocumentRead: (suspend () -> Unit)? = null
+
     private val series get() = series("Lâmina")
 
     private fun series(prefix: String) = File(disk, "Mangá").listFiles()!!.single { it.name.startsWith(prefix) }
@@ -66,7 +72,17 @@ class RenameScanTest {
             SafDocumentFingerprinter(context),
         )
         library = RoomLibraryRepository(db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), access, scanner)
-        reader = RoomReaderRepository(RoomReaderStore(db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao()))
+        val store = RoomReaderStore(db, db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao())
+        reader = RoomReaderRepository(object : ReaderStore by store {
+            override suspend fun document(id: Long): Document? {
+                val found = store.document(id)
+                afterDocumentRead?.let { pause ->
+                    afterDocumentRead = null
+                    pause()
+                }
+                return found
+            }
+        })
         runBlocking {
             rootId = db.libraryRootDao().insert(
                 LibraryRoot(treeUri = FolderDocumentsProvider.treeUri(context, "Mangá").toString(), displayName = "Mangá", position = 0),
@@ -313,6 +329,61 @@ class RenameScanTest {
         }
     }
 
+    // Issue #56: a scan can run while a chapter is open.
+
+    @Test
+    fun pageSavedWhileTheScanRenamesTheFileFollowsTheRename() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val old = document("Cap 02.pdf")
+        rename("Cap 02.pdf", "Cap 2.pdf")
+
+        afterDocumentRead = { scanMeanwhile { db.documentDao().getById(old.id)!!.documentUri != old.documentUri } }
+        reader.saveProgress(old.id, 4, PAGES)
+        waitUntil { document("Cap 2.pdf").id == old.id }
+
+        assertEquals(4, db.readingProgressDao().get(document("Cap 2.pdf").documentUri)?.page)
+        assertEquals(null, db.readingProgressDao().get(old.documentUri))
+    }
+
+    @Test
+    fun lastPageSavedWhileTheScanRenamesTheFileStaysRead() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val old = document("Cap 02.pdf")
+        rename("Cap 02.pdf", "Cap 2.pdf")
+
+        afterDocumentRead = { scanMeanwhile { db.documentDao().getById(old.id)!!.documentUri != old.documentUri } }
+        reader.saveProgress(old.id, PAGES - 1, PAGES)
+        waitUntil { document("Cap 2.pdf").id == old.id }
+        reader.saveProgress(old.id, 1, PAGES)
+
+        assertEquals(PAGES - 1, db.readingProgressDao().get(document("Cap 2.pdf").documentUri)?.page)
+        assertEquals(null, db.readingProgressDao().get(old.documentUri))
+    }
+
+    @Test
+    fun pageSavedWhileTheScanDeletesTheFileDoesNotComeBack() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val old = document("Cap 02.pdf")
+        assertTrue(File(series, "Cap 02.pdf").delete())
+
+        afterDocumentRead = { scanMeanwhile { db.documentDao().getById(old.id) == null } }
+        reader.saveProgress(old.id, 4, PAGES)
+        waitUntil { db.documentDao().getById(old.id) == null }
+
+        assertEquals(null, db.readingProgressDao().get(old.documentUri))
+    }
+
+    @Test
+    fun chapterOpenedWhileTheScanRenamesItKeepsItsPage() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val old = document("Cap 02.pdf")
+        rename("Cap 02.pdf", "Cap 2.pdf")
+
+        afterDocumentRead = { scanMeanwhile { db.documentDao().getById(old.id)!!.documentUri != old.documentUri } }
+
+        assertEquals(3, reader.loadDocument(old.id)!!.startPage)
+    }
+
     @Test
     fun deletedFileStillLosesItsProgress() = runBlocking<Unit> {
         read("Cap 02.pdf", page = 3)
@@ -331,6 +402,20 @@ class RenameScanTest {
         scanner.requestScan(rootId)
         waitUntil { db.libraryRootDao().getById(rootId)!!.lastScanAt != before }
         waitUntil { scope.coroutineContext.job.children.none() } // the background fingerprint pass
+    }
+
+    /**
+     * Lets a whole scan commit before the reader goes on. When the reader holds the database the
+     * scan cannot commit, so this gives up after a while and the scan ends after the reader.
+     */
+    private suspend fun scanMeanwhile(committed: suspend () -> Boolean) {
+        scanner.requestScan(rootId)
+        withTimeoutOrNull(1_500) { while (!committed()) delay(10) }
+    }
+
+    private suspend fun document(name: String): Document {
+        waitUntil { db.documentDao().getByRoot(rootId).any { it.name == name } }
+        return db.documentDao().getByRoot(rootId).single { it.name == name }
     }
 
     private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(10_000) {

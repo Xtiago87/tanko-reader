@@ -14,6 +14,7 @@ import dev.tiago.tankoreader.ui.library.NoCovers
 import dev.tiago.tankoreader.ui.library.Samples
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -92,5 +93,38 @@ class SeriesViewModelTest {
         val state = vm.uiState.value as SeriesUiState.Ready
         assertEquals(6L, state.detail.summary.folderId)
         assertEquals(ChapterOrder.ASCENDING, state.chapterOrder)
+    }
+
+    @Test
+    fun `coming back after a while in the background never blanks the chapters`() = runTest {
+        library.series.value = mapOf(5L to detail(5))
+        val readingSettings = SeriesReadingSettings(5, "Mangá", ReadingSettings(direction = ReadingDirection.RTL))
+        settings.settings.value = mapOf(5L to readingSettings)
+        val vm = SeriesViewModel(SavedStateHandle(mapOf(SeriesViewModel.ARG_FOLDER_ID to 5L)), library, settings, NoCovers)
+        val screen = launch { vm.uiState.collect {} }
+        delay(100)
+        screen.cancel()
+        delay(60_000)
+
+        library.latencyMs = 50
+        library.series.value = mapOf(5L to detail(5, chapters = 4))
+        val seen = mutableListOf<SeriesUiState>()
+        val back = launch { vm.uiState.collect { seen += it } }
+        delay(100)
+        back.cancel()
+
+        assertEquals(listOf(3, 4), seen.map { (it as SeriesUiState.Ready).detail.chapters.size })
+        assertEquals(listOf(readingSettings, readingSettings), seen.map { (it as SeriesUiState.Ready).settings })
+    }
+
+    @Test
+    fun `another series still starts loading`() = runTest {
+        library.series.value = mapOf(5L to detail(5), 6L to detail(6))
+        val vm = viewModel(5)
+        library.latencyMs = 50
+
+        vm.show(6)
+
+        assertEquals(SeriesUiState.Loading, vm.uiState.value)
     }
 }

@@ -23,6 +23,7 @@ data class LibraryFoldersUiState(
 ) {
     fun isScanning(rootId: Long): Boolean {
         val scan = scanState as? ScanState.Scanning ?: return false
+        if (!scan.isVisible) return false
         return scan.rootId == null || scan.rootId == rootId
     }
 }

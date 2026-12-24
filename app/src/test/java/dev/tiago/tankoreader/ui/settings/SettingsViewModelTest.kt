@@ -92,6 +92,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `an automatic scan neither shows nor blocks the button`() = runTest {
+        scanner.mutableState.value = ScanState.Scanning(rootId = null, automatic = true)
+        val vm = viewModel()
+        assertFalse(vm.uiState.first { it.sections.isNotEmpty() }.scanning)
+
+        vm.rescan()
+
+        assertEquals(listOf<Long?>(null), scanner.requests)
+    }
+
+    @Test
     fun `scanning shows while the scan runs and the last scan comes back when it ends`() = runTest {
         val vm = viewModel()
         vm.uiState.first { it.sections.isNotEmpty() && !it.scanning }
@@ -146,6 +157,8 @@ private class FakeScanner : LibraryScanner {
     override fun requestScan(rootId: Long?) {
         requests += rootId
     }
+    override fun onAppBackground() = Unit
+    override fun onAppForeground() = Unit
 }
 
 private class FakeRoots : LibraryRootsRepository {

@@ -39,8 +39,11 @@ class GroupViewModel @Inject constructor(
     val uiState: StateFlow<GroupUiState> = folderId.filterNotNull().flatMapLatest { id ->
         combine(library.observeGroup(id), childOrder) { detail, order ->
             if (detail == null) GroupUiState.NotFound else GroupUiState.Ready(detail, order)
-        }.onStart { emit(GroupUiState.Loading) }
+        }.onStart { if (!isOnScreen(id)) emit(GroupUiState.Loading) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GroupUiState.Loading)
+
+    /** [id] is already shown: when the flows restart after the background, it stays until the new data arrives (#56). */
+    private fun isOnScreen(id: Long): Boolean = (uiState.value as? GroupUiState.Ready)?.detail?.summary?.folderId == id
 
     /** Keeps the ViewModel in step with the screen argument. */
     fun show(groupFolderId: Long) {

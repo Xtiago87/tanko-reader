@@ -77,6 +77,16 @@ interface LibraryScanner {
      * folder added during a full scan is still scanned.
      */
     fun requestScan(rootId: Long? = null)
+
+    /** The app left the screen (not a rotation). */
+    fun onAppBackground()
+
+    /**
+     * The app is on screen again: same scan as [requestScan] for every root, not shown by the
+     * interface, never beside a running scan and at most once per minimum interval (#56). Does
+     * nothing when the app is just being opened, which has its own scan.
+     */
+    fun onAppForeground()
 }
 
 /** Series covers: first page of the first file, generated once and cached on disk (AGENTS.md §4.7). */

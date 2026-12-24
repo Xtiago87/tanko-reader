@@ -16,6 +16,10 @@ import kotlinx.coroutines.sync.withLock
  * covered by a queued full scan, is dropped. A request made while the same target is **running**
  * is queued, because the running pass may have read its root list or tree before the change
  * (e.g. a folder added during a full scan would otherwise stay empty).
+ *
+ * An automatic scan (see [ScanState.Scanning.automatic]) becomes a visible one as soon as somebody
+ * asks for a scan that waits for it. Until then it is only worth running if still due when its turn
+ * comes: the scan before it may have done its work.
  */
 class ScanQueue(
     private val scope: CoroutineScope,
@@ -27,16 +31,23 @@ class ScanQueue(
     private val mutex = Mutex()
     private val lock = Any()
 
-    /** Targets waiting for their turn (not running). */
-    private val waiting = mutableSetOf<Long?>()
+    /** Targets waiting for their turn (not running), and whether each one is automatic. */
+    private val waiting = mutableMapOf<Long?, Boolean>()
 
     /** Requests accepted and not finished yet (waiting + running). */
     private var pending = 0
 
-    fun request(rootId: Long?) {
+    /** [stillDue] is asked when the turn of an [automatic] scan comes, with no other scan running. */
+    fun request(rootId: Long?, automatic: Boolean = false, stillDue: () -> Boolean = { true }) {
         synchronized(lock) {
-            if (null in waiting || rootId in waiting) return
-            waiting += rootId
+            val running = _state.value
+            if (!automatic && running is ScanState.Scanning) _state.value = running.copy(automatic = false)
+            val covering = if (null in waiting) null else rootId
+            if (covering in waiting) {
+                if (!automatic) waiting[covering] = false
+                return
+            }
+            waiting[rootId] = automatic
             pending++
         }
         scope.launch {
@@ -44,9 +55,17 @@ class ScanQueue(
             try {
                 mutex.withLock {
                     started = true
-                    synchronized(lock) { waiting -= rootId }
-                    _state.value = ScanState.Scanning(rootId)
-                    scan(rootId)
+                    val run = synchronized(lock) {
+                        val unclaimed = waiting.remove(rootId) ?: false
+                        if (unclaimed && !stillDue()) {
+                            false
+                        } else {
+                            // Not shown only if nobody asked for this scan, nor for one after it.
+                            _state.value = ScanState.Scanning(rootId, automatic = unclaimed && waiting.values.all { it })
+                            true
+                        }
+                    }
+                    if (run) scan(rootId)
                 }
             } finally {
                 synchronized(lock) {

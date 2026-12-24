@@ -5,6 +5,7 @@ import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -98,6 +99,9 @@ class LibraryViewModelTest {
         assertEquals(false, ready(vm).isScanning)
         scanner.scanState.value = ScanState.Scanning(null)
         assertTrue(ready(vm).isScanning)
+        // Coming back to the app must not make the icon twitch.
+        scanner.scanState.value = ScanState.Scanning(null, automatic = true)
+        assertEquals(false, ready(vm).isScanning)
     }
 
     @Test
@@ -136,5 +140,26 @@ class LibraryViewModelTest {
         assertEquals(10L, LibraryViewModel.resolveSeriesId(content, null))
         assertNull(LibraryViewModel.resolveSeriesId(Samples.content(Samples.section(1)), null))
         assertNull(LibraryViewModel.resolveSeriesId(null, 10))
+    }
+
+    @Test
+    fun `coming back after a while in the background never blanks the list`() = runTest {
+        val a = Samples.section(1)
+        library.sections.value = listOf(a)
+        library.contents.value = mapOf(1L to Samples.content(a, seriesIds = listOf(10)))
+        val vm = LibraryViewModel(SavedStateHandle(), library, scanner, NoCovers)
+        val screen = launch { vm.uiState.collect {} }
+        delay(100)
+        screen.cancel()
+        delay(60_000) // the screen stopped watching: the flows are restarted on return
+
+        library.latencyMs = 50
+        library.contents.value = mapOf(1L to Samples.content(a, seriesIds = listOf(10, 11)))
+        val seen = mutableListOf<List<Long>?>()
+        val back = launch { vm.uiState.collect { state -> seen += (state as LibraryUiState.Ready).content?.items?.map { it.folderId } } }
+        delay(100)
+        back.cancel()
+
+        assertEquals(listOf<List<Long>?>(listOf(10L), listOf(10L, 11L)), seen)
     }
 }

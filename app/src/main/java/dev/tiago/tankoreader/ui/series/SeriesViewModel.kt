@@ -47,7 +47,7 @@ class SeriesViewModel @Inject constructor(
     val uiState: StateFlow<SeriesUiState> = folderId.filterNotNull().flatMapLatest { id ->
         combine(
             library.observeSeries(id),
-            readingSettings.observeSeriesSettings(id).onStart<SeriesReadingSettings?> { emit(null) },
+            readingSettings.observeSeriesSettings(id).onStart<SeriesReadingSettings?> { emit(onScreen(id)?.settings) },
             chapterOrder,
         ) { detail, settings, order ->
             if (detail == null) {
@@ -55,8 +55,12 @@ class SeriesViewModel @Inject constructor(
             } else {
                 SeriesUiState.Ready(detail = detail, settings = settings, chapterOrder = order)
             }
-        }.onStart { emit(SeriesUiState.Loading) }
+        }.onStart { if (onScreen(id) == null) emit(SeriesUiState.Loading) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SeriesUiState.Loading)
+
+    /** [id] if already shown: when the flows restart after the background, it stays until the new data arrives (#56). */
+    private fun onScreen(id: Long): SeriesUiState.Ready? =
+        (uiState.value as? SeriesUiState.Ready)?.takeIf { it.detail.summary.folderId == id }
 
     /** Expanded library: shows another series in the detail pane. The chapter order resets. */
     fun show(seriesFolderId: Long) {
