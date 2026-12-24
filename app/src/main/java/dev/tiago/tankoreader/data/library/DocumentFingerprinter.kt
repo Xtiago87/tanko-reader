@@ -42,8 +42,9 @@ class SafDocumentFingerprinter @Inject constructor(
 
 /**
  * SHA-256 of the first and last [BLOCK_BYTES] of a file (the whole file when it is smaller). In a
- * PDF the end holds the cross-reference table, with the position of every object, and the trailer,
- * so files with the same size and a different middle still differ there.
+ * PDF the end usually holds the cross-reference table, with the position of every object, and the
+ * trailer, so different PDFs of the same size tend to differ there. A change only in the middle that
+ * keeps the size and both ends is not noticed.
  */
 object ContentHash {
     const val BLOCK_BYTES = 64 * 1024
