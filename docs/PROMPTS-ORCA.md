@@ -21,8 +21,11 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 
 1. `git pull` na main → worktree novo com a branch indicada no prompt
 2. Colar o prompt da tarefa
-3. Revisor no PR (chat novo) → corrigir → Revisor de novo se entrou commit depois da revisão
-4. QA visual, se o PR mexe em tela (a partir da Fase 2)
+3. Peça a primeira revisão a outro agente em uma sessão separada. Após novos commits, peça ao Revisor que confira apenas o diff desde o último commit revisado.
+   - **Sem QA visual**, inclusive em PRs de documentação, essa revisão restrita é obrigatória.
+   - **Mudanças de lógica, segurança, progresso de leitura ou assinatura** sempre exigem nova revisão, mesmo que pequenas.
+   - Nos demais casos, só siga direto para o QA visual se o ajuste for pequeno, pontual e limitado ao que o Revisor pediu. Registre no PR o ajuste e o motivo da dispensa.
+4. Faça QA visual se o PR mexer em tela (a partir da Fase 2). Commit só de prints do QA dispensa nova revisão.
 5. Squash and merge
 6. No fim da fase: Cronista
 
@@ -58,14 +61,17 @@ e o GitHub não deixa aprovar nem pedir mudanças no próprio PR; o veredito val
 Comece o comentário identificando a CLI e o modelo que você está usando.
 Se houver problemas, liste itens numerados e acionáveis. Não altere código. Termine com a linha:
 "Veredito: aprovado | mudanças pedidas — <motivo em 1 frase>".
-Se entrar commit no PR depois da sua revisão, uma nova rodada de revisão é necessária.
+Após novos commits, revise apenas o diff desde o último commit revisado. Essa rodada é obrigatória
+em PRs sem QA visual e para alterações de lógica, segurança, progresso de leitura ou assinatura.
+Nos demais casos, um ajuste pequeno e pontual que atenda exclusivamente ao seu pedido pode seguir
+direto ao QA visual, com a justificativa registrada no PR. Commit só de prints do QA dispensa revisão.
 
 ```
 
-Para a 2ª rodada, no mesmo chat do Revisor:
+Quando houver nova rodada, no mesmo chat do Revisor:
 
 ```
-Novos commits no PR #<N> corrigindo os itens da sua revisão anterior.
+Há novos commits no PR #<N>. Confira apenas o diff desde o último commit que você revisou.
 Revise de novo seguindo as mesmas instruções e publique uma nova revisão com o veredito.
 
 ```

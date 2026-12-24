@@ -38,7 +38,10 @@ Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o qu
 1. Atualize a `main` e crie um worktree com branch própria (`feat/N-...`, `fix/N-...`, `design/N-...` ou `docs/...`).
 2. O Trabalhador abre o PR pelo template, já com `## Registro` no fim. Use `Closes #N` se o merge conclui a issue ou `Refs #N` se ela deve continuar aberta, como quando falta validar a publicação.
 3. Antes da revisão humana, o Revisor independente consulta `gh pr view N --comments` e publica o veredito com `gh pr review N --comment`, pois os agentes usam a mesma conta.
-4. Após correções, peça revisão restrita ao diff desde o commit revisado. Se o ajuste for pequeno e resolver apenas o que o Revisor apontou, pode seguir direto para o QA. Registre o ajuste e a dispensa da nova rodada no PR.
+4. Após novos commits, peça ao Revisor que confira apenas o diff desde o último commit revisado.
+   - **Sem QA visual**, inclusive em PRs de documentação, essa revisão restrita é obrigatória.
+   - **Mudanças de lógica, segurança, progresso de leitura ou assinatura** sempre exigem nova revisão, mesmo que pequenas.
+   - Nos demais casos, só siga direto para o QA visual se o ajuste for pequeno, pontual e limitado ao que o Revisor pediu. Registre no PR o ajuste e o motivo da dispensa.
 5. Mudou tela? Faça QA visual. Após correções, repita o QA dos pontos corrigidos. Commit só de prints dispensa nova revisão.
 6. Com CI verde e revisão humana concluída, faça **squash and merge** com o e-mail noreply.
 7. Ao fim da fase, acione o Cronista.
