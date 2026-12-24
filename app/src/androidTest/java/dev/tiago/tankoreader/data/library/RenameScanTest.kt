@@ -209,6 +209,75 @@ class RenameScanTest {
     }
 
     @Test
+    fun fileThatCannotBeReadIsTriedAgainOnlyWhenItChanges() = runBlocking<Unit> {
+        FolderDocumentsProvider.onOpen = { if (it == "Cap 04.pdf") throw IOException("read error") }
+        val file = File(series, "Cap 01.pdf").copyTo(File(series, "Cap 04.pdf"))
+        file.appendText("% another file\n")
+        scan()
+        assertEquals(1, timesOpened("Cap 04.pdf"))
+
+        scan()
+        assertEquals(1, timesOpened("Cap 04.pdf"))
+
+        FolderDocumentsProvider.onOpen = null
+        file.appendText("% changed\n")
+        scan()
+        assertEquals(2, timesOpened("Cap 04.pdf"))
+
+        // Readable again, so a rename is recognized again.
+        read("Cap 04.pdf", page = 3)
+        rename("Cap 04.pdf", "Cap 4.pdf")
+        scan()
+        assertEquals(ChapterState.Reading(3, PAGES), chapter("Cap 4.pdf").state)
+    }
+
+    @Test
+    fun renamedFileThatCannotBeReadIsTriedOnce() = runBlocking<Unit> {
+        FolderDocumentsProvider.onOpen = { if (it == "Cap 2.pdf") throw IOException("read error") }
+        rename("Cap 02.pdf", "Cap 2.pdf")
+
+        scan()
+        scan()
+
+        assertEquals(1, timesOpened("Cap 2.pdf"))
+    }
+
+    @Test
+    fun storageRemovedDuringTheBackgroundPassIsNotAFailureOfTheFiles() = runBlocking<Unit> {
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 04.pdf")).appendText("% another file\n")
+        FolderDocumentsProvider.onOpen = {
+            FolderDocumentsProvider.offline = true
+            throw FileNotFoundException("Storage removed")
+        }
+        scan()
+
+        FolderDocumentsProvider.onOpen = null
+        FolderDocumentsProvider.offline = false
+        scan()
+
+        assertEquals(2, timesOpened("Cap 04.pdf"))
+        assertTrue(db.documentDao().getByRoot(rootId).all { it.fingerprint != null })
+    }
+
+    @Test
+    fun storageRemovedWhileCheckingARenameKeepsTheProgress() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        rename("Cap 02.pdf", "Cap 2.pdf")
+        FolderDocumentsProvider.onOpen = {
+            FolderDocumentsProvider.offline = true
+            throw FileNotFoundException("Storage removed")
+        }
+        scanner.requestScan(rootId)
+        waitUntil { scope.coroutineContext.job.children.none() }
+
+        FolderDocumentsProvider.onOpen = null
+        FolderDocumentsProvider.offline = false
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), chapter("Cap 2.pdf").state)
+    }
+
+    @Test
     fun refusedFilesDoNotStopTheBackgroundPass() = runBlocking<Unit> {
         FolderDocumentsProvider.onOpen = { name -> refusals[name]?.let { throw it() } }
         (refusals.keys + "Z.pdf").forEachIndexed { index, name ->
@@ -273,6 +342,8 @@ class RenameScanTest {
         reader.loadDocument(id)
         reader.saveProgress(id, page, PAGES)
     }
+
+    private fun timesOpened(name: String) = FolderDocumentsProvider.opened.count { it.endsWith("/$name") }
 
     private fun rename(from: String, to: String) = assertTrue(File(series, from).renameTo(File(series, to)))
 

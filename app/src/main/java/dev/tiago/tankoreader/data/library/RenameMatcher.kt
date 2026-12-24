@@ -48,7 +48,7 @@ class RenameMatcher(private val found: List<FoundFile>, existing: List<Document>
     }
 
     /** The row each found file continues, by URI; files missing from the map are new. */
-    fun match(fingerprints: Map<String, String>): Map<String, Document> {
+    fun match(fingerprints: Map<String, String?>): Map<String, Document> {
         fun FoundFile.content() = fingerprints[uri]?.takeIf { entry.sizeBytes > 0 }?.let { Content(entry.sizeBytes, it) }
 
         // Start from every changed file that is not its own old content, and drop those whose new

@@ -4,6 +4,7 @@ import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.FolderKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -197,6 +198,23 @@ class RenamePlanTest {
         assertTrue(unknown.renames.isEmpty())
 
         assertTrue(rescan(listOf(Pdf("a.pdf", "")), Pdf("b.pdf", "")).renames.isEmpty())
+    }
+
+    @Test
+    fun `failed read is remembered until size or date changes`() {
+        val folder = folders("S")
+        val old = Pdf("a.pdf", "one", 10)
+        val new = Pdf("b.pdf", "one", 10)
+        fun plan(documents: List<Document>, file: Pdf, fingerprints: Map<String, String?> = emptyMap()) =
+            planner.plan(1, listOf(series("S", file)), folder, documents, firstScan = false, now = 900, fingerprints = fingerprints)
+
+        val failed = plan(listOf(indexed(1, folder[0], old)), new, mapOf("uri/S/b.pdf" to null)).documentWrites.single().row
+        assertTrue(failed.fingerprintFailed)
+
+        val row = failed.copy(id = 2, folderId = folder[0].id)
+        assertTrue(plan(listOf(row), new).isEmpty)
+        assertFalse(plan(listOf(row), new.copy(modified = 20)).documentWrites.single().row.fingerprintFailed)
+        assertFalse(plan(listOf(row), new.copy(content = "other size")).documentWrites.single().row.fingerprintFailed)
     }
 
     @Test

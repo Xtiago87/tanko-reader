@@ -8,6 +8,7 @@ import dev.tiago.tankoreader.data.db.entity.ReadingProgress
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -66,6 +67,7 @@ class TankoDatabaseMigrationTest {
             assertEquals(6, document.pageCount)
             assertEquals(addedAt, document.addedAt)
             assertNull(document.fingerprint)
+            assertFalse(document.fingerprintFailed)
             assertEquals(ReadingProgress("file", "series", 4, 6, 900), db.readingProgressDao().get("file"))
         } finally {
             db.close()

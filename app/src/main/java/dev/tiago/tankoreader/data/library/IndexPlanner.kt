@@ -83,7 +83,7 @@ class IndexPlanner(
         return files.map { (uri, documents) -> RenameMatcher(documents, existing[uri].orEmpty()) }
     }
 
-    /** [fingerprints]: by document URI, of the files [filesToRead] asked for; an unreadable one is missing. */
+    /** [fingerprints]: by document URI, of the files [filesToRead] asked for; null when the file could not be read. */
     fun plan(
         rootId: Long,
         found: List<ClassifiedFolder>,
@@ -91,7 +91,7 @@ class IndexPlanner(
         existingDocuments: List<Document>,
         firstScan: Boolean,
         now: Long,
-        fingerprints: Map<String, String> = emptyMap(),
+        fingerprints: Map<String, String?> = emptyMap(),
     ): IndexPlan {
         val foldersByUri = existingFolders.associateBy { it.documentUri }
         val matchedByUri = matchers(found, existingFolders, existingDocuments)
@@ -144,6 +144,7 @@ class IndexPlanner(
                     pageCount = if (sameFile) old?.pageCount else null,
                     addedAt = old?.addedAt ?: if (firstScan) 0 else now,
                     fingerprint = fingerprint ?: if (sameFile) old?.fingerprint else null,
+                    fingerprintFailed = if (docUri in fingerprints) fingerprint == null else sameFile && old?.fingerprintFailed == true,
                 )
                 if (doc != old) {
                     documentWrites += PlannedDocument(doc, uri)

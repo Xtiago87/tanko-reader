@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "8ccb5d6078d4c2f33171e9802695f34e",
+    "identityHash": "9dca404857705a5fff80ddfa4298fa79",
     "entities": [
       {
         "tableName": "library_root",
@@ -190,7 +190,7 @@
       },
       {
         "tableName": "document",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `folder_id` INTEGER NOT NULL, `document_uri` TEXT NOT NULL, `name` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `sort_key` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `last_modified` INTEGER NOT NULL, `page_count` INTEGER, `added_at` INTEGER NOT NULL DEFAULT 0, `fingerprint` TEXT, FOREIGN KEY(`folder_id`) REFERENCES `folder`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `folder_id` INTEGER NOT NULL, `document_uri` TEXT NOT NULL, `name` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `sort_key` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `last_modified` INTEGER NOT NULL, `page_count` INTEGER, `added_at` INTEGER NOT NULL DEFAULT 0, `fingerprint` TEXT, `fingerprint_failed` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`folder_id`) REFERENCES `folder`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -256,6 +256,13 @@
             "fieldPath": "fingerprint",
             "columnName": "fingerprint",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fingerprintFailed",
+            "columnName": "fingerprint_failed",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -387,7 +394,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8ccb5d6078d4c2f33171e9802695f34e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9dca404857705a5fff80ddfa4298fa79')"
     ]
   }
 }

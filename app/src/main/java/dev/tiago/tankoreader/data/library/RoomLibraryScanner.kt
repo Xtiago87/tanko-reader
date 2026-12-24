@@ -101,11 +101,12 @@ class RoomLibraryScanner @Inject constructor(
             // meanwhile: scans run one at a time and the fingerprint pass is stopped.
             val fingerprints = planner
                 .filesToRead(found, folderDao.getByRoot(root.id), documentDao.getByRoot(root.id))
-                .mapNotNull { file ->
+                .associate { file ->
                     currentCoroutineContext().ensureActive()
-                    fingerprinter.fingerprint(file.documentUri, file.sizeBytes)?.let { file.documentUri to it }
+                    file.documentUri to fingerprinter.fingerprint(file.documentUri, file.sizeBytes)
                 }
-                .toMap()
+            // Throws when the whole tree is gone (card removed): then nothing of it may be deleted.
+            if (null in fingerprints.values) source.treeRoot(root.treeUri)
             val now = System.currentTimeMillis()
             db.withTransaction {
                 // The root may have been removed while its tree was being listed.
@@ -135,19 +136,29 @@ class RoomLibraryScanner @Inject constructor(
 
     /**
      * Reads the files that have no fingerprint yet: all of them on a root's first scan (and on the
-     * first one after updating from v0.1.0), then only new or changed ones. Interrupted at any
-     * point, the next scan continues it. Writes in batches so the library is not rebuilt per file.
+     * first one after updating from v0.1.0), then only new or changed ones. A file that fails is
+     * marked and not tried again until it changes. Interrupted at any point, the next scan continues. Writes in batches so the library is not rebuilt per file.
      */
     private suspend fun fingerprintNewFiles() {
         try {
             for (root in rootDao.getAll()) {
                 if (root.id in access.unreadable.value) continue
                 documentDao.getWithoutFingerprint(root.id).chunked(FINGERPRINT_BATCH).forEach { batch ->
-                    val read = batch.mapNotNull { document ->
+                    val read = batch.associate { document ->
                         currentCoroutineContext().ensureActive()
-                        fingerprinter.fingerprint(document.documentUri, document.sizeBytes)?.let { document.id to it }
+                        document.id to fingerprinter.fingerprint(document.documentUri, document.sizeBytes)
                     }
-                    db.withTransaction { read.forEach { (id, fingerprint) -> documentDao.setFingerprint(id, fingerprint) } }
+                    // When the whole tree is gone (card removed), the files themselves did not fail.
+                    val treeReadable = null !in read.values || isTreeReadable(root)
+                    db.withTransaction {
+                        for ((id, fingerprint) in read) {
+                            if (fingerprint != null) {
+                                documentDao.setFingerprint(id, fingerprint)
+                            } else if (treeReadable) {
+                                documentDao.setFingerprintFailed(id)
+                            }
+                        }
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -155,6 +166,14 @@ class RoomLibraryScanner @Inject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Fingerprinting failed, the next scan retries", e)
         }
+    }
+
+    private fun isTreeReadable(root: LibraryRoot): Boolean = try {
+        source.treeRoot(root.treeUri)
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Root ${root.id} became unreadable while its files were being read", e)
+        false
     }
 
     /**

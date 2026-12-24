@@ -30,7 +30,7 @@ import dev.tiago.tankoreader.data.db.entity.SeriesSettings
         // v2 (Phase 4 contracts): document.added_at ("NOVO" badge), folder.added_at and
         // library_root.series_sort (series sort menu, saved per section).
         AutoMigration(from = 1, to = 2),
-        // v3 (#66): document.fingerprint, to recognize a renamed file.
+        // v3 (#66): document.fingerprint and fingerprint_failed, to recognize a renamed file.
         AutoMigration(from = 2, to = 3),
     ],
 )
