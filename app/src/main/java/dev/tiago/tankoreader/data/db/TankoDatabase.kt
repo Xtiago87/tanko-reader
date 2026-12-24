@@ -24,12 +24,14 @@ import dev.tiago.tankoreader.data.db.entity.SeriesSettings
         ReadingProgress::class,
         SeriesSettings::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         // v2 (Phase 4 contracts): document.added_at ("NOVO" badge), folder.added_at and
         // library_root.series_sort (series sort menu, saved per section).
         AutoMigration(from = 1, to = 2),
+        // v3 (#66): document.fingerprint and fingerprint_failed, to recognize a renamed file.
+        AutoMigration(from = 2, to = 3),
     ],
 )
 abstract class TankoDatabase : RoomDatabase() {

@@ -39,4 +39,14 @@ data class Document(
      * [dev.tiago.tankoreader.domain.model.SeriesSummary.isNew].
      */
     @ColumnInfo(name = "added_at", defaultValue = "0") val addedAt: Long = 0,
+    /**
+     * Hash of the file's first and last bytes (DocumentFingerprinter), which recognizes it after a
+     * rename. Null until the background pass after a scan reads the file, or when it cannot be read ([fingerprintFailed]).
+     */
+    val fingerprint: String? = null,
+    /**
+     * The file could not be read at its current [sizeBytes] and [lastModified]: it is not tried
+     * again until one of them changes, which clears this.
+     */
+    @ColumnInfo(name = "fingerprint_failed", defaultValue = "0") val fingerprintFailed: Boolean = false,
 )

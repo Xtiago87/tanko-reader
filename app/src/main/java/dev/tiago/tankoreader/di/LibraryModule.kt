@@ -6,10 +6,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.tiago.tankoreader.data.library.DiskCoverRepository
+import dev.tiago.tankoreader.data.library.DocumentFingerprinter
 import dev.tiago.tankoreader.data.library.DocumentTreeSource
 import dev.tiago.tankoreader.data.library.RoomLibraryRepository
 import dev.tiago.tankoreader.data.library.RoomLibraryRootsRepository
 import dev.tiago.tankoreader.data.library.RoomLibraryScanner
+import dev.tiago.tankoreader.data.library.SafDocumentFingerprinter
 import dev.tiago.tankoreader.data.library.SafDocumentTreeSource
 import dev.tiago.tankoreader.domain.repository.CoverRepository
 import dev.tiago.tankoreader.domain.repository.LibraryRepository
@@ -39,6 +41,8 @@ abstract class LibraryModule {
     @Binds abstract fun bindCoverRepository(impl: DiskCoverRepository): CoverRepository
 
     @Binds abstract fun bindDocumentTreeSource(impl: SafDocumentTreeSource): DocumentTreeSource
+
+    @Binds abstract fun bindDocumentFingerprinter(impl: SafDocumentFingerprinter): DocumentFingerprinter
 
     companion object {
         @Provides
