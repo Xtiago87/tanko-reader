@@ -308,7 +308,7 @@ Depois dos 4 merges, com o emulador de tablet e de celular:
 ```
 Leia o AGENTS.md (seções 4, 5 e 6). Faça o QA visual do MVP completo na main (issue #16).
 Gere o APK de debug da main (./gradlew assembleDebug) e instale nos emuladores de celular e de tablet (tablet em pé é o uso principal).
-PDF de teste: "/Users/tiagohalliday/Downloads/Volume 01.pdf" (fora do repo). Monte com adb push uma estrutura de pastas
+PDF de teste: "~/Downloads/<arquivo>.pdf" (fora do repo). Monte com adb push uma estrutura de pastas
 como a da seção 4 (Mangá/Lâmina do Vento com alguns capítulos copiando o mesmo PDF, HQ/Capitã Aurora/Arco 1). Nunca copie o PDF para o repositório.
 
 Percorra o app inteiro: onboarding, adicionar/remover/reordenar pastas, biblioteca, agrupador, série,
