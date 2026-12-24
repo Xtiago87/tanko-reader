@@ -1,6 +1,6 @@
 # Fixtures de teste
 
-Biblioteca **100% sintética** usada no QA e nos testes manuais. As páginas têm só uma cor de fundo, o número da página e um título. Nenhum arquivo real ou com direito autoral entra aqui.
+Biblioteca **100% sintética** usada no QA e nos testes manuais. As páginas têm só uma cor de fundo, o número da página e um título. Nenhum arquivo real ou com direito autoral entra aqui, e os nomes das séries são inventados. Não use títulos de obras existentes.
 
 ## Onde ficam
 
@@ -8,9 +8,9 @@ Biblioteca **100% sintética** usada no QA e nos testes manuais. As páginas tê
 
 ```
 library/
-  Mangá/Kaiju/            Cap 01.pdf, Cap 02.pdf, Cap 03.pdf   (6 páginas, 600x1200)
-  HQ/Demolidor/Arco X/    Vol 1.pdf, Vol 2.pdf, Vol 3.pdf      (6 páginas, 800x1200)
-  HQ/Demolidor/           Especial.pdf                         (4 páginas, PDF avulso)
+  Mangá/Lâmina do Vento/      Cap 01.pdf, Cap 02.pdf, Cap 03.pdf   (6 páginas, 600x1200)
+  HQ/Capitã Aurora/Arco 1/    Vol 1.pdf, Vol 2.pdf, Vol 3.pdf      (6 páginas, 800x1200)
+  HQ/Capitã Aurora/           Especial.pdf                         (4 páginas, PDF avulso)
 ```
 
 O texto "TOPO acima / FIM aqui" e as marcas amarelas a meia altura ajudam a conferir encaixe, corte e rolagem.
@@ -29,6 +29,7 @@ A saída é sempre igual, byte a byte. O `--check` falha se faltar um arquivo, s
 ## Como enviar para o emulador
 
 ```sh
+adb shell rm -rf /sdcard/Documents/tanko-fixtures   # tira versões antigas
 adb shell mkdir -p /sdcard/Documents/tanko-fixtures
 adb push tools/fixtures/library/. /sdcard/Documents/tanko-fixtures/
 ```

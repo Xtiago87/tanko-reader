@@ -32,16 +32,16 @@ class FolderClassifierTest {
 
     @Test
     fun `folder with subfolders is a group, at any depth`() {
-        // HQ/Demolidor/Arco X/vol 1.pdf (3 levels)
+        // HQ/Capitã Aurora/Arco 1/vol 1.pdf (3 levels)
         val root = folder(
             "HQ",
-            folder("Demolidor", folder("Arco 10", pdf("vol 1.pdf")), folder("Arco 2", pdf("vol 1.pdf"))),
+            folder("Capitã Aurora", folder("Arco 10", pdf("vol 1.pdf")), folder("Arco 2", pdf("vol 1.pdf"))),
             folder("Saga", folder("Parte 1", folder("Livro A", pdf("a.pdf")))),
         )
 
         val top = classifier.classifyRoot(root)
 
-        assertEquals(listOf("Demolidor", "Saga"), top.map { it.name })
+        assertEquals(listOf("Capitã Aurora", "Saga"), top.map { it.name })
         val demolidor = top[0]
         assertEquals(FolderKind.GROUP, demolidor.kind)
         assertEquals(listOf("Arco 2", "Arco 10"), demolidor.children.map { it.name })

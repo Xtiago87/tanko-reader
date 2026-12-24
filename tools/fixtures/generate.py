@@ -31,15 +31,16 @@ PURPLE = (0.5, 0.3, 0.6)
 MANGA = {"pages": 6, "width": 600, "height": 1200}
 COMIC = {"pages": 6, "width": 800, "height": 1200}
 
+# Series names are made up on purpose: never use the title of an existing work.
 BOOKS = [
-    Book("Mangá/Kaiju/Cap 01.pdf", "Kaiju Cap 01", background=RED, **MANGA),
-    Book("Mangá/Kaiju/Cap 02.pdf", "Kaiju Cap 02", background=BLUE, **MANGA),
-    Book("Mangá/Kaiju/Cap 03.pdf", "Kaiju Cap 03", background=GREEN, **MANGA),
-    Book("HQ/Demolidor/Arco X/Vol 1.pdf", "Arco X Vol 1", background=RED, **COMIC),
-    Book("HQ/Demolidor/Arco X/Vol 2.pdf", "Arco X Vol 2", background=BLUE, **COMIC),
-    Book("HQ/Demolidor/Arco X/Vol 3.pdf", "Arco X Vol 3", background=GREEN, **COMIC),
+    Book("Mangá/Lâmina do Vento/Cap 01.pdf", "Lamina do Vento Cap 01", background=RED, **MANGA),
+    Book("Mangá/Lâmina do Vento/Cap 02.pdf", "Lamina do Vento Cap 02", background=BLUE, **MANGA),
+    Book("Mangá/Lâmina do Vento/Cap 03.pdf", "Lamina do Vento Cap 03", background=GREEN, **MANGA),
+    Book("HQ/Capitã Aurora/Arco 1/Vol 1.pdf", "Arco 1 Vol 1", background=RED, **COMIC),
+    Book("HQ/Capitã Aurora/Arco 1/Vol 2.pdf", "Arco 1 Vol 2", background=BLUE, **COMIC),
+    Book("HQ/Capitã Aurora/Arco 1/Vol 3.pdf", "Arco 1 Vol 3", background=GREEN, **COMIC),
     # A loose PDF next to a subfolder: becomes the "Avulsos" series.
-    Book("HQ/Demolidor/Especial.pdf", "Especial (avulso)", background=PURPLE, **{**COMIC, "pages": 4}),
+    Book("HQ/Capitã Aurora/Especial.pdf", "Especial (avulso)", background=PURPLE, **{**COMIC, "pages": 4}),
 ]
 
 

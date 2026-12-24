@@ -120,7 +120,7 @@ PR de diário não precisa de Revisor.
 Leia o AGENTS.md (seções 4, 5 e 6). Teste o PR #<N>.
 Baixe o APK de debug do PR (`gh run download` do artefato app-debug-pr-<N>) e instale nos emuladores
 de celular e de tablet (use o tablet em pé, que é o uso principal).
-Use PDFs de teste numa estrutura de pastas igual à da seção 4 do AGENTS.md (Mangá/Kaiju, HQ/Demolidor/Arco X).
+Use PDFs de teste numa estrutura de pastas igual à da seção 4 do AGENTS.md (Mangá/Lâmina do Vento, HQ/Capitã Aurora/Arco 1).
 
 Navegue pelas telas alteradas no PR, tire prints e compare com os mockups em docs/design/.
 Teste também, quando se aplicar: RTL, toque nas bordas, zoom, modos de encaixe, fim de capítulo,
@@ -309,7 +309,7 @@ Depois dos 4 merges, com o emulador de tablet e de celular:
 Leia o AGENTS.md (seções 4, 5 e 6). Faça o QA visual do MVP completo na main (issue #16).
 Gere o APK de debug da main (./gradlew assembleDebug) e instale nos emuladores de celular e de tablet (tablet em pé é o uso principal).
 PDF de teste: "/Users/tiagohalliday/Downloads/Volume 01.pdf" (fora do repo). Monte com adb push uma estrutura de pastas
-como a da seção 4 (Mangá/Kaiju com alguns capítulos copiando o mesmo PDF, HQ/Demolidor/Arco X). Nunca copie o PDF para o repositório.
+como a da seção 4 (Mangá/Lâmina do Vento com alguns capítulos copiando o mesmo PDF, HQ/Capitã Aurora/Arco 1). Nunca copie o PDF para o repositório.
 
 Percorra o app inteiro: onboarding, adicionar/remover/reordenar pastas, biblioteca, agrupador, série,
 leitor (RTL e LTR, toque nas bordas, zoom, 3 modos de encaixe, modo vertical, fim de capítulo e próximo capítulo,
