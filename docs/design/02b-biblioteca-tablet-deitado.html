@@ -29,8 +29,8 @@
   .chips { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
   .hero .prog { margin-top: var(--s-5); max-width: 360px; }
   .actions { display: flex; gap: var(--s-2); margin-top: auto; }
-  .cols { columns: 2; column-gap: var(--s-6); padding: 0 var(--s-6); }
-  .cols .ch { break-inside: avoid; }
+  /* Ordem de leitura linha por linha (43 | 44, 45 | 46...), como no app. */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: var(--s-6); padding: 0 var(--s-6); }
 </style>
 </head>
 <body>
