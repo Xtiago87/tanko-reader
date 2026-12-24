@@ -41,7 +41,7 @@ No app, adicione `Documents/tanko-fixtures/Mangá` e `Documents/tanko-fixtures/H
 - **QA visual e Trabalhadores**, nos emuladores e nos prints.
 - **CI**, que roda o `--check` em todo PR.
 
-Os testes instrumentados não leem esta pasta. Eles criam os próprios PDFs com `SyntheticPdf.kt`.
+Dos testes instrumentados, só o `RenameScanTest` (#66) lê esta pasta, empacotada como assets do APK de teste. Os outros criam os próprios PDFs com `SyntheticPdf.kt`.
 
 ## Testes instrumentados
 

@@ -76,6 +76,11 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
     - Motivo: com a regra antiga (barra = lidos ÷ total), uma série com o último capítulo pela metade mostrava 100%, como se tivesse terminado.
     - Implementação: `domain/progress/SeriesProgress.kt` (série) e `data/library/LibraryIndex.kt` (agrupador).
 
+11. **PDF renomeado na mesma pasta** (issue #66; duplicados decididos pelo Tiago em 24/12): mantém página, "lido" e "continuar lendo" quando o tamanho e a impressão digital do conteúdo (`document.fingerprint`) são iguais aos do arquivo que sumiu.
+    - **Cópias idênticas** que não dá para distinguir são emparelhadas pela ordem natural dos nomes: a 1ª antiga vira a 1ª nova. O que sobrar é tratado como novo ou apagado.
+    - Renomeado **e** editado, ou movido para outra pasta: é um arquivo novo, e o progresso antigo é descartado como em uma exclusão.
+    - Implementação: `data/library/RenameMatcher.kt`.
+
 ## Ordem de merge sugerida
 
 #12 → #13 → #14 → #15. Se um PR ficar em conflito depois do merge de outro, o dono faz rebase na main.
