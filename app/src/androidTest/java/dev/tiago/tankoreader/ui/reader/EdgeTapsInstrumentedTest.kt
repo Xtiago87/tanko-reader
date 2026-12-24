@@ -43,7 +43,7 @@ class EdgeTapsInstrumentedTest {
             Box(Modifier.requiredSize(400.dp, 600.dp).testTag("reader").edgeTaps { edgeTaps += it }) {
                 NextChapterCard(
                     next = ChapterRef(documentId = 48, title = "Cap 48"),
-                    seriesName = "Kaiju",
+                    seriesName = "Lâmina do Vento",
                     direction = ReadingDirection.LTR,
                     visible = true,
                     onCenterTap = { cardTaps++ },

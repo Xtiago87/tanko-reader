@@ -29,7 +29,7 @@ sealed interface ReadingSettingsUiState {
     data object Missing : ReadingSettingsUiState
 
     data class Ready(
-        /** "Kaiju"; null while the library has not loaded it. */
+        /** "Lâmina do Vento"; null while the library has not loaded it. */
         val seriesName: String?,
         val settings: SeriesReadingSettings,
         /** "Travar orientação": global preference (AGENTS.md §5), not per series. */

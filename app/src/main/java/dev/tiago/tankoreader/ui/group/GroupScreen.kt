@@ -221,7 +221,7 @@ private fun GroupBody(
     }
 }
 
-/** "HQ › Demolidor": labelMedium muted, the group itself in onSurface. */
+/** "HQ › Capitã Aurora": labelMedium muted, the group itself in onSurface. */
 @Composable
 private fun Breadcrumbs(detail: GroupDetail) {
     Row(

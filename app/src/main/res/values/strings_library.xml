@@ -161,11 +161,11 @@
     <string name="onboarding_direction_note">Toda pasta começa em esquerda → direita. Para mangá, toque na direção e troque para direita → esquerda.</string>
     <string name="onboarding_tree_section">Mangá/</string>
     <string name="onboarding_tree_section_label">seção</string>
-    <string name="onboarding_tree_series">└ Kaiju/</string>
+    <string name="onboarding_tree_series">└ Lâmina do Vento/</string>
     <string name="onboarding_tree_series_label">série</string>
     <string name="onboarding_tree_file">"  └ cap 01.pdf"</string>
     <string name="onboarding_tree_file_label">capítulo</string>
-    <string name="onboarding_tree_group">└ Demolidor/</string>
-    <string name="onboarding_tree_group_child">" ⟶ Arco X/"</string>
+    <string name="onboarding_tree_group">└ Capitã Aurora/</string>
+    <string name="onboarding_tree_group_child">" ⟶ Arco 1/"</string>
     <string name="onboarding_tree_group_label">agrupador → série</string>
 </resources>

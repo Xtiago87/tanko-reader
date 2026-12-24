@@ -399,7 +399,7 @@ private fun Footer(settings: SeriesReadingSettings, onRestore: () -> Unit) {
 }
 
 private val PreviewState = ReadingSettingsUiState.Ready(
-    seriesName = "Kaiju",
+    seriesName = "Lâmina do Vento",
     settings = SeriesReadingSettings(
         seriesFolderId = 1,
         sectionName = "Mangá",

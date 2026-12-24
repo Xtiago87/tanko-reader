@@ -11,7 +11,7 @@ data class ReaderDocument(
     val chapterTitle: String,
     /** "cap 49.pdf" (error state, mockup 09b). */
     val fileName: String,
-    /** "Mangá/Kaiju" (error state, mockup 09b). */
+    /** "Mangá/Lâmina do Vento" (error state, mockup 09b). */
     val folderPath: String,
     val sizeBytes: Long,
     /** Zero-based page to open at (saved progress, or 0). Clamped by the reader once pageCount is known. */
