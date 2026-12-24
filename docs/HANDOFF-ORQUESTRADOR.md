@@ -61,7 +61,7 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 - Instalar APK com assinatura diferente falha; desinstalar antes. Os APKs de debug do CI e das máquinas usam a mesma chave ([`tools/debug.keystore`](../tools/README.md)) e se atualizam com `adb install -r`.
 - Testes instrumentados rodam com `./gradlew connectedInstrumentedAndroidTest`, num app separado (`dev.tiago.tankoreader.instrumented`), sem apagar a biblioteca nem o progresso do app de debug. A tarefa pode dizer "BUILD SUCCESSFUL" sem rodar nada se a instalação falhar. Confira no relatório XML.
 - Fixtures de QA ficam em [`tools/fixtures`](../tools/fixtures/README.md). Não gerar outras à mão.
-- **Direitos autorais:** PDFs reais (ex.: `/Users/tiagohalliday/Downloads/Volume 01.pdf`) nunca entram no repo nem em prints. Prints só com PDF sintético.
+- **Direitos autorais:** PDFs reais (ex.: `~/Downloads/<arquivo>.pdf`) nunca entram no repo nem em prints. Prints só com PDF sintético.
 - **E-mail:** commits com o noreply do GitHub (config local do repo).
 - Tudo que um agente publica com o gh começa identificando CLI e modelo.
 - Branches de perdedores **não se apagam**: `design/5-b-papel`, `design/6-c-material-you`, `feat/10-motor-pdfium` (o diário aponta para elas).

@@ -1,0 +1,30 @@
+name: Registro
+
+# Separado do ci.yml para reagir à edição da descrição do PR (edited) sem refazer o build.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: registro-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  registro:
+    name: PR tem seção Registro
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar "## Registro" no corpo do PR
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s' "$PR_BODY" | grep -q '^## Registro'; then
+            echo "Seção Registro encontrada."
+          else
+            echo "::error::O PR precisa terminar com a seção '## Registro' (ver AGENTS.md, seção 9)."
+            exit 1
+          fi
