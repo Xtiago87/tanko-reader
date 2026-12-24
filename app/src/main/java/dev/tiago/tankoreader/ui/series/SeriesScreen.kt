@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -359,7 +360,10 @@ private fun CompactHero(state: SeriesUiState.Ready, onOpenChapter: (Long) -> Uni
     }
 }
 
-/** Wide hero (02b detail): cover 150 + overline, displaySmall name, chips, bar, actions. */
+/**
+ * Wide hero (02b detail): cover 150 + overline, displaySmall name, chips, bar, actions. As tall as
+ * the cover; grows when the text needs more (large system font, two-line name).
+ */
 @Composable
 private fun WideHero(
     state: SeriesUiState.Ready,
@@ -377,7 +381,7 @@ private fun WideHero(
         Column(
             Modifier
                 .weight(1f)
-                .height(225.dp),
+                .heightIn(min = 225.dp),
         ) {
             Overline(detail.sectionName)
             Text(
@@ -410,7 +414,11 @@ private fun WideHero(
                 modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.space2)) {
+            Row(
+                modifier = Modifier.padding(top = Spacing.space3),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.space2),
+            ) {
                 ContinueButton(detail, onOpenChapter, Modifier.weight(1f, fill = false))
                 MutedIconButton(R.drawable.ic_tune, stringResource(R.string.series_reading_settings), onOpenReadingSettings)
             }
@@ -474,7 +482,10 @@ private val ChapterTitleStyle
         lineHeight = 20.sp,
     )
 
-/** Read = check + everything faint; unread = 10 dp ring; reading = accent ring on a raised row. */
+/**
+ * Read = check + everything faint; unread = 10 dp ring; reading = accent ring on a raised row.
+ * 60 dp (64 dp while reading); grows with the system font instead of cutting the text.
+ */
 @Composable
 fun ChapterRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val faint = TankoTheme.colors.onSurfaceFaint
@@ -483,11 +494,11 @@ fun ChapterRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modif
             modifier = modifier
                 .padding(horizontal = Spacing.space2, vertical = Spacing.space1)
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = 64.dp)
                 .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.space2),
+                .padding(horizontal = Spacing.space2, vertical = Spacing.space2),
             horizontalArrangement = Arrangement.spacedBy(Spacing.space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -511,9 +522,9 @@ fun ChapterRow(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modif
         else -> Row(
             modifier = modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .heightIn(min = 60.dp)
                 .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.space4),
+                .padding(horizontal = Spacing.space4, vertical = Spacing.space2),
             horizontalArrangement = Arrangement.spacedBy(Spacing.space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -555,13 +566,15 @@ private fun ChapterTexts(
     subtitleColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
+    // One line as in the mockups; larger fonts fit less in a column, so there the text may wrap.
+    val lines = if (LocalDensity.current.fontScale > 1f) 2 else 1
     Column(modifier) {
-        Text(title, style = ChapterTitleStyle, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = ChapterTitleStyle, color = titleColor, maxLines = lines, overflow = TextOverflow.Ellipsis)
         Text(
             subtitle,
             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS),
             color = subtitleColor,
-            maxLines = 1,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )

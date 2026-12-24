@@ -305,14 +305,14 @@ fun LabelAction(
     }
 }
 
-/** Informative chip: 28 dp, 1 dp `outline`, labelMedium onSurfaceVariant, 16 dp icon. */
+/** Informative chip: 28 dp (taller with large system fonts), 1 dp `outline`, labelMedium onSurfaceVariant, 16 dp icon. */
 @Composable
 fun InfoChip(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .height(28.dp)
+            .heightIn(min = 28.dp)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-            .padding(horizontal = Spacing.space3),
+            .padding(horizontal = Spacing.space3, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -353,9 +353,9 @@ fun FitChip(fit: FitMode, modifier: Modifier = Modifier) {
         FitMode.HEIGHT -> InfoChip(stringResource(R.string.chip_fit_height), R.drawable.ic_height, modifier)
         FitMode.WIDTH -> Row(
             modifier = modifier
-                .height(28.dp)
+                .heightIn(min = 28.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-                .padding(horizontal = Spacing.space3),
+                .padding(horizontal = Spacing.space3, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
