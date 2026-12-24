@@ -493,8 +493,8 @@ class ReaderPagingInstrumentedTest {
 
     /**
      * At 1x, drags up frame by frame like a finger (the reader sees the strip moving) until the card
-     * fills the screen. No drag after that: pulling past the end of the list runs the system stretch
-     * effect, which never idles.
+     * fills the screen. The last drag can pull past the end of the list (it did on the tablet): the
+     * reader is set without overscroll, see [setReader].
      */
     private fun dragsAt1xUntilTheCard() {
         val reader = composeRule.onNodeWithTag("reader")
@@ -512,7 +512,7 @@ class ReaderPagingInstrumentedTest {
 
     @Test
     fun inVerticalModeAt1xTheEndOfTheChapterShowsTheNextCardAndOpensIt() {
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3, overscroll = false)
         dragsAt1xUntilTheCard()
 
         assertTheNextCardIsOnScreen()
@@ -615,7 +615,7 @@ class ReaderPagingInstrumentedTest {
     @Test
     fun inVerticalModeZoomedAtTheEndZoomingOutAndScrollingShowsTheNextCardAndOpensIt() {
         // To go on to the next chapter the user zooms out (double tap) and scrolls, as at 1x.
-        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
+        setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3, overscroll = false)
         zoomedDragsToTheEnd(pageCount = 3, movesPerDrag = 12, holdMs = 0)
         assertEquals(emptyList<Long>(), opened)
         composeRule.onNodeWithTag("reader").performTouchInput { doubleClick(center) }
