@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -312,14 +313,14 @@ private fun SeriesOverline(text: String, actions: LibraryActions, modifier: Modi
 
 /**
  * Section tabs (design-tokens.md §6): titleLarge, active onSurface + 16×2 accent line, count in
- * superscript. Each tab is 48 dp tall (touch target), the content at the bottom as in the mockups.
+ * superscript. Each tab is at least 48 dp tall (touch target) and grows with the system font; the
+ * content sits at the bottom as in the mockups.
  */
 @Composable
 private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, onSelect: (Long) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.space4),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
@@ -330,7 +331,7 @@ private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, on
             val faint = TankoTheme.colors.onSurfaceFaint
             Column(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(section.rootId) })
                     .padding(bottom = 4.dp),
                 verticalArrangement = Arrangement.Bottom,
