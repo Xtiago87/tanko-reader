@@ -3,12 +3,14 @@ package dev.tiago.tankoreader.data.library
 import dev.tiago.tankoreader.domain.model.ScanState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The real queue with virtual time; each scan takes [SCAN_MS]. */
@@ -19,10 +21,22 @@ class ReturnScanTest {
         /** Start time and whether it was automatic, of every full scan. */
         val scans = mutableListOf<Pair<Long, Boolean>>()
         lateinit var returnScan: ReturnScan
+
+        /** The thread stops between deciding to scan and asking for it, as the system may do at any time. */
+        var pauseBeforeRequestMs = 0L
         val queue: ScanQueue = ScanQueue(test.backgroundScope) { rootId -> scan(rootId) }
 
         init {
-            returnScan = ReturnScan(test.backgroundScope, queue.state, { test.currentTime }) { queue.request(null, automatic = true) }
+            returnScan = ReturnScan(test.backgroundScope, queue.state, { test.currentTime }) {
+                if (pauseBeforeRequestMs == 0L) {
+                    queue.request(null, automatic = true)
+                } else {
+                    test.backgroundScope.launch {
+                        delay(pauseBeforeRequestMs)
+                        queue.request(null, automatic = true)
+                    }
+                }
+            }
         }
 
         private suspend fun scan(rootId: Long?) {
@@ -106,6 +120,34 @@ class ReturnScanTest {
         advanceTimeBy(60_000)
         assertEquals(2, h.scans.size)
         assertEquals(false, h.scans.last().second)
+    }
+
+    @Test
+    fun `a manual scan that slips in before the automatic one is queued replaces it`() = runTest {
+        // Asked for while the manual scan runs, and right after it ended.
+        for (pause in listOf(SCAN_MS / 2, SCAN_MS + 1)) {
+            val h = Harness(this)
+            h.pauseBeforeRequestMs = pause
+            h.leaveAndReturn(awayMs = 1)
+            h.queue.request(null)
+            advanceTimeBy(60_000)
+            assertEquals("pause $pause", listOf(false), h.scans.map { it.second })
+        }
+    }
+
+    @Test
+    fun `the interval counts from a manual scan too`() = runTest {
+        val h = Harness(this)
+        h.pauseBeforeRequestMs = SCAN_MS / 2
+        h.leaveAndReturn(awayMs = 1)
+        h.queue.request(null)
+        advanceTimeBy(SCAN_MS + 1)
+        h.leaveAndReturn(awayMs = 1_000)
+        advanceTimeBy(60_000)
+
+        assertEquals(listOf(false, true), h.scans.map { it.second })
+        val gap = h.times[1] - (h.times[0] + SCAN_MS)
+        assertTrue("$gap ms after the manual scan", gap >= INTERVAL)
     }
 
     @Test
