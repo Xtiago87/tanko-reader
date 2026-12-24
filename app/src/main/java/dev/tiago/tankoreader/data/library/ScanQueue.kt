@@ -18,7 +18,8 @@ import kotlinx.coroutines.sync.withLock
  * (e.g. a folder added during a full scan would otherwise stay empty).
  *
  * An automatic scan (see [ScanState.Scanning.automatic]) becomes a visible one as soon as somebody
- * asks for a scan that waits for it.
+ * asks for a scan that waits for it. Until then it is only worth running if still due when its turn
+ * comes: the scan before it may have done its work.
  */
 class ScanQueue(
     private val scope: CoroutineScope,
@@ -36,7 +37,8 @@ class ScanQueue(
     /** Requests accepted and not finished yet (waiting + running). */
     private var pending = 0
 
-    fun request(rootId: Long?, automatic: Boolean = false) {
+    /** [stillDue] is asked when the turn of an [automatic] scan comes, with no other scan running. */
+    fun request(rootId: Long?, automatic: Boolean = false, stillDue: () -> Boolean = { true }) {
         synchronized(lock) {
             val running = _state.value
             if (!automatic && running is ScanState.Scanning) _state.value = running.copy(automatic = false)
@@ -53,12 +55,17 @@ class ScanQueue(
             try {
                 mutex.withLock {
                     started = true
-                    synchronized(lock) {
-                        // Still automatic only if nobody asked for this scan, or for one after it.
-                        val own = waiting.remove(rootId) ?: false
-                        _state.value = ScanState.Scanning(rootId, automatic = own && waiting.values.all { it })
+                    val run = synchronized(lock) {
+                        val unclaimed = waiting.remove(rootId) ?: false
+                        if (unclaimed && !stillDue()) {
+                            false
+                        } else {
+                            // Not shown only if nobody asked for this scan, nor for one after it.
+                            _state.value = ScanState.Scanning(rootId, automatic = unclaimed && waiting.values.all { it })
+                            true
+                        }
                     }
-                    scan(rootId)
+                    if (run) scan(rootId)
                 }
             } finally {
                 synchronized(lock) {

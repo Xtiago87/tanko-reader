@@ -27,13 +27,13 @@ class ReturnScanTest {
         val queue: ScanQueue = ScanQueue(test.backgroundScope) { rootId -> scan(rootId) }
 
         init {
-            returnScan = ReturnScan(test.backgroundScope, queue.state, { test.currentTime }) {
+            returnScan = ReturnScan(test.backgroundScope, queue.state, { test.currentTime }) { stillDue ->
                 if (pauseBeforeRequestMs == 0L) {
-                    queue.request(null, automatic = true)
+                    queue.request(null, automatic = true, stillDue)
                 } else {
                     test.backgroundScope.launch {
                         delay(pauseBeforeRequestMs)
-                        queue.request(null, automatic = true)
+                        queue.request(null, automatic = true, stillDue)
                     }
                 }
             }

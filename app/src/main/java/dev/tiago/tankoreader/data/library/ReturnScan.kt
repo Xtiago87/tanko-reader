@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Decides when coming back to the app scans the library (issue #56). A return never starts a scan
  * beside a running one, nor less than [MIN_INTERVAL_MS] after the last full scan ended. A return
  * that comes too early is not lost, because the user may have just saved a file: one scan waits for
- * the interval, however many times the app was left meanwhile. It is dropped if another full scan
- * starts first or the app is left again (the next return asks again).
+ * the interval, however many times the app was left meanwhile. It is dropped if another full scan,
+ * manual or automatic, starts first, or the app is left again (the next return asks again).
  *
  * [onBackground] and [onForeground] are called from the main thread; [now] is a clock in millis.
  */
@@ -22,7 +22,7 @@ class ReturnScan(
     private val scope: CoroutineScope,
     private val state: StateFlow<ScanState>,
     private val now: () -> Long,
-    private val requestScan: () -> Unit,
+    private val requestScan: (stillDue: () -> Boolean) -> Unit,
 ) {
     /** False until the app is left once: opening it is not a return. */
     private var inBackground = false
@@ -49,7 +49,8 @@ class ReturnScan(
                 if (left <= 0) break
                 delay(left)
             }
-            requestScan()
+            // Asked again when the scan gets its turn: until then a manual one can still slip in.
+            requestScan { fullScansStarted.get() == startedBefore }
         }
     }
 

@@ -65,7 +65,9 @@ class RoomLibraryScanner @Inject constructor(
     private val queue = ScanQueue(scope) { rootId -> scan(rootId) }
     override val state: StateFlow<ScanState> = queue.state
 
-    private val returnScan = ReturnScan(scope, state, SystemClock::elapsedRealtime) { queue.request(null, automatic = true) }
+    private val returnScan = ReturnScan(scope, state, SystemClock::elapsedRealtime) { stillDue ->
+        queue.request(null, automatic = true, stillDue)
+    }
 
     private val startupScanDone = AtomicBoolean(false)
 
