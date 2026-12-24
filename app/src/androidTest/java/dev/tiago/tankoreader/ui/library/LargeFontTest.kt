@@ -10,9 +10,12 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.then
@@ -36,6 +39,8 @@ class LargeFontTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    private val phone = DpSize(411.dp, 731.dp)
 
     /** Detail pane of the tablet in landscape: 1280 minus the rail, the list and the divider. */
     private val landscapePane = DpSize(799.dp, 700.dp)
@@ -63,21 +68,7 @@ class LargeFontTest {
     @Test
     fun sectionTabsCutNoTextAt1_3AndAt2() {
         val scale = mutableFloatStateOf(1.3f)
-        compose.setContent {
-            At(DpSize(411.dp, 731.dp), scale.floatValue) {
-                LibraryContent(
-                    state = LibraryUiState.Ready(
-                        sections = LibrarySampleData.sections,
-                        selectedRootId = LibrarySampleData.MANGA_ID,
-                        content = LibrarySampleData.mangaContent,
-                        isScanning = false,
-                        selectedSeriesId = null,
-                    ),
-                    actions = LibraryActions(),
-                    layout = LibraryLayout.COMPACT,
-                )
-            }
-        }
+        compose.setContent { At(phone, scale.floatValue) { Library() } }
         for (value in listOf(1.3f, 2f)) {
             compose.runOnIdle { scale.floatValue = value }
             assertNotCut("Mangá ${LibrarySampleData.manga.seriesCount}")
@@ -85,10 +76,22 @@ class LargeFontTest {
         }
     }
 
+    /**
+     * "Lâmina do Vento" takes two lines at 2.0 and used to push the button out of the card. The name
+     * itself is hidden from semantics (the cover carries it), so this looks at what comes below it.
+     */
+    @Test
+    fun continueReadingCardKeepsItsButtonWithATwoLineNameAt2() {
+        compose.setContent { At(phone, 2f) { Library() } }
+
+        assertNotCut("47 de 52 capítulos")
+        compose.onNodeWithContentDescription("Continuar lendo").assertHeightIsAtLeast(40.dp).assertIsDisplayed()
+    }
+
     @Test
     fun onboardingFolderExampleCutsNoTextAt2() {
         compose.setContent {
-            At(DpSize(411.dp, 731.dp), 2f) {
+            At(phone, 2f) {
                 OnboardingScreen(
                     folders = LibraryFoldersUiState(loading = false),
                     onAddFolder = {},
@@ -149,6 +152,19 @@ class LargeFontTest {
             DeviceConfigurationOverride.ForcedSize(size) then DeviceConfigurationOverride.FontScale(fontScale),
         ) { LibraryPreviewTheme(content = content) }
     }
+
+    @Composable
+    private fun Library() = LibraryContent(
+        state = LibraryUiState.Ready(
+            sections = LibrarySampleData.sections,
+            selectedRootId = LibrarySampleData.MANGA_ID,
+            content = LibrarySampleData.mangaContent,
+            isScanning = false,
+            selectedSeriesId = null,
+        ),
+        actions = LibraryActions(),
+        layout = LibraryLayout.COMPACT,
+    )
 
     @Composable
     private fun Series() = SeriesBody(

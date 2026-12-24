@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -372,7 +373,10 @@ private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, on
 // "Continuar lendo"
 // ---------------------------------------------------------------------------------------------
 
-/** Big resume card (01, 02a): cover + position, name, chapter progress, "Continuar". */
+/**
+ * Big resume card (01, 02a): cover + position, name, chapter progress, "Continuar". As tall as the
+ * cover; grows with the system font so the button never leaves the card.
+ */
 @Composable
 private fun ContinueHero(
     entry: ContinueReading,
@@ -398,7 +402,7 @@ private fun ContinueHero(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .height(coverWidth * 1.5f)
+                .heightIn(min = coverWidth * 1.5f)
                 .padding(vertical = 2.dp),
         ) {
             Text(
@@ -437,6 +441,8 @@ private fun ContinueHero(
                 contentDescription = stringResource(R.string.library_continue_reading),
                 small = true,
                 tonal = tonal,
+                // The spacer above is gone when large text outgrows the cover.
+                modifier = if (LocalDensity.current.fontScale > 1f) Modifier.padding(top = Spacing.space2) else Modifier,
             )
         }
     }
