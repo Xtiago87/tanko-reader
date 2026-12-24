@@ -41,9 +41,9 @@ class GroupViewModelTest {
             .map(LibraryItem::Series)
         library.groups.value = mapOf(
             1L to GroupDetail(
-                summary = GroupSummary(1, "Demolidor", 3, 30, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
+                summary = GroupSummary(1, "Capitã Aurora", 3, 30, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
                 sectionName = "HQ",
-                breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Demolidor")),
+                breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
             ),
@@ -70,9 +70,9 @@ class GroupViewModelTest {
         val children = listOf(Samples.summary(11, "Arco 1"), Samples.summary(12, "Arco 2")).map(LibraryItem::Series)
         val state = GroupUiState.Ready(
             detail = GroupDetail(
-                summary = GroupSummary(1, "Demolidor", 2, 20, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
+                summary = GroupSummary(1, "Capitã Aurora", 2, 20, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
                 sectionName = "HQ",
-                breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Demolidor")),
+                breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
             ),
@@ -102,9 +102,9 @@ class GroupViewModelTest {
     }
 
     private fun group(seriesIds: List<Long>) = GroupDetail(
-        summary = GroupSummary(1, "Demolidor", seriesIds.size, 30, seriesIds, 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
+        summary = GroupSummary(1, "Capitã Aurora", seriesIds.size, 30, seriesIds, 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
         sectionName = "HQ",
-        breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Demolidor")),
+        breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
         children = seriesIds.map { LibraryItem.Series(Samples.summary(it)) },
         direction = ReadingDirection.LTR,
     )

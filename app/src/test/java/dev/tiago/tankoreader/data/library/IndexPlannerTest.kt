@@ -47,20 +47,20 @@ class IndexPlannerTest {
 
     @Test
     fun `first scan inserts everything, folders dated and files not marked new`() {
-        val found = listOf(group("Demolidor", series("Arco X", file("v1"), file("v2"))))
+        val found = listOf(group("Capitã Aurora", series("Arco 1", file("v1"), file("v2"))))
 
         val plan = planner.plan(rootId = 1, found = found, existingFolders = emptyList(), existingDocuments = emptyList(), firstScan = true, now = 500)
 
-        assertEquals(listOf("uri/Demolidor", "uri/Arco X"), plan.folderWrites.map { it.row.documentUri })
-        assertEquals(listOf(null, "uri/Demolidor"), plan.folderWrites.map { it.parentUri })
+        assertEquals(listOf("uri/Capitã Aurora", "uri/Arco 1"), plan.folderWrites.map { it.row.documentUri })
+        assertEquals(listOf(null, "uri/Capitã Aurora"), plan.folderWrites.map { it.parentUri })
         assertTrue(plan.folderWrites.all { it.row.addedAt == 500L && it.row.id == 0L })
         assertEquals(listOf(0L, 0L), plan.documentWrites.map { it.row.addedAt })
-        assertEquals("uri/Arco X", plan.documentWrites.first().folderUri)
+        assertEquals("uri/Arco 1", plan.documentWrites.first().folderUri)
     }
 
     @Test
     fun `rescan without changes writes nothing`() {
-        val found = listOf(group("Demolidor", series("Arco X", file("v1"))), series("Kaiju", file("c1")))
+        val found = listOf(group("Capitã Aurora", series("Arco 1", file("v1"))), series("Lâmina do Vento", file("c1")))
         val first = planner.plan(1, found, emptyList(), emptyList(), firstScan = true, now = 500)
         val (folders, documents) = apply(first, emptyList(), emptyList())
 
@@ -71,11 +71,11 @@ class IndexPlannerTest {
 
     @Test
     fun `rescan marks new files and new folders with the scan time`() {
-        val (folders, documents) = apply(planner.plan(1, listOf(series("Kaiju", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
+        val (folders, documents) = apply(planner.plan(1, listOf(series("Lâmina do Vento", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
 
         val plan = planner.plan(
             rootId = 1,
-            found = listOf(series("Kaiju", file("c1"), file("c2")), series("Lâmina", file("l1"))),
+            found = listOf(series("Lâmina do Vento", file("c1"), file("c2")), series("Lâmina", file("l1"))),
             existingFolders = folders,
             existingDocuments = documents,
             firstScan = false,
@@ -89,11 +89,11 @@ class IndexPlannerTest {
 
     @Test
     fun `changed file is rewritten and loses its page count`() {
-        val (folders, documents) = apply(planner.plan(1, listOf(series("Kaiju", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
+        val (folders, documents) = apply(planner.plan(1, listOf(series("Lâmina do Vento", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
         val withPages = documents.map { it.copy(pageCount = 30) }
 
-        val same = planner.plan(1, listOf(series("Kaiju", file("c1"))), folders, withPages, false, 900)
-        val changed = planner.plan(1, listOf(series("Kaiju", file("c1", size = 99))), folders, withPages, false, 900)
+        val same = planner.plan(1, listOf(series("Lâmina do Vento", file("c1"))), folders, withPages, false, 900)
+        val changed = planner.plan(1, listOf(series("Lâmina do Vento", file("c1", size = 99))), folders, withPages, false, 900)
 
         assertTrue(same.isEmpty)
         val write = changed.documentWrites.single().row
@@ -105,19 +105,19 @@ class IndexPlannerTest {
 
     @Test
     fun `removed files and folders are deleted and their uris reported`() {
-        val found = listOf(group("Demolidor", series("Arco X", file("v1")), series("Arco Y", file("y1"))), series("Kaiju", file("c1"), file("c2")))
+        val found = listOf(group("Capitã Aurora", series("Arco 1", file("v1")), series("Arco 2", file("y1"))), series("Lâmina do Vento", file("c1"), file("c2")))
         val (folders, documents) = apply(planner.plan(1, found, emptyList(), emptyList(), true, 500), emptyList(), emptyList())
 
         val plan = planner.plan(
             rootId = 1,
-            found = listOf(group("Demolidor", series("Arco X", file("v1"))), series("Kaiju", file("c1"))),
+            found = listOf(group("Capitã Aurora", series("Arco 1", file("v1"))), series("Lâmina do Vento", file("c1"))),
             existingFolders = folders,
             existingDocuments = documents,
             firstScan = false,
             now = 900,
         )
 
-        assertEquals(listOf(folders.single { it.documentUri == "uri/Arco Y" }.id), plan.folderIdsToDelete)
+        assertEquals(listOf(folders.single { it.documentUri == "uri/Arco 2" }.id), plan.folderIdsToDelete)
         assertEquals(setOf("uri/y1", "uri/c2"), plan.removedDocumentUris.toSet())
         assertEquals(2, plan.documentIdsToDelete.size)
         assertTrue(plan.folderWrites.isEmpty() && plan.documentWrites.isEmpty())
@@ -129,7 +129,7 @@ class IndexPlannerTest {
 
         val plan = planner.plan(
             rootId = 1,
-            found = listOf(series("Kaiju", file("c1")), series("Mangá", file("oneshot"), loose = true)),
+            found = listOf(series("Lâmina do Vento", file("c1")), series("Mangá", file("oneshot"), loose = true)),
             existingFolders = folders,
             existingDocuments = documents,
             firstScan = false,
@@ -137,7 +137,7 @@ class IndexPlannerTest {
         )
         val (newFolders, newDocuments) = apply(plan, folders, documents)
 
-        assertEquals(setOf("uri/Kaiju", LooseSeries.uri("uri/Mangá")), newFolders.map { it.documentUri }.toSet())
+        assertEquals(setOf("uri/Lâmina do Vento", LooseSeries.uri("uri/Mangá")), newFolders.map { it.documentUri }.toSet())
         val oneshot = newDocuments.single { it.documentUri == "uri/oneshot" }
         assertEquals(newFolders.single { LooseSeries.isLoose(it.documentUri) }.id, oneshot.folderId)
         assertEquals(documents.single().id, oneshot.id) // same row: progress and "NOVO" state are kept
@@ -147,11 +147,11 @@ class IndexPlannerTest {
 
     @Test
     fun `stale sort key is rewritten without removing files or losing progress`() {
-        val (folders, documents) = apply(planner.plan(1, listOf(series("Kaiju", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
+        val (folders, documents) = apply(planner.plan(1, listOf(series("Lâmina do Vento", file("c1"))), emptyList(), emptyList(), true, 500), emptyList(), emptyList())
         // An index written before the key ignored ".pdf" (issue #41).
         val stale = documents.map { it.copy(sortKey = "c01.pdf", pageCount = 30) }
 
-        val plan = planner.plan(1, listOf(series("Kaiju", file("c1"))), folders, stale, false, 900)
+        val plan = planner.plan(1, listOf(series("Lâmina do Vento", file("c1"))), folders, stale, false, 900)
         val write = plan.documentWrites.single().row
 
         assertEquals(NaturalOrder.sortKey("c1"), write.sortKey)

@@ -35,8 +35,8 @@ class RoomReadingSettingsRepositoryTest {
         roots.put(LibraryRoot(id = 1, treeUri = "tree:manga", displayName = "Mangá", position = 0, defaultDirection = direction))
         folders.put(
             Folder(
-                id = 10, rootId = 1, parentId = null, documentUri = "doc:kaiju", name = "Kaiju",
-                kind = FolderKind.SERIES, sortKey = "kaiju", lastModified = 0,
+                id = 10, rootId = 1, parentId = null, documentUri = "doc:lamina", name = "Lâmina do Vento",
+                kind = FolderKind.SERIES, sortKey = "lamina do vento", lastModified = 0,
             ),
         )
     }
@@ -67,8 +67,8 @@ class RoomReadingSettingsRepositoryTest {
         repository.setMode(10, ReadingMode.VERTICAL)
 
         assertEquals(
-            SeriesSettings("doc:kaiju", ReadingDirection.LTR, ReadingMode.VERTICAL, FitMode.WIDTH),
-            settings.rows["doc:kaiju"],
+            SeriesSettings("doc:lamina", ReadingDirection.LTR, ReadingMode.VERTICAL, FitMode.WIDTH),
+            settings.rows["doc:lamina"],
         )
         val effective = repository.observeSeriesSettings(10).first()!!.effective
         assertEquals(ReadingSettings(ReadingDirection.LTR, ReadingMode.VERTICAL, FitMode.WIDTH), effective)
