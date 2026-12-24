@@ -188,6 +188,9 @@ internal fun VerticalReader(
             StripPosition.onCard(items, state.pageCount, hasNext, atEnd(items), userScrolled)
         }
     }
+    fun cardRowsShown() = StripPosition.cardRowsShown(slots(), state.pageCount, viewport.height)
+    // The card shows its text as soon as it comes in; it opens the next chapter only when reached (above).
+    val cardShown by remember(listState, viewport) { derivedStateOf { cardRowsShown() > 0 } }
     LaunchedEffect(listState, hasNext, viewport) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { cardReached },
@@ -371,9 +374,9 @@ internal fun VerticalReader(
                             next = next,
                             seriesName = state.document.seriesName,
                             direction = state.settings.direction,
-                            // Black until the user reaches it (a short last page leaves it in view on opening).
-                            visible = cardReached,
+                            visible = cardShown,
                             onCenterTap = onCenterTap,
+                            shownRows = ::cardRowsShown,
                         )
                     }
                 }

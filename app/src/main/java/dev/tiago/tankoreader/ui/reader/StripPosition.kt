@@ -49,4 +49,17 @@ internal object StripPosition {
     /** The reader is on the "Próximo" card: the user scrolled ([userScrolled]) to the end of the list, where the card is. */
     fun onCard(items: List<StripSlot>, pageCount: Int, hasNext: Boolean, atEnd: Boolean, userScrolled: Boolean): Boolean =
         hasNext && userScrolled && atEnd && items.any { it.index == pageCount }
+
+    /** Rows of the "Próximo" card (the item after the pages) that are on screen at 1x; 0 when it is off screen. */
+    fun cardRowsShown(items: List<StripSlot>, pageCount: Int, viewportHeight: Int): Int {
+        val card = items.firstOrNull { it.index == pageCount } ?: return 0
+        return (viewportHeight - card.top).coerceIn(0, card.size)
+    }
+
+    /**
+     * Top of the card's text, in the card, with [shown] rows of the card on screen: in the middle of
+     * them, so a strip that stops halfway never leaves a black area without text (issue #60). When
+     * they are too few for the text it stays [minTop] below the page and comes in with the card.
+     */
+    fun cardTextTop(shown: Int, textHeight: Int, minTop: Int): Int = ((shown - textHeight) / 2).coerceAtLeast(minTop)
 }
