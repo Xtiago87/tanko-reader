@@ -1,6 +1,6 @@
 package dev.tiago.tankoreader.domain.model
 
-/** One crumb of the path from the section to a folder: "HQ › Demolidor" (mockup 04). */
+/** One crumb of the path from the section to a folder: "HQ › Capitã Aurora" (mockup 04). */
 data class Breadcrumb(
     /** Null for the section (root) crumb. */
     val folderId: Long?,

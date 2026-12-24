@@ -65,19 +65,19 @@ class ReadingSettingsViewModelTest {
 
     @Test
     fun `ready state combines series settings and the global lock`() = runTest {
-        settings.current.value = kaiju()
+        settings.current.value = laminaDoVento()
         val (vm, prefs) = viewModel()
 
         vm.setLockOrientation(true)
 
         val state = vm.uiState.first { it is ReadingSettingsUiState.Ready && it.lockOrientation } as ReadingSettingsUiState.Ready
-        assertEquals(kaiju(), state.settings)
+        assertEquals(laminaDoVento(), state.settings)
         assertTrue(prefs.preferences.first().lockOrientation)
     }
 
     @Test
     fun `choices and restore go to the repository for this series`() = runTest {
-        settings.current.value = kaiju()
+        settings.current.value = laminaDoVento()
         val (vm, _) = viewModel()
 
         vm.setDirection(ReadingDirection.LTR)
@@ -87,10 +87,10 @@ class ReadingSettingsViewModelTest {
         vm.uiState.first { it is ReadingSettingsUiState.Ready && it.settings.effective == expected }
 
         vm.restore()
-        vm.uiState.first { it is ReadingSettingsUiState.Ready && it.settings == kaiju() }
+        vm.uiState.first { it is ReadingSettingsUiState.Ready && it.settings == laminaDoVento() }
     }
 
-    private fun kaiju() = SeriesReadingSettings(
+    private fun laminaDoVento() = SeriesReadingSettings(
         seriesFolderId = 10,
         sectionName = "Mangá",
         sectionDefault = ReadingSettings(direction = ReadingDirection.RTL),

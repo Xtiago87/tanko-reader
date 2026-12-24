@@ -30,7 +30,7 @@ private fun SampleSeries(state: SeriesUiState) {
 @Composable
 private fun SeriesScreenPreview() {
     LibraryPreviewTheme {
-        SampleSeries(SeriesUiState.Ready(LibrarySampleData.kaijuDetail, LibrarySampleData.kaijuSettings))
+        SampleSeries(SeriesUiState.Ready(LibrarySampleData.laminaDoVentoDetail, LibrarySampleData.laminaDoVentoSettings))
     }
 }
 
@@ -38,7 +38,7 @@ private fun SeriesScreenPreview() {
 @PhonePreview
 @Composable
 private fun SeriesVolumesPreview() {
-    val detail = LibrarySampleData.kaijuDetail
+    val detail = LibrarySampleData.laminaDoVentoDetail
     val notStarted = detail.copy(
         summary = detail.summary.copy(
             name = "Hanami",
@@ -53,7 +53,7 @@ private fun SeriesVolumesPreview() {
             c.copy(title = "Vol %02d".format(i + 1), state = dev.tiago.tankoreader.domain.model.ChapterState.Unread, pageCount = null)
         },
     )
-    val settings = LibrarySampleData.kaijuSettings.copy(modeOverride = ReadingMode.VERTICAL)
+    val settings = LibrarySampleData.laminaDoVentoSettings.copy(modeOverride = ReadingMode.VERTICAL)
     LibraryPreviewTheme {
         SampleSeries(SeriesUiState.Ready(notStarted, settings, ChapterOrder.DESCENDING))
     }

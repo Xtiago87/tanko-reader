@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -312,14 +314,14 @@ private fun SeriesOverline(text: String, actions: LibraryActions, modifier: Modi
 
 /**
  * Section tabs (design-tokens.md §6): titleLarge, active onSurface + 16×2 accent line, count in
- * superscript. Each tab is 48 dp tall (touch target), the content at the bottom as in the mockups.
+ * superscript. Each tab is at least 48 dp tall (touch target) and grows with the system font; the
+ * content sits at the bottom as in the mockups.
  */
 @Composable
 private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, onSelect: (Long) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.space4),
         horizontalArrangement = Arrangement.spacedBy(Spacing.space6),
@@ -330,7 +332,7 @@ private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, on
             val faint = TankoTheme.colors.onSurfaceFaint
             Column(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(section.rootId) })
                     .padding(bottom = 4.dp),
                 verticalArrangement = Arrangement.Bottom,
@@ -371,7 +373,10 @@ private fun SectionTabs(sections: List<LibrarySection>, selectedRootId: Long, on
 // "Continuar lendo"
 // ---------------------------------------------------------------------------------------------
 
-/** Big resume card (01, 02a): cover + position, name, chapter progress, "Continuar". */
+/**
+ * Big resume card (01, 02a): cover + position, name, chapter progress, "Continuar". As tall as the
+ * cover; grows with the system font so the button never leaves the card.
+ */
 @Composable
 private fun ContinueHero(
     entry: ContinueReading,
@@ -397,7 +402,7 @@ private fun ContinueHero(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .height(coverWidth * 1.5f)
+                .heightIn(min = coverWidth * 1.5f)
                 .padding(vertical = 2.dp),
         ) {
             Text(
@@ -436,6 +441,8 @@ private fun ContinueHero(
                 contentDescription = stringResource(R.string.library_continue_reading),
                 small = true,
                 tonal = tonal,
+                // The spacer above is gone when large text outgrows the cover.
+                modifier = if (LocalDensity.current.fontScale > 1f) Modifier.padding(top = Spacing.space2) else Modifier,
             )
         }
     }

@@ -23,7 +23,7 @@ class FolderClassifierTest {
 
     @Test
     fun `folder with pdfs is a series in natural order`() {
-        val result = classifier.classify(folder("Kaiju", pdf("cap 10.pdf"), pdf("cap 2.pdf"), pdf("Cap 1.PDF")))!!
+        val result = classifier.classify(folder("Lâmina do Vento", pdf("cap 10.pdf"), pdf("cap 2.pdf"), pdf("Cap 1.PDF")))!!
 
         assertEquals(FolderKind.SERIES, result.kind)
         assertEquals(listOf("Cap 1.PDF", "cap 2.pdf", "cap 10.pdf"), result.documents.map { it.name })
@@ -36,16 +36,16 @@ class FolderClassifierTest {
         val root = folder(
             "HQ",
             folder("Capitã Aurora", folder("Arco 10", pdf("vol 1.pdf")), folder("Arco 2", pdf("vol 1.pdf"))),
-            folder("Saga", folder("Parte 1", folder("Livro A", pdf("a.pdf")))),
+            folder("Trilogia", folder("Parte 1", folder("Livro A", pdf("a.pdf")))),
         )
 
         val top = classifier.classifyRoot(root)
 
-        assertEquals(listOf("Capitã Aurora", "Saga"), top.map { it.name })
-        val demolidor = top[0]
-        assertEquals(FolderKind.GROUP, demolidor.kind)
-        assertEquals(listOf("Arco 2", "Arco 10"), demolidor.children.map { it.name })
-        assertTrue(demolidor.children.all { it.kind == FolderKind.SERIES })
+        assertEquals(listOf("Capitã Aurora", "Trilogia"), top.map { it.name })
+        val capitaAurora = top[0]
+        assertEquals(FolderKind.GROUP, capitaAurora.kind)
+        assertEquals(listOf("Arco 2", "Arco 10"), capitaAurora.children.map { it.name })
+        assertTrue(capitaAurora.children.all { it.kind == FolderKind.SERIES })
         val livro = top[1].children.single().children.single()
         assertEquals(FolderKind.GROUP, top[1].children.single().kind)
         assertEquals(FolderKind.SERIES, livro.kind)
@@ -54,24 +54,24 @@ class FolderClassifierTest {
 
     @Test
     fun `folders without any pdf are left out`() {
-        val root = folder("Mangá", folder("Vazia"), folder("Só imagens", pdf("capa.jpg", "image/jpeg")), folder("Kaiju", pdf("1.pdf")))
+        val root = folder("Mangá", folder("Vazia"), folder("Só imagens", pdf("capa.jpg", "image/jpeg")), folder("Lâmina do Vento", pdf("1.pdf")))
 
-        assertEquals(listOf("Kaiju"), classifier.classifyRoot(root).map { it.name })
+        assertEquals(listOf("Lâmina do Vento"), classifier.classifyRoot(root).map { it.name })
         assertNull(classifier.classify(folder("Grupo vazio", folder("Vazia"))))
     }
 
     @Test
     fun `folder whose subfolders are all empty is a series`() {
-        val result = classifier.classify(folder("Kaiju", folder(".thumbnails"), folder("Vazia"), pdf("1.pdf")))!!
+        val result = classifier.classify(folder("Lâmina do Vento", folder(".thumbnails"), folder("Vazia"), pdf("1.pdf")))!!
 
         assertEquals(FolderKind.SERIES, result.kind)
-        assertEquals(FolderKey("dir:Kaiju"), result.key)
+        assertEquals(FolderKey("dir:Lâmina do Vento"), result.key)
     }
 
     @Test
     fun `hidden entries and unsupported files are ignored`() {
         val result = classifier.classify(
-            folder("Kaiju", pdf(".escondido.pdf"), pdf("notas.txt", "text/plain"), pdf("cap 1.pdf"), folder(".cache", pdf("x.pdf"))),
+            folder("Lâmina do Vento", pdf(".escondido.pdf"), pdf("notas.txt", "text/plain"), pdf("cap 1.pdf"), folder(".cache", pdf("x.pdf"))),
         )!!
 
         assertEquals(FolderKind.SERIES, result.kind)
@@ -91,34 +91,34 @@ class FolderClassifierTest {
 
     @Test
     fun `mixed folder is a group with an Avulsos series last`() {
-        val demolidor = folder("Demolidor", pdf("Especial.pdf"), folder("Arco X", pdf("vol 1.pdf")), folder("Arco Z", pdf("vol 1.pdf")))
+        val capitaAurora = folder("Capitã Aurora", pdf("Especial.pdf"), folder("Arco 1", pdf("vol 1.pdf")), folder("Arco 3", pdf("vol 1.pdf")))
 
-        val result = classifier.classify(demolidor)!!
+        val result = classifier.classify(capitaAurora)!!
 
         assertEquals(FolderKind.GROUP, result.kind)
-        assertEquals(listOf("Arco X", "Arco Z", "Avulsos"), result.children.map { it.name })
+        assertEquals(listOf("Arco 1", "Arco 3", "Avulsos"), result.children.map { it.name })
         val avulsos = result.children.last()
         assertEquals(FolderKind.SERIES, avulsos.kind)
-        assertEquals(FolderKey("dir:Demolidor", loose = true), avulsos.key)
+        assertEquals(FolderKey("dir:Capitã Aurora", loose = true), avulsos.key)
         assertEquals(listOf("Especial.pdf"), avulsos.documents.map { it.name })
     }
 
     @Test
     fun `root with only pdfs is a series named after the root`() {
-        val top = classifier.classifyRoot(folder("Kaiju", pdf("cap 2.pdf"), pdf("cap 1.pdf")))
+        val top = classifier.classifyRoot(folder("Lâmina do Vento", pdf("cap 2.pdf"), pdf("cap 1.pdf")))
 
         val series = top.single()
-        assertEquals("Kaiju", series.name)
+        assertEquals("Lâmina do Vento", series.name)
         assertEquals(FolderKind.SERIES, series.kind)
-        assertEquals(FolderKey("dir:Kaiju"), series.key)
+        assertEquals(FolderKey("dir:Lâmina do Vento"), series.key)
         assertEquals(listOf("cap 1.pdf", "cap 2.pdf"), series.documents.map { it.name })
     }
 
     @Test
     fun `root with subfolders and loose pdfs gets Avulsos at the end of the section`() {
-        val top = classifier.classifyRoot(folder("Mangá", pdf("oneshot.pdf"), folder("Zeta", pdf("1.pdf")), folder("Kaiju", pdf("1.pdf"))))
+        val top = classifier.classifyRoot(folder("Mangá", pdf("oneshot.pdf"), folder("Zeta", pdf("1.pdf")), folder("Lâmina do Vento", pdf("1.pdf"))))
 
-        assertEquals(listOf("Kaiju", "Zeta", "Avulsos"), top.map { it.name })
+        assertEquals(listOf("Lâmina do Vento", "Zeta", "Avulsos"), top.map { it.name })
         assertEquals(FolderKey("dir:Mangá", loose = true), top.last().key)
     }
 

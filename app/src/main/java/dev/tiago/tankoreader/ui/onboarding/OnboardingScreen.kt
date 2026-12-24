@@ -271,7 +271,8 @@ private fun FolderTree(modifier: Modifier = Modifier) {
     Column(modifier) {
         lines.forEach { (left, right) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(left, style = mono, color = faint, modifier = Modifier.weight(1f), maxLines = 1)
+                // Wraps with large system fonts, so the example never loses its end.
+                Text(left, style = mono, color = faint, modifier = Modifier.weight(1f))
                 Text(right, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp), color = faint)
             }
         }

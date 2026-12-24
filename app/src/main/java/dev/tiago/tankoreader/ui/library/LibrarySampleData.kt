@@ -29,16 +29,16 @@ import dev.tiago.tankoreader.domain.model.SeriesStatus
 import dev.tiago.tankoreader.domain.model.SeriesSummary
 
 /**
- * Sample library for the @Preview functions, mirroring the mockups (Kaiju, Hanami, Demolidor...).
+ * Sample library for the @Preview functions, mirroring the mockups (Lâmina do Vento, Hanami, Capitã Aurora...).
  * Never used by the running app.
  */
 internal object LibrarySampleData {
 
     const val MANGA_ID = 1L
     const val HQ_ID = 2L
-    const val KAIJU_ID = 101L
+    const val LAMINA_DO_VENTO_ID = 101L
     const val HANAMI_ID = 102L
-    const val DEMOLIDOR_ID = 201L
+    const val CAPITA_AURORA_ID = 201L
 
     val manga = LibrarySection(MANGA_ID, "Mangá", 10, ReadingDirection.RTL, accessible = true)
     val hq = LibrarySection(HQ_ID, "HQ", 6, ReadingDirection.LTR, accessible = true)
@@ -74,11 +74,11 @@ internal object LibrarySampleData {
     private fun resume(documentId: Long, title: String, page: Int, count: Int) =
         ResumePoint(documentId, title, page - 1, count, page.toFloat() / count)
 
-    val kaiju = series(KAIJU_ID, "Kaiju", 47, 52, resume = resume(1047, "Cap 47", 12, 38))
+    val laminaDoVento = series(LAMINA_DO_VENTO_ID, "Lâmina do Vento", 47, 52, resume = resume(1047, "Cap 47", 12, 38))
     val hanami = series(HANAMI_ID, "Hanami", 3, 8, ChapterUnit.VOLUME, resume = resume(1203, "Vol 3", 88, 144))
     val oni = series(103, "Oni no Mori", 9, 41, resume = resume(1309, "Cap 9", 4, 40))
-    val naruto = series(104, "Naruto", 72, 72)
-    val lamina = series(105, "Lâmina Azul", 0, 24, isNew = true)
+    val nuvem = series(104, "Nuvem de Papel", 72, 72)
+    val laminaAzul = series(105, "Lâmina Azul", 0, 24, isNew = true)
     val sora = series(106, "Sora", 0, 12)
     val fumaca = series(107, "Fumaça", 0, 16)
     val mare = series(108, "Maré Vermelha", 11, 20, resume = resume(1411, "Cap 11", 3, 30))
@@ -88,26 +88,26 @@ internal object LibrarySampleData {
     val mangaContent = SectionContent(
         section = manga,
         continueReading = listOf(
-            ContinueReading(kaiju, kaiju.resume!!, 3),
+            ContinueReading(laminaDoVento, laminaDoVento.resume!!, 3),
             ContinueReading(hanami, hanami.resume!!, 2),
             ContinueReading(oni, oni.resume!!, 1),
         ),
-        items = listOf(fumaca, hanami, kaiju, lamina, mare, naruto, kobe, oni, sora, yoru).map(LibraryItem::Series),
+        items = listOf(fumaca, hanami, laminaAzul, laminaDoVento, mare, nuvem, kobe, oni, sora, yoru).map(LibraryItem::Series),
     )
 
-    // HQ: a group (Demolidor, with "Avulsos" last, decision 7) and loose series.
-    private val arc1 = series(211, "Arco 1 — Cidade Cega", 6, 6, ChapterUnit.VOLUME)
+    // HQ: a group (Capitã Aurora, with "Avulsos" last, decision 7) and loose series.
+    private val arc1 = series(211, "Arco 1 — Cidade Alta", 6, 6, ChapterUnit.VOLUME)
     val arc2 = series(
-        212, "Arco 2 — Inferno na Cozinha", 4, 7, ChapterUnit.VOLUME,
+        212, "Arco 2 — Tempestade de Vidro", 4, 7, ChapterUnit.VOLUME,
         resume = resume(2124, "vol 4", 17, 30),
     )
     private val arc3 = series(213, "Arco 3 — Sinos de Ferro", 0, 5, ChapterUnit.VOLUME)
     private val arc4 = series(214, "Arco 4 — Tribunal Noturno", 0, 6, ChapterUnit.VOLUME)
     private val avulsos = series(215, "Avulsos", 0, 2, ChapterUnit.VOLUME)
 
-    val demolidor = GroupSummary(
-        folderId = DEMOLIDOR_ID,
-        name = "Demolidor",
+    val capitaAurora = GroupSummary(
+        folderId = CAPITA_AURORA_ID,
+        name = "Capitã Aurora",
         childCount = 5,
         documentCount = 26,
         coverSeriesIds = listOf(212, 213, 214),
@@ -117,10 +117,10 @@ internal object LibrarySampleData {
         unit = ChapterUnit.VOLUME,
     )
 
-    val demolidorDetail = GroupDetail(
-        summary = demolidor,
+    val capitaAuroraDetail = GroupDetail(
+        summary = capitaAurora,
         sectionName = "HQ",
-        breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(DEMOLIDOR_ID, "Demolidor")),
+        breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(CAPITA_AURORA_ID, "Capitã Aurora")),
         children = listOf(arc1, arc2, arc3, arc4, avulsos).map(LibraryItem::Series),
         direction = ReadingDirection.LTR,
     )
@@ -129,26 +129,26 @@ internal object LibrarySampleData {
         section = hq,
         continueReading = listOf(ContinueReading(arc2, arc2.resume!!, 1)),
         items = listOf(
-            LibraryItem.Group(demolidor),
+            LibraryItem.Group(capitaAurora),
             LibraryItem.Series(series(221, "Cinza", 2, 6, ChapterUnit.VOLUME, resume = resume(2212, "Vol 2", 5, 60))),
-            LibraryItem.Series(series(222, "Vigilante", 0, 4, ChapterUnit.VOLUME, isNew = true)),
+            LibraryItem.Series(series(222, "Farol Noturno", 0, 4, ChapterUnit.VOLUME, isNew = true)),
         ),
     )
 
     /** Section whose root is a folder of PDFs only: a single series with the folder name (decision 7). */
-    val singleSeriesSection = LibrarySection(3, "Kaiju", 1, ReadingDirection.RTL, accessible = true)
+    val singleSeriesSection = LibrarySection(3, "Lâmina do Vento", 1, ReadingDirection.RTL, accessible = true)
     val singleSeriesContent = SectionContent(
         section = singleSeriesSection,
         continueReading = emptyList(),
-        items = listOf(LibraryItem.Series(series(301, "Kaiju", 0, 52, isNew = false))),
+        items = listOf(LibraryItem.Series(series(301, "Lâmina do Vento", 0, 52, isNew = false))),
     )
 
     val emptyContent = SectionContent(manga.copy(seriesCount = 0), emptyList(), emptyList())
 
-    val kaijuDetail = SeriesDetail(
-        summary = kaiju,
+    val laminaDoVentoDetail = SeriesDetail(
+        summary = laminaDoVento,
         sectionName = "Mangá",
-        breadcrumbs = listOf(Breadcrumb(null, "Mangá"), Breadcrumb(KAIJU_ID, "Kaiju")),
+        breadcrumbs = listOf(Breadcrumb(null, "Mangá"), Breadcrumb(LAMINA_DO_VENTO_ID, "Lâmina do Vento")),
         totalPages = 1986,
         chapters = (1..52).map { n ->
             val pages = listOf(38, 36, 40, 34, 38, 42, 36)[n % 7]
@@ -167,20 +167,20 @@ internal object LibrarySampleData {
         },
     )
 
-    val kaijuSettings = SeriesReadingSettings(
-        seriesFolderId = KAIJU_ID,
+    val laminaDoVentoSettings = SeriesReadingSettings(
+        seriesFolderId = LAMINA_DO_VENTO_ID,
         sectionName = "Mangá",
         sectionDefault = ReadingSettings(direction = ReadingDirection.RTL),
         fitOverride = FitMode.PAGE,
     )
 
-    /** Arc 2 of Demolidor, the series in the detail pane of the HQ section (02b). */
+    /** Arc 2 of Capitã Aurora, the series in the detail pane of the HQ section (02b). */
     val arc2Detail = SeriesDetail(
         summary = arc2,
         sectionName = "HQ",
         breadcrumbs = listOf(
             Breadcrumb(null, "HQ"),
-            Breadcrumb(DEMOLIDOR_ID, "Demolidor"),
+            Breadcrumb(CAPITA_AURORA_ID, "Capitã Aurora"),
             Breadcrumb(arc2.folderId, arc2.name),
         ),
         totalPages = 7 * 30,

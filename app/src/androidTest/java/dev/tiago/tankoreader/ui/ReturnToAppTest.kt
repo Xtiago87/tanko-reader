@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -97,7 +98,7 @@ class ReturnToAppTest {
     fun returningKeepsTheScrollPosition() {
         for (i in 2..40) addChapter("Série %02d".format(i), "Cap 01.pdf")
         openLibrary()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Série 40"))
+        seriesList().performScrollToNode(hasText("Série 40"))
         compose.onNodeWithText("Série 40").assertIsDisplayed()
 
         // Longer than the 5 s the screens keep their data flowing without anyone watching.
@@ -154,8 +155,14 @@ class ReturnToAppTest {
         runBlocking { waitForScans() }
     }
 
+    // On a wide window the library has two panes: the series list, then the detail of the selected
+    // series, which repeats its name and scrolls too. The list comes first; on a phone it is the only one.
+    private fun seriesList() = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+
+    private fun seriesInList(name: String) = compose.onAllNodesWithText(name).onFirst()
+
     private fun openReaderOnPage2(chapter: String) {
-        compose.onNodeWithText("Série 01").performClick()
+        seriesInList("Série 01").performClick()
         waitForText(chapter)
         compose.onNodeWithText(chapter).performClick()
         waitUntil { savedPage("$chapter.pdf") != null || compose.onAllNodesWithText(chapter).fetchSemanticsNodes().isEmpty() }

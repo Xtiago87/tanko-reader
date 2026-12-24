@@ -56,9 +56,9 @@ class LibraryIndexTest {
 
     @Test
     fun `series summary uses the shared progress rule`() {
-        val kaiju = series("Kaiju", chapters = 4)
-        read(kaiju, 0, page = 9, at = 10)
-        read(kaiju, 1, page = 3, at = 20)
+        val laminaDoVento = series("Lâmina do Vento", chapters = 4)
+        read(laminaDoVento, 0, page = 9, at = 10)
+        read(laminaDoVento, 1, page = 3, at = 20)
 
         val summary = (index().sectionContent().items.single() as LibraryItem.Series).summary
 
@@ -75,21 +75,21 @@ class LibraryIndexTest {
     fun `NOVO - never read series with a file found by a rescan`() {
         val lamina = series("Lâmina Azul", chapters = 0)
         doc(lamina, "Cap 1.pdf", addedAt = 50)
-        series("Kaiju") // only first-scan files (addedAt = 0)
+        series("Lâmina do Vento") // only first-scan files (addedAt = 0)
 
         val items = index().sectionContent().items.associate { it.name to (it as LibraryItem.Series).summary.isNew }
 
-        assertEquals(mapOf("Kaiju" to false, "Lâmina Azul" to true), items)
+        assertEquals(mapOf("Lâmina do Vento" to false, "Lâmina Azul" to true), items)
     }
 
     @Test
     fun `NOVO - only files found after the last read count`() {
-        val kaiju = series("Kaiju", chapters = 2)
-        doc(kaiju, "Cap 3.pdf", addedAt = 100)
-        read(kaiju, 0, page = 9, at = 200)
+        val laminaDoVento = series("Lâmina do Vento", chapters = 2)
+        doc(laminaDoVento, "Cap 3.pdf", addedAt = 100)
+        read(laminaDoVento, 0, page = 9, at = 200)
         assertFalse((index().sectionContent().items.single() as LibraryItem.Series).summary.isNew)
 
-        doc(kaiju, "Cap 4.pdf", addedAt = 300)
+        doc(laminaDoVento, "Cap 4.pdf", addedAt = 300)
         assertTrue((index().sectionContent().items.single() as LibraryItem.Series).summary.isNew)
     }
 
@@ -116,15 +116,15 @@ class LibraryIndexTest {
     fun `sort by recently read puts never read last in A-Z and groups count their latest series`() {
         val a = series("Alfa")
         series("Beta")
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        val arco = series("Arco X", parent = demolidor)
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = series("Arco 1", parent = capitaAurora)
         series("Charlie")
         val zeta = series("Zeta")
         read(a, 0, page = 1, at = 100)
         read(arco, 0, page = 1, at = 300)
         read(zeta, 0, page = 1, at = 200)
 
-        assertEquals(listOf("Demolidor", "Zeta", "Alfa", "Beta", "Charlie"), topNames(SeriesSort.RECENTLY_READ))
+        assertEquals(listOf("Capitã Aurora", "Zeta", "Alfa", "Beta", "Charlie"), topNames(SeriesSort.RECENTLY_READ))
     }
 
     @Test
@@ -156,36 +156,36 @@ class LibraryIndexTest {
 
     @Test
     fun `group detail aggregates series at any depth`() {
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        val arcoX = series("Arco X", parent = demolidor, chapters = 2, prefix = "Vol")
-        val sub = folder("Extras", FolderKind.GROUP, parent = demolidor)
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco1 = series("Arco 1", parent = capitaAurora, chapters = 2, prefix = "Vol")
+        val sub = folder("Extras", FolderKind.GROUP, parent = capitaAurora)
         val extra = series("Especiais", parent = sub, chapters = 2, prefix = "Vol")
-        val arcoY = series("Arco Y", parent = demolidor, chapters = 1, prefix = "Vol")
-        read(arcoX, 0, page = 9, at = 10)
-        read(arcoX, 1, page = 9, at = 11)
+        val arco2 = series("Arco 2", parent = capitaAurora, chapters = 1, prefix = "Vol")
+        read(arco1, 0, page = 9, at = 10)
+        read(arco1, 1, page = 9, at = 11)
 
-        val group = index().group(demolidor.id)!!
+        val group = index().group(capitaAurora.id)!!
 
-        assertEquals(listOf("Arco X", "Arco Y", "Extras"), group.children.map { it.name })
+        assertEquals(listOf("Arco 1", "Arco 2", "Extras"), group.children.map { it.name })
         assertEquals(3, group.summary.childCount)
         assertEquals(5, group.summary.documentCount)
         assertEquals(2, group.summary.readCount)
         assertEquals(0.4f, group.summary.fraction)
         assertEquals(SeriesStatus.READING, group.summary.status)
         assertEquals(ChapterUnit.VOLUME, group.summary.unit)
-        assertEquals(listOf(arcoX.id, arcoY.id, extra.id), group.summary.coverSeriesIds)
-        assertEquals(listOf(Breadcrumb(null, "HQ"), Breadcrumb(demolidor.id, "Demolidor")), group.breadcrumbs)
-        assertNull(index().group(arcoX.id))
+        assertEquals(listOf(arco1.id, arco2.id, extra.id), group.summary.coverSeriesIds)
+        assertEquals(listOf(Breadcrumb(null, "HQ"), Breadcrumb(capitaAurora.id, "Capitã Aurora")), group.breadcrumbs)
+        assertNull(index().group(arco1.id))
     }
 
     @Test
     fun `group bar reaches 100 percent only when every chapter is finished`() {
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        val arcoX = series("Arco X", parent = demolidor, chapters = 2, prefix = "Vol")
-        read(arcoX, 0, page = 9, at = 10)
-        read(arcoX, 1, page = 4, at = 11)
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco1 = series("Arco 1", parent = capitaAurora, chapters = 2, prefix = "Vol")
+        read(arco1, 0, page = 9, at = 10)
+        read(arco1, 1, page = 4, at = 11)
 
-        val group = index().group(demolidor.id)!!
+        val group = index().group(capitaAurora.id)!!
 
         assertEquals(2, group.summary.readCount)
         assertEquals(0.75f, group.summary.fraction, 0.0001f)
@@ -195,13 +195,13 @@ class LibraryIndexTest {
     @Test
     fun `group and library show at most 99 percent while a chapter is in progress`() {
         // PR #44 review: 99.6% must not show as 100% before the last page.
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        val arcoX = series("Arco X", parent = demolidor, chapters = 10, prefix = "Vol")
-        (0 until 9).forEach { read(arcoX, it, page = 24, pageCount = 25, at = it.toLong()) }
-        read(arcoX, 9, page = 23, pageCount = 25, at = 20)
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco1 = series("Arco 1", parent = capitaAurora, chapters = 10, prefix = "Vol")
+        (0 until 9).forEach { read(arco1, it, page = 24, pageCount = 25, at = it.toLong()) }
+        read(arco1, 9, page = 23, pageCount = 25, at = 20)
 
-        val group = index().group(demolidor.id)!!.summary
-        val series = (index().group(demolidor.id)!!.children.single() as LibraryItem.Series).summary
+        val group = index().group(capitaAurora.id)!!.summary
+        val series = (index().group(capitaAurora.id)!!.children.single() as LibraryItem.Series).summary
 
         assertEquals(99, SeriesProgress.percent(group.fraction, group.status))
         assertEquals(99, SeriesProgress.percent(series.fraction, series.status))
@@ -209,15 +209,15 @@ class LibraryIndexTest {
 
     @Test
     fun `group counts leave out the loose series, progress keeps it`() {
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        series("Arco X", parent = demolidor, chapters = 3, prefix = "Vol")
-        val loose = folder("Avulsos", FolderKind.SERIES, parent = demolidor, uri = LooseSeries.uri("f/Demolidor"))
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        series("Arco 1", parent = capitaAurora, chapters = 3, prefix = "Vol")
+        val loose = folder("Avulsos", FolderKind.SERIES, parent = capitaAurora, uri = LooseSeries.uri("f/Capitã Aurora"))
         doc(loose, "Especial.pdf")
         read(loose, 0, page = 9, at = 10)
 
-        val group = index().group(demolidor.id)!!
+        val group = index().group(capitaAurora.id)!!
 
-        assertEquals(listOf("Arco X", "Avulsos"), group.children.map { it.name })
+        assertEquals(listOf("Arco 1", "Avulsos"), group.children.map { it.name })
         assertEquals(1, group.summary.childCount)
         assertEquals(3, group.summary.documentCount)
         assertEquals(1, group.summary.readCount)
@@ -228,8 +228,8 @@ class LibraryIndexTest {
 
     @Test
     fun `series detail lists chapters with state and total pages`() {
-        val demolidor = folder("Demolidor", FolderKind.GROUP)
-        val arco = folder("Arco X", FolderKind.SERIES, parent = demolidor)
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = folder("Arco 1", FolderKind.SERIES, parent = capitaAurora)
         doc(arco, "Vol 10.pdf", pageCount = 20)
         doc(arco, "Vol 2.pdf", pageCount = 30)
         read(arco, 0, page = 29, pageCount = 30, at = 5) // sorted: Vol 2 first
@@ -239,18 +239,18 @@ class LibraryIndexTest {
         assertEquals(listOf("Vol 2", "Vol 10"), detail.chapters.map { it.title })
         assertEquals(listOf(ChapterState.Read, ChapterState.Unread), detail.chapters.map { it.state })
         assertEquals(50, detail.totalPages)
-        assertEquals(listOf("HQ", "Demolidor", "Arco X"), detail.breadcrumbs.map { it.name })
+        assertEquals(listOf("HQ", "Capitã Aurora", "Arco 1"), detail.breadcrumbs.map { it.name })
 
         doc(arco, "Vol 11.pdf")
         assertNull(index().series(arco.id)!!.totalPages)
-        assertNull(index().series(demolidor.id))
+        assertNull(index().series(capitaAurora.id))
     }
 
     @Test
     fun `section counts series at any depth`() {
-        val g = folder("Demolidor", FolderKind.GROUP)
-        series("Arco X", parent = g)
-        series("Kaiju")
+        val g = folder("Capitã Aurora", FolderKind.GROUP)
+        series("Arco 1", parent = g)
+        series("Lâmina do Vento")
 
         assertEquals(2, index().section.seriesCount)
     }

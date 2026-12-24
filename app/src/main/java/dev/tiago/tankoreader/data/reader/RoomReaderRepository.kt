@@ -83,7 +83,7 @@ class RoomReaderRepository internal constructor(
         }
     }
 
-    /** "Mangá/Kaiju" or "HQ/Demolidor/Arco X": the root's name, then each folder down to where the file is. */
+    /** "Mangá/Lâmina do Vento" or "HQ/Capitã Aurora/Arco 1": the root's name, then each folder down to where the file is. */
     private suspend fun folderPath(seriesId: Long, rootId: Long): String {
         val names = ArrayDeque<String>()
         var folderId: Long? = seriesId

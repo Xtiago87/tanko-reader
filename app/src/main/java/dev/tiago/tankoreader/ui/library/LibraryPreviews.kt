@@ -43,7 +43,7 @@ private fun SampleLibrary(
     content: SectionContent,
     sections: List<LibrarySection> = LibrarySampleData.sections,
     scanning: Boolean = false,
-    detail: SeriesUiState.Ready = SeriesUiState.Ready(LibrarySampleData.kaijuDetail, LibrarySampleData.kaijuSettings),
+    detail: SeriesUiState.Ready = SeriesUiState.Ready(LibrarySampleData.laminaDoVentoDetail, LibrarySampleData.laminaDoVentoSettings),
 ) {
     LibraryContent(
         state = LibraryUiState.Ready(
@@ -82,7 +82,7 @@ private fun LibraryLightPreview() {
     LibraryPreviewTheme(ThemeMode.LIGHT) { SampleLibrary(LibrarySampleData.mangaContent) }
 }
 
-/** HQ section: a group (Demolidor) and loose series; on 02b the detail shows Arco 2, being read. */
+/** HQ section: a group (Capitã Aurora) and loose series; on 02b the detail shows Arco 2, being read. */
 @LibraryPreviews
 @Composable
 private fun LibraryHqPreview() {
