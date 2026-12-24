@@ -35,6 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Conferir fixtures sintéticas
+        run: python3 tools/fixtures/generate.py --check
+
       # Nas fases 0 e 1 ainda não existe projeto Android: o job passa sem fazer nada.
       - name: Detectar projeto Android
         id: detect
@@ -54,10 +57,10 @@ jobs:
         if: steps.detect.outputs.android == 'true'
         run: ./gradlew lintDebug testDebugUnitTest assembleDebug
 
-      - name: Testar verificação de assinatura com o certificado de debug
+      - name: Conferir que o APK usa a chave de debug do repositório
         if: steps.detect.outputs.android == 'true'
         run: |
-          export RELEASE_CERT_SHA256=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" \
+          export RELEASE_CERT_SHA256=$(keytool -list -v -keystore tools/debug.keystore \
             -alias androiddebugkey -storepass android | awk '/SHA256:/ {print $2}')
           bash scripts/verify-apk.sh app/build/outputs/apk/debug/app-debug.apk
 
