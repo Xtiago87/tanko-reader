@@ -23,28 +23,27 @@ Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o qu
 - **Distribuição:** só APK nas Releases do GitHub (nada de Play Store). Tag `v*` dispara `release.yml`, que gera APK assinado.
 - O projeto também é um **estudo da ferramenta Orca** (ADE com agentes em worktrees paralelos).
 
-## 3. Papéis dos agentes (sprint final)
+## 3. Papéis dos agentes
 
-| Papel | Agente | Observação |
+| Papel | Plataforma | Como trabalhar |
 |---|---|---|
-| Trabalhador (implementa) | Claude Code no Orca → **migrar para Codex** se o limite do Claude acabar | um chat por tarefa/worktree |
-| Revisor | Codex (GPT-6) | chat separado de quem implementou |
-| QA visual (emulador) | Claude (relatório detalhado) → Codex com formato detalhado se o Claude acabar | um PR por vez no emulador |
-| Cronista (diário) | Claude → Codex se necessário | só ele edita `docs/diario/` (exceto `artefatos/`) |
-
-Se for o Codex fazendo o trabalho de implementação, abra um **chat novo** para ele (o contexto vem do PR: `gh pr view N --comments`).
+| Trabalhador | Claude ou Codex | Uma sessão e um worktree por tarefa. |
+| Revisor | Claude ou Codex | Sempre outro agente em sessão separada. O autor nunca revisa o próprio PR. Um “aprovado” da mesma sessão não conta. |
+| QA visual | Claude | Relatório detalhado, um PR por vez no emulador. |
+| Cronista | Claude ou Codex | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
+| Tarefas baratas (issues e documentação) | Codex | Respeitar a exclusividade do Cronista no diário. |
 
 ## 4. Fluxo de cada PR
 
-1. `git pull` na main → worktree novo com branch no padrão (`feat/N-...`, `fix/N-...`, `design/N-...`, `docs/...`).
-2. Trabalhador implementa → PR com `Closes #N` e seção `## Registro` (o CI falha sem ela).
-3. **Revisor** (Codex) → `gh pr review N --comment` (o gh usa a mesma conta, então não dá para aprovar formalmente; o veredito vale como aprovação).
-4. Correções → **revisão restrita** só ao diff novo desde o commit revisado.
-5. **QA visual** se mexe em tela → correções → QA só dos pontos corrigidos.
-6. **Squash and merge** com e-mail noreply (conferir no dropdown). Commit só de prints do QA não precisa de nova revisão.
-7. Fim de fase → **Cronista**.
+1. Atualize a `main` e crie um worktree com branch própria (`feat/N-...`, `fix/N-...`, `design/N-...` ou `docs/...`).
+2. O Trabalhador abre o PR pelo template, já com `## Registro` no fim. Use `Closes #N` se o merge conclui a issue ou `Refs #N` se ela deve continuar aberta, como quando falta validar a publicação.
+3. Antes da revisão humana, o Revisor independente consulta `gh pr view N --comments` e publica o veredito com `gh pr review N --comment`, pois os agentes usam a mesma conta.
+4. Após correções, peça revisão restrita ao diff desde o commit revisado. Se o ajuste for pequeno e resolver apenas o que o Revisor apontou, pode seguir direto para o QA. Registre o ajuste e a dispensa da nova rodada no PR.
+5. Mudou tela? Faça QA visual. Após correções, repita o QA dos pontos corrigidos. Commit só de prints dispensa nova revisão.
+6. Com CI verde e revisão humana concluída, faça **squash and merge** com o e-mail noreply.
+7. Ao fim da fase, acione o Cronista.
 
-### Formato obrigatório da revisão do Codex
+### Formato obrigatório da revisão
 1. Identificação (CLI e modelo). 2. Tabela "Itens da revisão anterior": item | resolvido? | evidência (arquivo:linha e teste).
 3. Tabela "Diff novo": arquivo | o que mudou | risco de regressão. 4. Testes e builds rodados, com números.
 5. Bloqueantes numerados ou "nenhum". 6. Para o QA visual. 7. Última linha: "Veredito: aprovado | mudanças pedidas — motivo".
@@ -62,26 +61,61 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 - Tudo que um agente publica com o gh começa identificando CLI e modelo.
 - Branches de perdedores **não se apagam**: `design/5-b-papel`, `design/6-c-material-you`, `feat/10-motor-pdfium` (o diário aponta para elas).
 - Itens fora do escopo do PR viram comentário na issue certa (com arquivo:linha), não commit extra.
-- **Arquivos sem dono** (ver `docs/fase-4-contratos.md`): mudança neles exige comentário na issue #16.
 - **Schema Room:** depois de na main, toda mudança vira versão nova (v3...) com migração automática; nunca alterar versão já na main.
 - Ao pedir testes de gesto/animação: **teste que reproduz o caso real primeiro, confirmar que falha, depois corrigir.** Testes de página isolada já deixaram bugs passarem.
 - Agentes às vezes respondem em inglês: pedir "responda em português".
+- Teste no mesmo ambiente do CI. A extração do certificado passou no macOS e falhou no Ubuntu do runner. O CI hoje executa `scripts/verify-apk.sh` no APK de debug.
+- O GitHub mascara qualquer ocorrência do valor de um secret nos logs. Reserve secrets para `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` e `KEY_PASSWORD`. Cadastre `RELEASE_CERT_SHA256` e `KEY_ALIAS` como **variables**.
+- Guarde backups separados da keystore oficial e da senha fora do repo. Perder a chave impede atualizar o app já instalado.
+- Antes da tag, faça o ensaio com `publicar=false`. Ele verifica assinatura e certificado, mas não confere a versão. Confira `versionName`, o incremento de `versionCode` e a seção correspondente no `CHANGELOG.md`. Só crie a tag em commit da `main`.
 
-## 6. Estado atual (18/12/2026)
+### Como sai uma release
 
-**Concluído e na main:** Fases 0 a 3 (diários #24, #29, #31, #34); Fase 4: contratos (#35), decisões (#36), scanner #12 (PR #38), telas da biblioteca #13 (PR #40), ordem natural #41 (PR #42), leitor #14 (PR #39, 15 rodadas), configurações #15 (PR #37).
+1. Siga o [guia de release](RELEASE.md) e reutilize a chave oficial.
+2. Leve versão e notas à `main` por PR com CI verde.
+3. Rode `gh workflow run release.yml --ref main -f publicar=false` e aguarde o sucesso.
+4. Confira versão, notas e commit ensaiado antes de enviar a tag `vX.Y.Z` desse commit.
+5. Acompanhe o Actions e confira as notas e o APK assinado em Releases.
+6. Instale no celular e no tablet e abra um PDF em cada aparelho.
 
-**Em andamento:**
-- **PR #44 — `fix/43-leitor` (issue #43, 3 bugs do leitor).** Bugs 1 (swipe vertical abrindo controles) e 3 (% da série; decisão 10: % máx. 99% com capítulo em andamento) aprovados no QA. Bug 2 (fim preto com zoom no modo vertical) corrigido na 3ª rodada, mas o Codex pediu mudança: **em capítulo curto o recuo da lista é incompleto** (usar o retorno de `animateScrollBy` e compensar no deslocamento da camada de zoom, VerticalReader.kt:216–217; teste com capítulo de 1 página). Mensagem já enviada ao trabalhador. **Próximo:** revisão restrita do Codex → QA só do bug 2 (arraste lento e fling, celular e tablet, capítulo curto) → merge.
-- **Identidade (ícone + splash):** prompt enviado a um agente de design (worktree `design/identidade`, issue a criar por ele): 3 variações do ícone adaptativo baseadas no logo "T." do rail (ponto na cor de destaque), versão monocromática, splash Android 12+ escuro/claro, em `docs/design/identidade/index.html`. **Verificar o status do PR.** Depois: Tiago escolhe a variação → implementação (adaptive icon com foreground/background/monochrome + `androidx.core:core-splashscreen`, fundo AMOLED) → Revisor → QA → merge.
+## 6. Estado atual (24/12/2026)
 
-**Pendente (nesta ordem):**
-1. Fechar #44 e a identidade.
-2. **QA final do MVP (issue #16):** o app inteiro na main, celular e tablet, com PDFs sintéticos (prompt em `docs/PROMPTS-ORCA.md`, seção Fase 4). Inclui as pendências: RTL, Largura/Altura, modo vertical, gestos durante transições, TalkBack do switch "Cor do sistema no destaque" (conferir à mão no aparelho), split-screen.
-3. **Cronista da Fase 4 (issue #21)**, branch `docs/diario-fase-4`. Registrar também: custo de rodar 4 agentes em paralelo (estourou créditos), Codex revisando Claude (achou bem mais), QA do Codex mais enxuto que o do Claude, trava de orientação ignorada pelo Android 16 em telas grandes (opção escondida no tablet), 15 rodadas do leitor.
-4. **Release v0.1.0 (issue #22):** Tiago gera keystore com `keytool` (guardar bem arquivo e senha), cadastra 4 secrets no GitHub (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), cria a tag `v0.1.0` → APK nas Releases → instalar via Obtainium no celular e tablet.
+Fases 0 a 4 concluídas, MVP aprovado no QA final. A [v0.1.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.1.0) é a única release publicada até aqui. Saiu em 19/12/2026 com o APK assinado `TankoReader-v0.1.0.apk` (diário #70). O teste dessa instalação nos dois aparelhos ficou **não confirmado**.
 
-**Follow-ups conhecidos (não bloqueiam o MVP; viram issues):** rail marcado pelo nome da seção (duas raízes de mesmo nome); "Avulsos" reconhecido pelo nome na tela; recomposições extras na biblioteca; progresso conta Avulsos mas total de volumes não; `try/catch` se o banco falhar ao listar pastas no scan; rescan ao voltar do segundo plano; capas de séries removidas ficam no cache; flash preto no tema claro no Android 8–11; ordenação de "Cap 10_extra"/"Cap 10a"; dica do Revisor sobre gesto extremamente rápido na faixa do sistema.
+**Consulta via `gh` antes de abrir o PR deste documento**
+
+| Milestone | Issues abertas |
+|---|---|
+| Pós-MVP (18) | #51 a #66, #76 (o check do Registro não reage à edição da descrição do PR) e #77 (este handoff). |
+| v0.2.0 (1) | #72, leitura de quadrinhos CBZ, CBR, CB7 e CBT, parte da épica #71. |
+| Sem milestone (2) | #71, épica de formatos além de PDF, e #73, leitura de EPUB. |
+
+**PRs abertos** — ambos do Dependabot, #74 (AndroidX Core KTX 1.20.0) e #75 (quatro atualizações do grupo Kotlin).
+
+### Próxima mensagem a enviar
+
+```text
+Tiago, vamos definir o escopo da v0.2.0. A #72 (quadrinhos) já está no milestone.
+Quais destas issues do Pós-MVP você quer incluir junto com ela?
+
+- #51 — Marcar a seção correta no rail do tablet
+- #52 — Identificar a série Avulsos sem depender do nome
+- #53 — Reduzir recomposições desnecessárias na biblioteca
+- #54 — Distinguir o progresso com Avulsos do total de volumes
+- #55 — Tratar falhas do banco ao listar pastas na varredura
+- #56 — Atualizar a biblioteca ao voltar do segundo plano
+- #57 — Limpar capas órfãs do cache em disco
+- #58 — Verificar se core-splashscreen resolveu o flash no Android 8–11
+- #59 — Revisar a ordem natural de Cap 10_extra e Cap 10a
+- #60 — Evitar área preta no cartão parcial a 1× no modo vertical
+- #61 — Reunir fixtures em tools/fixtures e compartilhar a chave de debug do CI
+- #62 — Investigar splash preta logo após instalar no celular com Android 17
+- #63 — Corrigir pontuação e ordem do texto em pt-BR com idioma RTL
+- #64 — Revisar a disposição dos capítulos no tablet com fonte 2,0
+- #65 — Evitar o corte do “g” de “Mangá” nas abas com fonte 2,0
+- #66 — Preservar o progresso ao renomear um PDF
+- #76 — CI: check do Registro não reage à edição da descrição do PR
+```
 
 ## 7. Decisões de produto já tomadas (resumo)
 Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–10) e `docs/diario/decisoes.md`.
