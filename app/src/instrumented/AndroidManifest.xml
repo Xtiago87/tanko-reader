@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only in the "instrumented" build type: never part of the debug or release APK. -->
+    <application>
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FolderDocumentsProvider"
+            android:authorities="${applicationId}.testdocuments"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" />
+    </application>
+
+</manifest>

@@ -29,4 +29,9 @@ interface ReadingProgressDao {
     /** Progress of files deleted from disk is discarded (AGENTS.md §4). */
     @Query("DELETE FROM reading_progress WHERE document_uri IN (:documentUris)")
     suspend fun deleteByDocumentUris(documentUris: List<String>)
+
+    // Renamed files (#66)
+
+    @Query("SELECT * FROM reading_progress WHERE document_uri IN (:documentUris)")
+    suspend fun getByDocumentUris(documentUris: List<String>): List<ReadingProgress>
 }

@@ -39,4 +39,9 @@ data class Document(
      * [dev.tiago.tankoreader.domain.model.SeriesSummary.isNew].
      */
     @ColumnInfo(name = "added_at", defaultValue = "0") val addedAt: Long = 0,
+    /**
+     * Hash of the file's first and last bytes (DocumentFingerprinter), which recognizes it after a
+     * rename. Null until the background pass after a scan reads the file, or when it cannot be read.
+     */
+    val fingerprint: String? = null,
 )

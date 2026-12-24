@@ -19,8 +19,13 @@ import dev.tiago.tankoreader.domain.repository.LibraryScanner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -34,6 +39,10 @@ import javax.inject.Singleton
  * Incremental: the whole tree is listed (one query per folder), then only the rows whose name,
  * kind, size or last modified changed are written. A root whose tree cannot be read is marked
  * inaccessible and nothing of it is deleted, so an unmounted SD card does not wipe the library.
+ *
+ * Renamed files (issue #66) are recognized by a fingerprint of their content. Each file is read
+ * once, in small parts, by a background pass that starts after the scan has shown the library; a
+ * scan itself only reads the files that may be a renamed one ([IndexPlanner.filesToRead]).
  */
 @Singleton
 class RoomLibraryScanner @Inject constructor(
@@ -46,13 +55,20 @@ class RoomLibraryScanner @Inject constructor(
     private val progressDao: ReadingProgressDao,
     private val source: DocumentTreeSource,
     private val access: RootAccess,
+    private val fingerprinter: DocumentFingerprinter,
 ) : LibraryScanner {
 
+    /** Only touched inside [queue], which runs one scan at a time. */
+    private var fingerprinting: Job? = null
+
     private val queue = ScanQueue(scope) { rootId ->
+        // A new scan never waits for the background pass: it stops here and resumes afterwards.
+        fingerprinting?.cancelAndJoin()
         withContext(Dispatchers.IO) {
             val roots = if (rootId == null) rootDao.getAll() else listOfNotNull(rootDao.getById(rootId))
             roots.forEach { scanRoot(it) }
         }
+        fingerprinting = scope.launch(Dispatchers.IO) { fingerprintNewFiles() }
     }
     override val state: StateFlow<ScanState> = queue.state
 
@@ -81,6 +97,15 @@ class RoomLibraryScanner @Inject constructor(
                 },
                 documentUri = { id -> DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString() },
             )
+            // Read before the transaction, which must stay short. Nobody else changes these rows
+            // meanwhile: scans run one at a time and the fingerprint pass is stopped.
+            val fingerprints = planner
+                .filesToRead(found, folderDao.getByRoot(root.id), documentDao.getByRoot(root.id))
+                .mapNotNull { file ->
+                    currentCoroutineContext().ensureActive()
+                    fingerprinter.fingerprint(file.documentUri, file.sizeBytes)?.let { file.documentUri to it }
+                }
+                .toMap()
             val now = System.currentTimeMillis()
             db.withTransaction {
                 // The root may have been removed while its tree was being listed.
@@ -92,6 +117,7 @@ class RoomLibraryScanner @Inject constructor(
                     existingDocuments = documentDao.getByRoot(root.id),
                     firstScan = root.lastScanAt == null,
                     now = now,
+                    fingerprints = fingerprints,
                 )
                 apply(plan)
                 rootDao.markScanned(root.id, displayName = tree.name, scannedAt = now)
@@ -107,7 +133,34 @@ class RoomLibraryScanner @Inject constructor(
         }
     }
 
-    /** Parents before children; deletions last so moved files are never cascaded away. */
+    /**
+     * Reads the files that have no fingerprint yet: all of them on a root's first scan (and on the
+     * first one after updating from v0.1.0), then only new or changed ones. Interrupted at any
+     * point, the next scan continues it. Writes in batches so the library is not rebuilt per file.
+     */
+    private suspend fun fingerprintNewFiles() {
+        try {
+            for (root in rootDao.getAll()) {
+                if (root.id in access.unreadable.value) continue
+                documentDao.getWithoutFingerprint(root.id).chunked(FINGERPRINT_BATCH).forEach { batch ->
+                    val read = batch.mapNotNull { document ->
+                        currentCoroutineContext().ensureActive()
+                        fingerprinter.fingerprint(document.documentUri, document.sizeBytes)?.let { document.id to it }
+                    }
+                    db.withTransaction { read.forEach { (id, fingerprint) -> documentDao.setFingerprint(id, fingerprint) } }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Fingerprinting failed, the next scan retries", e)
+        }
+    }
+
+    /**
+     * Parents before children; folder deletions last so moved files are never cascaded away. Removed
+     * and renamed files leave their URIs first, because another file may be taking them.
+     */
     private suspend fun apply(plan: IndexPlan) {
         val ids = HashMap<String, Long>()
         for (write in plan.folderWrites) {
@@ -117,14 +170,21 @@ class RoomLibraryScanner @Inject constructor(
             val inserted = folderDao.upsert(row)
             ids[row.documentUri] = if (row.id != 0L) row.id else inserted
         }
+        val renames = plan.renames.associateBy { it.fromUri }
+        val movedProgress = renames.keys.chunked(SQL_CHUNK).flatMap { progressDao.getByDocumentUris(it) }
+        (plan.removedDocumentUris + renames.keys).chunked(SQL_CHUNK).forEach { progressDao.deleteByDocumentUris(it) }
+        plan.documentIdsToDelete.chunked(SQL_CHUNK).forEach { documentDao.deleteByIds(it) }
+        plan.renames.map { it.documentId }.chunked(SQL_CHUNK).forEach { documentDao.releaseUris(it) }
         for (write in plan.documentWrites) {
             // Folders not rewritten keep the id the planner already put in the row.
             val folderId = ids[write.folderUri] ?: write.row.folderId
             check(folderId != 0L) { "Folder of ${write.row.documentUri} was not written" }
             documentDao.upsert(write.row.copy(folderId = folderId))
         }
-        plan.removedDocumentUris.chunked(SQL_CHUNK).forEach { progressDao.deleteByDocumentUris(it) }
-        plan.documentIdsToDelete.chunked(SQL_CHUNK).forEach { documentDao.deleteByIds(it) }
+        for (progress in movedProgress) {
+            val rename = renames.getValue(progress.documentUri)
+            progressDao.upsert(progress.copy(documentUri = rename.toUri, seriesUri = rename.seriesUri))
+        }
         plan.folderIdsToDelete.chunked(SQL_CHUNK).forEach { folderDao.deleteByIds(it) }
     }
 
@@ -133,5 +193,7 @@ class RoomLibraryScanner @Inject constructor(
 
         /** Below SQLite's 999 bound variables on old Android versions. */
         const val SQL_CHUNK = 500
+
+        const val FINGERPRINT_BATCH = 50
     }
 }

@@ -73,6 +73,10 @@ android {
             kotlin.directories += "src/debug/java"
             res.directories += "src/debug/res"
         }
+        // The synthetic library (tools/fixtures) is read by the instrumented tests as assets.
+        getByName("androidTest") {
+            assets.directories += rootProject.file("tools/fixtures/library").path
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -120,6 +124,7 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     "instrumentedImplementation"(libs.androidx.compose.ui.tooling)

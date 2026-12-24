@@ -35,4 +35,21 @@ interface DocumentDao {
     // rest of the row (the scanner may be updating it at the same time).
     @Query("UPDATE document SET page_count = :pageCount WHERE id = :id")
     suspend fun setPageCount(id: Long, pageCount: Int)
+
+    // Renamed files (#66)
+
+    /** Files of a root still without a fingerprint, the ones being read first. */
+    @Query(
+        "SELECT d.* FROM document d JOIN folder f ON f.id = d.folder_id " +
+            "LEFT JOIN reading_progress p ON p.document_uri = d.document_uri " +
+            "WHERE f.root_id = :rootId AND d.fingerprint IS NULL AND d.size_bytes > 0 ORDER BY p.updated_at DESC",
+    )
+    suspend fun getWithoutFingerprint(rootId: Long): List<Document>
+
+    @Query("UPDATE document SET fingerprint = :fingerprint WHERE id = :id")
+    suspend fun setFingerprint(id: Long, fingerprint: String)
+
+    /** Frees the unique URIs of rows about to get another one, so files can swap names. */
+    @Query("UPDATE document SET document_uri = 'renaming:' || id WHERE id IN (:ids)")
+    suspend fun releaseUris(ids: List<Long>)
 }

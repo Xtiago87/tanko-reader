@@ -1,0 +1,266 @@
+package dev.tiago.tankoreader.data.library
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.tiago.tankoreader.data.db.TankoDatabase
+import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.data.reader.RoomReaderRepository
+import dev.tiago.tankoreader.data.reader.RoomReaderStore
+import dev.tiago.tankoreader.domain.model.Chapter
+import dev.tiago.tankoreader.domain.model.ChapterState
+import dev.tiago.tankoreader.domain.model.SeriesDetail
+import dev.tiago.tankoreader.testing.FolderDocumentsProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Issue #66 end to end: real scanner, Room, SAF queries and reader repository over a documents
+ * provider whose ids are paths, with the synthetic library of tools/fixtures.
+ */
+@RunWith(AndroidJUnit4::class)
+class RenameScanTest {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val disk = FolderDocumentsProvider.folder(context)
+
+    private lateinit var db: TankoDatabase
+    private lateinit var scanner: RoomLibraryScanner
+    private lateinit var library: RoomLibraryRepository
+    private lateinit var reader: RoomReaderRepository
+    private var rootId = 0L
+
+    private val series get() = series("Lâmina")
+
+    private fun series(prefix: String) = File(disk, "Mangá").listFiles()!!.single { it.name.startsWith(prefix) }
+
+    @Before
+    fun setUp() {
+        disk.deleteRecursively()
+        FolderDocumentsProvider.opened.clear()
+        copyFixtures("", disk)
+        db = Room.inMemoryDatabaseBuilder(context, TankoDatabase::class.java).build()
+        val access = RootAccess(context)
+        val source = SafDocumentTreeSource(context)
+        scanner = RoomLibraryScanner(
+            context, scope, db, db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), source, access,
+            SafDocumentFingerprinter(context),
+        )
+        library = RoomLibraryRepository(db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), access, scanner)
+        reader = RoomReaderRepository(RoomReaderStore(db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao()))
+        runBlocking {
+            rootId = db.libraryRootDao().insert(
+                LibraryRoot(treeUri = FolderDocumentsProvider.treeUri(context, "Mangá").toString(), displayName = "Mangá", position = 0),
+            )
+            scan()
+        }
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        db.close()
+        disk.deleteRecursively()
+    }
+
+    @Test
+    fun renamedFileInProgressKeepsItsPageAndContinueReading() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+
+        rename("Cap 02.pdf", "Capítulo 2.pdf")
+        scan()
+
+        assertEquals(ChapterState.Reading(page = 3, pageCount = PAGES), chapter("Capítulo 2.pdf").state)
+        val resume = detail().summary.resume!!
+        assertEquals(chapter("Capítulo 2.pdf").documentId, resume.documentId)
+        assertEquals(3, resume.page)
+        assertEquals(3, detail().chapters.size)
+        assertFalse(detail().summary.isNew)
+    }
+
+    @Test
+    fun renamedFinishedFileStaysRead() = runBlocking<Unit> {
+        read("Cap 01.pdf", page = PAGES - 1)
+
+        rename("Cap 01.pdf", "Lâmina 1.pdf")
+        scan()
+
+        assertEquals(ChapterState.Read, chapter("Lâmina 1.pdf").state)
+        assertEquals("Cap 02", detail().summary.resume!!.chapterTitle)
+    }
+
+    @Test
+    fun renamingBackRestoresTheOriginal() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val original = chapter("Cap 02.pdf")
+
+        rename("Cap 02.pdf", "Outro nome.pdf")
+        scan()
+        rename("Outro nome.pdf", "Cap 02.pdf")
+        scan()
+
+        assertEquals(original, chapter("Cap 02.pdf"))
+    }
+
+    @Test
+    fun renumberedFilesKeepTheirOwnProgress() = runBlocking<Unit> {
+        read("Cap 01.pdf", page = PAGES - 1)
+        read("Cap 02.pdf", page = 2)
+        read("Cap 03.pdf", page = 4)
+
+        // Every new name but the last one was another file's.
+        rename("Cap 03.pdf", "Cap 04.pdf")
+        rename("Cap 02.pdf", "Cap 03.pdf")
+        rename("Cap 01.pdf", "Cap 02.pdf")
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Read, ChapterState.Reading(2, PAGES), ChapterState.Reading(4, PAGES)),
+            listOf("Cap 02.pdf", "Cap 03.pdf", "Cap 04.pdf").map { chapter(it).state },
+        )
+        assertEquals("Cap 04", detail().summary.resume!!.chapterTitle)
+    }
+
+    @Test
+    fun swappedNamesSwapProgress() = runBlocking<Unit> {
+        read("Cap 01.pdf", page = PAGES - 1)
+        read("Cap 02.pdf", page = 2)
+
+        rename("Cap 01.pdf", "tmp.pdf")
+        rename("Cap 02.pdf", "Cap 01.pdf")
+        rename("tmp.pdf", "Cap 02.pdf")
+        scan()
+
+        assertEquals(ChapterState.Reading(2, PAGES), chapter("Cap 01.pdf").state)
+        assertEquals(ChapterState.Read, chapter("Cap 02.pdf").state)
+    }
+
+    @Test
+    fun identicalCopiesRenamedTogetherKeepProgressInOrder() = runBlocking<Unit> {
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 01 copia.pdf"))
+        scan()
+        read("Cap 01.pdf", page = 1)
+        read("Cap 01 copia.pdf", page = 4)
+        val before = detail().chapters.map { it.state }
+
+        rename("Cap 01.pdf", "Cap 1a.pdf")
+        rename("Cap 01 copia.pdf", "Cap 1b.pdf")
+        scan()
+
+        val copies = before.filterIsInstance<ChapterState.Reading>()
+        assertEquals(copies, listOf(chapter("Cap 1a.pdf").state, chapter("Cap 1b.pdf").state))
+    }
+
+    @Test
+    fun renamedAndEditedFileStartsOver() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+
+        rename("Cap 02.pdf", "Cap 2.pdf")
+        File(series, "Cap 2.pdf").appendText("% edited\n")
+        scan()
+
+        assertEquals(ChapterState.Unread, chapter("Cap 2.pdf").state)
+        assertEquals(0, db.readingProgressDao().observeByRoot(rootId).first().size)
+    }
+
+    @Test
+    fun fileMovedToAnotherFolderStartsOver() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+
+        val other = File(disk, "Mangá/Outra série").apply { mkdirs() }
+        assertTrue(File(series("Lâmina"), "Cap 02.pdf").renameTo(File(other, "Cap 02.pdf")))
+        scan()
+
+        val moved = db.documentDao().getByRoot(rootId).single { it.name == "Cap 02.pdf" }
+        assertEquals(null, db.readingProgressDao().get(moved.documentUri))
+        assertEquals(0, db.readingProgressDao().observeByRoot(rootId).first().size)
+    }
+
+    @Test
+    fun eachFileIsReadOnceAndAnUnchangedRescanReadsNothing() = runBlocking<Unit> {
+        assertEquals(3, FolderDocumentsProvider.opened.size) // the first scan, in setUp
+
+        scan()
+        assertEquals(3, FolderDocumentsProvider.opened.size)
+
+        rename("Cap 02.pdf", "Cap 2.pdf")
+        scan()
+        assertEquals(4, FolderDocumentsProvider.opened.size)
+    }
+
+    @Test
+    fun deletedFileStillLosesItsProgress() = runBlocking<Unit> {
+        read("Cap 02.pdf", page = 3)
+        val uri = db.documentDao().getByRoot(rootId).single { it.name == "Cap 02.pdf" }.documentUri
+
+        assertTrue(File(series, "Cap 02.pdf").delete())
+        scan()
+
+        assertEquals(listOf("Cap 01.pdf", "Cap 03.pdf"), detail().chapters.map { it.fileName })
+        assertEquals(null, db.readingProgressDao().get(uri))
+    }
+
+    private suspend fun scan() {
+        val before = db.libraryRootDao().getById(rootId)!!.lastScanAt
+        delay(5) // last_scan_at has millisecond resolution
+        scanner.requestScan(rootId)
+        waitUntil { db.libraryRootDao().getById(rootId)!!.lastScanAt != before }
+        waitUntil { db.documentDao().getWithoutFingerprint(rootId).isEmpty() }
+    }
+
+    private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(10_000) {
+        while (!condition()) delay(10)
+    }
+
+    private suspend fun read(name: String, page: Int) {
+        val id = chapter(name).documentId
+        reader.loadDocument(id)
+        reader.saveProgress(id, page, PAGES)
+    }
+
+    private fun rename(from: String, to: String) = assertTrue(File(series, from).renameTo(File(series, to)))
+
+    private suspend fun detail(): SeriesDetail {
+        val folder = db.folderDao().getByRoot(rootId).single()
+        return library.observeSeries(folder.id).first()!!
+    }
+
+    private suspend fun chapter(name: String): Chapter = detail().chapters.single { it.fileName == name }
+
+    /** Copies tools/fixtures/library, packaged as assets of the test APK. */
+    private fun copyFixtures(path: String, target: File) {
+        val assets = instrumentation.context.assets
+        val children = assets.list(path).orEmpty()
+        if (children.isEmpty()) {
+            assets.open(path).use { input -> target.outputStream().use { input.copyTo(it) } }
+            return
+        }
+        target.mkdirs()
+        for (child in children) {
+            val childPath = if (path.isEmpty()) child else "$path/$child"
+            // The asset root also lists folders of the platform (images, webkit...).
+            if (path.isEmpty() && child != "Mangá" && child != "HQ") continue
+            copyFixtures(childPath, File(target, child))
+        }
+    }
+
+    private companion object {
+        const val PAGES = 6
+    }
+}
