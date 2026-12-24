@@ -101,4 +101,12 @@ class NaturalOrderTest {
     fun `files and folders with the same name share the key`() {
         assertEquals(NaturalOrder.sortKey("Cap 10.5"), NaturalOrder.sortKey("Cap 10.5.pdf"))
     }
+
+    @Test
+    fun `comic extensions are ignored like pdf`() {
+        for (extension in listOf("cbz", "cb7", "cbt", "CBZ")) {
+            assertEquals(NaturalOrder.sortKey("Cap 10.5"), NaturalOrder.sortKey("Cap 10.5.$extension"))
+        }
+        assertEquals(listOf("Cap 10.cbz", "Cap 10.5.cb7", "Cap 11.pdf"), sorted("Cap 11.pdf", "Cap 10.5.cb7", "Cap 10.cbz"))
+    }
 }

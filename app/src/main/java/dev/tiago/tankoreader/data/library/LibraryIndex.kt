@@ -40,8 +40,7 @@ object ChapterUnits {
     }
 
     /** "Cap 47.pdf" -> "Cap 47". Only the supported extension is removed ("Cap 10.5" stays). */
-    fun title(fileName: String): String =
-        if (fileName.endsWith(".pdf", ignoreCase = true) && fileName.length > 4) fileName.dropLast(4) else fileName
+    fun title(fileName: String): String = DocumentFormats.withoutExtension(fileName)
 }
 
 /**

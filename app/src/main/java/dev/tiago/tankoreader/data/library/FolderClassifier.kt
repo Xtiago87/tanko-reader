@@ -47,12 +47,13 @@ data class ClassifiedFolder(
 
 /**
  * Turns a scanned tree into groups and series (AGENTS.md §4.2–4.5, any depth), plus decision 7:
- * - a folder with subfolders is a group; a folder with only PDFs is a series;
- * - a folder with subfolders AND loose PDFs is a group whose loose PDFs become a series named
+ * - a folder with subfolders is a group; a folder with only files is a series;
+ * - a folder with subfolders AND loose files is a group whose loose files become a series named
  *   [looseSeriesName] ("Avulsos"), always last;
- * - a root with only PDFs is itself a series named after the root; a root with subfolders and
- *   loose PDFs gets an "Avulsos" series at the end of the section.
- * Folders without any PDF at any depth, hidden entries (".nomedia", ".thumbnails") and
+ * - a root with only files is itself a series named after the root; a root with subfolders and
+ *   loose files gets an "Avulsos" series at the end of the section.
+ * "Files" are the supported formats ([DocumentFormats]), mixed or not.
+ * Folders without any of them at any depth, hidden entries (".nomedia", ".thumbnails") and
  * unsupported files are left out.
  */
 class FolderClassifier(private val looseSeriesName: String) {
@@ -106,9 +107,8 @@ class FolderClassifier(private val looseSeriesName: String) {
     companion object {
         const val PDF_MIME = "application/pdf"
 
-        /** Only PDF in the MVP; CBZ/EPUB (phase 2) would be added here. */
         fun isSupported(entry: ScanEntry): Boolean =
-            entry.mimeType == PDF_MIME || entry.name.endsWith(".pdf", ignoreCase = true)
+            entry.mimeType == PDF_MIME || DocumentFormats.isSupported(entry.name)
 
         fun isHidden(name: String): Boolean = name.startsWith(".")
     }
