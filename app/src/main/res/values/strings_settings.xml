@@ -30,7 +30,7 @@
     <string name="reading_settings_restore">Restaurar</string>
     <!-- "Sobre": libraries of the comic formats (#72). -->
     <string name="settings_licenses">Licenças de terceiros</string>
-    <string name="settings_licenses_subtitle">Commons Compress e XZ for Java</string>
+    <string name="settings_licenses_subtitle">Commons Compress, XZ for Java, junrar e SLF4J</string>
     <!-- Copyright line · license name. -->
     <string name="settings_licenses_library">%1$s · %2$s</string>
 </resources>

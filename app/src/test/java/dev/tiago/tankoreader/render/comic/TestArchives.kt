@@ -11,6 +11,7 @@ import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
 import org.tukaani.xz.LZMA2Options
 import org.tukaani.xz.LZMAOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
@@ -21,12 +22,16 @@ class TestEntry(val name: String, val bytes: ByteArray = name.toByteArray(), val
 /** Small archives made in memory, in the three formats, so every test runs against all of them. */
 object TestArchives {
 
+    /** Nothing but the official program writes RAR: its files are in tools/fixtures. */
+    val FORMATS = ArchiveFormat.entries - ArchiveFormat.RAR
+
     fun entries(vararg names: String) = names.map { TestEntry(it) }
 
     fun write(format: ArchiveFormat, entries: List<TestEntry>): ByteArray = when (format) {
         ArchiveFormat.ZIP -> zip(entries)
         ArchiveFormat.TAR -> tar(entries)
         ArchiveFormat.SEVEN_Z -> sevenZ(entries)
+        ArchiveFormat.RAR -> error("Nothing here writes RAR")
     }
 
     private fun zip(entries: List<TestEntry>): ByteArray {
@@ -125,3 +130,6 @@ object TestArchives {
         return signature + start + content + index
     }
 }
+
+/** Every file under [folder]. Unlike `walk`, it accepts a folder that is deleted meanwhile. */
+internal fun filesIn(folder: File): List<File> = folder.listFiles().orEmpty().flatMap { if (it.isDirectory) filesIn(it) else listOf(it) }

@@ -6,7 +6,6 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarFile
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
-import java.io.ByteArrayInputStream
 import java.io.Closeable
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -15,22 +14,49 @@ import java.nio.channels.SeekableByteChannel
 /** An entry of an archive. [isRegularFile] is false for folders, links and devices, which are never read as pages. */
 internal class ArchiveEntry(val name: String, val isRegularFile: Boolean, val isEncrypted: Boolean = false)
 
+/** Takes the unpacked bytes, a block at a time. The array is reused: what is needed has to be copied. */
+internal fun interface BlockSink {
+    fun write(block: ByteArray, offset: Int, length: Int)
+}
+
+/**
+ * What an entry unpacks to. Pushed to a [BlockSink] and not read from a stream, because junrar only
+ * pushes; whatever the sink throws stops the unpacking and reaches the caller as it is.
+ */
+internal fun interface EntryContent {
+    fun unpackTo(sink: BlockSink)
+}
+
+internal val NO_CONTENT = EntryContent { }
+
+/** Unpacks [InputStream] to the end, without closing it. */
+private fun InputStream.unpackTo(sink: BlockSink) {
+    val buffer = ByteArray(BUFFER_BYTES)
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) return
+        sink.write(buffer, 0, read)
+    }
+}
+
+private const val BUFFER_BYTES = 64 * 1024
+
 /** An open archive; closing it closes the file. Not thread-safe. */
 internal sealed interface ComicArchive : Closeable {
     /** Every entry, in the order of the archive. */
     val entries: List<ArchiveEntry>
 }
 
-/** Any entry opens directly, without unpacking the ones before it (ZIP, TAR). */
+/** Any entry opens directly, without unpacking the ones before it (ZIP, TAR and most RAR files). */
 internal interface RandomAccessArchive : ComicArchive {
     /** [index] in [entries]. */
-    fun open(index: Int): InputStream
+    fun content(index: Int): EntryContent
 }
 
-/** Entries are compressed together ("solid", the default in 7z): reaching one means unpacking all before it. */
+/** Entries are compressed together ("solid", the default in 7z, an option in RAR): reaching one means unpacking all before it. */
 internal interface SequentialArchive : ComicArchive {
-    /** Unpacks the entries in order until [visit] returns false. An entry without content has an empty stream. */
-    fun unpack(visit: (index: Int, content: InputStream) -> Boolean)
+    /** Unpacks the entries in order until [visit] returns false. The content is only valid during the call. */
+    fun unpack(visit: (index: Int, content: EntryContent) -> Boolean)
 }
 
 internal class ZipComicArchive(channel: SeekableByteChannel) : RandomAccessArchive {
@@ -46,7 +72,7 @@ internal class ZipComicArchive(channel: SeekableByteChannel) : RandomAccessArchi
         )
     }
 
-    override fun open(index: Int): InputStream = zip.getInputStream(files[index])
+    override fun content(index: Int) = EntryContent { sink -> zip.getInputStream(files[index]).use { it.unpackTo(sink) } }
     override fun close() = zip.close()
 }
 
@@ -60,7 +86,7 @@ internal class TarComicArchive(channel: SeekableByteChannel) : RandomAccessArchi
         ArchiveEntry(it.name, isRegularFile = it.isFile && !special)
     }
 
-    override fun open(index: Int): InputStream = tar.getInputStream(files[index])
+    override fun content(index: Int) = EntryContent { sink -> tar.getInputStream(files[index]).use { it.unpackTo(sink) } }
     override fun close() = tar.close()
 }
 
@@ -80,14 +106,14 @@ internal class SevenZComicArchive(channel: SeekableByteChannel, maxIndexBytes: L
         ArchiveEntry(it.name.orEmpty(), isRegularFile = it.hasStream() && !it.isDirectory && !it.isAntiItem && !it.isUnixLink())
     }
 
-    override fun unpack(visit: (index: Int, content: InputStream) -> Boolean) {
+    override fun unpack(visit: (index: Int, content: EntryContent) -> Boolean) {
         val current = object : InputStream() {
             override fun read(): Int = sevenZ.read()
             override fun read(buffer: ByteArray, offset: Int, length: Int): Int = sevenZ.read(buffer, offset, length)
         }
         for (index in entries.indices) {
             val entry = sevenZ.nextEntry ?: return
-            if (!visit(index, if (entry.hasStream()) current else ByteArrayInputStream(ByteArray(0)))) return
+            if (!visit(index, if (entry.hasStream()) EntryContent(current::unpackTo) else NO_CONTENT)) return
         }
     }
 

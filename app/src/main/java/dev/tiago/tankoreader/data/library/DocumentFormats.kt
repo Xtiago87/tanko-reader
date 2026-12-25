@@ -4,7 +4,7 @@ package dev.tiago.tankoreader.data.library
 object DocumentFormats {
 
     private const val PDF = ".pdf"
-    private val EXTENSIONS = listOf(PDF, ".cbz", ".cb7", ".cbt")
+    private val EXTENSIONS = listOf(PDF, ".cbz", ".cbr", ".cb7", ".cbt")
 
     fun isSupported(fileName: String): Boolean = extensionOf(fileName) != null
 

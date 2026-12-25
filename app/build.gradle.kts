@@ -126,6 +126,8 @@ dependencies {
     // Comics (#72): CBZ and CBT; CB7 also needs XZ, an optional dependency of Commons Compress.
     implementation(libs.commons.compress)
     implementation(libs.xz)
+    // CBR. Read only: its license forbids using the code to make a program that writes RAR.
+    implementation(libs.junrar)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

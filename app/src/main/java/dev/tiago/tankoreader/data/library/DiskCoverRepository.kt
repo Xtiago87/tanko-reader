@@ -46,7 +46,7 @@ class DiskCoverRepository @Inject constructor(
 
     /**
      * Two queues, so a comic waiting for its turn never holds a PDF. Comics go one at a time: each
-     * may need a good part of the memory (the page file, and the dictionary of a 7z).
+     * may need a good part of the memory (the page file, and the dictionary of a 7z or a RAR).
      */
     private val pdfGeneration = Semaphore(MAX_PARALLEL_PDFS)
     private val comicGeneration = Semaphore(MAX_PARALLEL_COMICS)

@@ -12,21 +12,24 @@ import java.io.OutputStream
 /**
  * A cache where the system refuses the step [at] while [isFull], with the exceptions Android throws.
  * The reserve of the app sees plenty of space, so only the system can say no. [onlyFile] limits it to the files with that name.
+ * With another [errno], such as EACCES, the refusal has nothing to do with space.
  */
-class FullDisk(private val at: At, private val onlyFile: String? = null) {
-    enum class At { FOLDER, CREATE, WRITE, RENAME }
+class FullDisk(private val at: At, private val onlyFile: String? = null, private val errno: Int = OsConstants.ENOSPC) {
+    enum class At { FOLDER, CREATE, WRITE, FLUSH, CLOSE, RENAME }
 
     @Volatile var isFull = true
 
     internal val disk = DiskReserve(
         minFreeBytes = 0,
-        makeFolder = { if (fails(At.FOLDER)) throw noSpace("mkdir") else it.mkdirs() },
+        makeFolder = { if (fails(At.FOLDER)) throw refusal("mkdir") else it.mkdirs() },
         openFile = { file ->
-            if (fails(At.CREATE, file)) throw FileNotFoundException("$file: open failed: ENOSPC").apply { initCause(noSpace("open")) }
+            if (fails(At.CREATE, file)) throw FileNotFoundException("$file: open failed").apply { initCause(refusal("open")) }
             Output(file)
         },
         usableSpace = { Long.MAX_VALUE },
     )
+
+    private fun refusal(function: String) = ErrnoException(function, errno)
 
     private fun fails(step: At, file: File? = null) = isFull && step == at && (onlyFile == null || file?.name == onlyFile)
 
@@ -40,14 +43,20 @@ class FullDisk(private val at: At, private val onlyFile: String? = null) {
             if (fails(At.WRITE, file) && written + length > FITS) {
                 out.write(bytes, offset, FITS - written)
                 written = FITS
-                throw IOException("write failed: ENOSPC", noSpace("write"))
+                throw IOException("write failed", refusal("write"))
             }
             out.write(bytes, offset, length)
             written += length
         }
 
+        override fun flush() {
+            if (fails(At.FLUSH, file)) throw IOException("fsync failed", refusal("fsync"))
+            out.flush()
+        }
+
         override fun close() {
             out.close()
+            if (fails(At.CLOSE, file)) throw IOException("close failed", refusal("close"))
             if (fails(At.RENAME, file)) file.delete()
         }
     }

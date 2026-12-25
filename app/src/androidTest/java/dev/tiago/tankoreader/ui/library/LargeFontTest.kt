@@ -17,13 +17,17 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersUiState
+import dev.tiago.tankoreader.ui.folders.RemoveFolderDialog
 import dev.tiago.tankoreader.ui.onboarding.OnboardingScreen
 import dev.tiago.tankoreader.ui.series.SeriesBody
 import dev.tiago.tankoreader.ui.series.SeriesUiState
@@ -104,6 +108,68 @@ class LargeFontTest {
         assertNotCut("└ Lâmina do Vento/")
         assertNotCut("└ Capitã Aurora/ ⟶ Arco 1/")
     }
+
+    // Messages that name the formats (#72).
+
+    @Test
+    fun onboardingIntroductionCutsNoTextAt2() {
+        compose.setContent {
+            At(phone, 2f) {
+                OnboardingScreen(
+                    folders = LibraryFoldersUiState(loading = false),
+                    onAddFolder = {},
+                    onRemoveFolder = {},
+                    onToggleDirection = {},
+                    onOpenLibrary = {},
+                )
+            }
+        }
+        assertNotCut(text(R.string.onboarding_body))
+    }
+
+    @Test
+    fun emptySectionCutsNoTextAt2() {
+        compose.setContent {
+            At(phone, 2f) {
+                LibraryContent(
+                    state = LibraryUiState.Ready(
+                        sections = LibrarySampleData.sections,
+                        selectedRootId = LibrarySampleData.MANGA_ID,
+                        content = LibrarySampleData.mangaContent.copy(continueReading = emptyList(), items = emptyList()),
+                        isScanning = false,
+                        selectedSeriesId = null,
+                    ),
+                    actions = LibraryActions(),
+                    layout = LibraryLayout.COMPACT,
+                )
+            }
+        }
+        assertNotCut(text(R.string.library_empty_title))
+        assertNotCut(text(R.string.library_empty_body, "Mangá"))
+    }
+
+    @Test
+    fun libraryWithoutFoldersCutsNoTextAt2() {
+        compose.setContent {
+            At(phone, 2f) { LibraryContent(state = LibraryUiState.NoSections, actions = LibraryActions(), layout = LibraryLayout.COMPACT) }
+        }
+        assertNotCut(text(R.string.library_no_folders_body))
+    }
+
+    /** On a phone the whole text does not fit above the buttons: the end has to be reachable. */
+    @Test
+    fun removeFolderDialogScrollsToTheEndOfTheTextAt2() {
+        val root = LibrarySampleData.roots[1].copy(pathLabel = "Armazenamento interno › Documents › Quadrinhos › Coleção")
+        compose.setContent { At(phone, 2f) { RemoveFolderDialog(root, onConfirm = {}, onDismiss = {}) } }
+        val end = compose.onNodeWithText(text(R.string.folders_remove_files_where, root.pathLabel), substring = true)
+        end.performScrollTo()
+        assertNotCut(end.fetchSemanticsNode())
+        val shown = end.fetchSemanticsNode()
+        assertEquals(shown.size.height.toFloat(), shown.boundsInRoot.height, 1f)
+    }
+
+    private fun text(id: Int, vararg arguments: Any) =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(id, *arguments)
 
     private fun seriesCutsNoText(pane: DpSize) {
         compose.setContent { At(pane, 2f) { Series() } }

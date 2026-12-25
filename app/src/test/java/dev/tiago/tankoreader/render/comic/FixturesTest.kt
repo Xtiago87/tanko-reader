@@ -33,7 +33,8 @@ class FixturesTest {
 
     @Test
     fun `library comics have only their pages`() {
-        val pages = mapOf("Maré de Papel/Cap 01.cbz" to 11, "Maré de Papel/Cap 02.cb7" to 6, "Maré de Papel/Cap 03.CBT" to 6, "Torre de Neblina/Ep 01.cbz" to 3)
+        val pages = mapOf("Maré de Papel/Cap 01.cbz" to 11, "Maré de Papel/Cap 02.cb7" to 6, "Maré de Papel/Cap 03.CBT" to 6, "Torre de Neblina/Ep 01.cbz" to 3) +
+            mapOf("Farol de Sal/Cap 01.cbr" to 11, "Farol de Sal/Cap 02.CBR" to 6, "Farol de Sal/Cap 03.cbr" to 6, "Farol de Sal/Cap 04.cbr" to 6)
         for ((path, count) in pages) {
             open("Quadrinhos/$path").use { comic ->
                 assertEquals(path, count, comic.pageCount)
@@ -45,7 +46,7 @@ class FixturesTest {
 
     @Test
     fun `a page that unpacks to 65 MB fails alone`() {
-        open("bomba-bytes.cbz").use { comic ->
+        for (name in listOf("bomba-bytes.cbz", "bomba-bytes-separada.cbr")) open(name).use { comic ->
             assertEquals(200 to 300, pngSize(comic.page(0)))
             assertThrows(PageRendererException.PageFailed::class.java) { comic.page(1) }
             assertEquals(200 to 300, pngSize(comic.page(0)))

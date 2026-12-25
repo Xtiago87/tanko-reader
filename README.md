@@ -1,6 +1,6 @@
 # TankoReader
 
-Leitor de mangás e HQs em PDF, CBZ, CB7 e CBT para Android: bonito, fluido e **sem anúncios, sem paywall, sem conta e 100% offline**.
+Leitor de mangás e HQs em PDF, CBZ, CBR, CB7 e CBT para Android: bonito, fluido e **sem anúncios, sem paywall, sem conta e 100% offline**.
 
 A biblioteca espelha as pastas que você já tem (ex.: `Mangá/Lâmina do Vento/cap 01.pdf`, `HQ/Capitã Aurora/Arco 1/vol 1.cbz`), sem importar nem copiar arquivos. O leitor mostra uma página por tela, com direção RTL (mangá) ou LTR (HQ), modo de rolagem vertical (webtoon), progresso salvo e avanço automático para o próximo capítulo.
 
@@ -30,7 +30,7 @@ Se o Android pedir autorização para instalar apps dessa fonte, conceda a permi
 - Tema próprio (escuro AMOLED, claro ou sistema), com cor dinâmica opcional só no destaque
 - Room e DataStore
 - Coroutines/Flow, MVVM + UDF, Hilt
-- Apache Commons Compress e XZ for Java, para os quadrinhos compactados
+- Apache Commons Compress e XZ for Java (CBZ, CB7 e CBT) e junrar (CBR), para os quadrinhos compactados
 - minSdk 26
 
 ## Para contribuir (humanos e agentes)
@@ -45,3 +45,5 @@ Se o Android pedir autorização para instalar apps dessa fonte, conceda a permi
 Copyright 2026 Xtiago87 e colaboradores do TankoReader.
 
 Distribuído sob a licença Apache 2.0. Veja o arquivo [`LICENSE`](LICENSE).
+
+As bibliotecas de terceiros têm licenças próprias, que o app mostra em Configurações > Sobre. A leitura de CBR usa o junrar, sob a [licença UnRAR](app/src/main/assets/licenses/UnRAR.txt): o código dele **não pode ser usado para criar um compactador compatível com RAR (WinRAR)**. O TankoReader só lê RAR.

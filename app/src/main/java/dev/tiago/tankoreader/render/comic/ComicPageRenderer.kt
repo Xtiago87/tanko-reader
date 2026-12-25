@@ -26,7 +26,7 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Engine of the comic archives (CBZ, CB7 and CBT, #72): each image in the file is a page. */
+/** Engine of the comic archives (CBZ, CBR, CB7 and CBT, #72): each image in the file is a page. */
 @Singleton
 class ComicPageRenderer @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -179,7 +179,8 @@ private class ComicDocument(
     override fun close() {
         if (closed) return
         closed = true
-        // Runs after any render already queued, so the file is never closed in the middle of one.
+        pages.stop()
+        // Runs after any render already queued, which now ends soon, so the file is never closed in the middle of one.
         dispatcher.executor.execute { pages.close() }
         dispatcher.close()
     }

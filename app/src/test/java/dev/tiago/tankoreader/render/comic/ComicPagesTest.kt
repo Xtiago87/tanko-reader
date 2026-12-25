@@ -24,7 +24,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-/** Pages of a comic, in the three formats and with small limits (criteria of issue #72). */
+/** Pages of a comic, in the formats [TestArchives] can write (RAR is in [RarComicTest]) and with small limits (criteria of issue #72). */
 class ComicPagesTest {
 
     @get:Rule val folder = TemporaryFolder()
@@ -49,7 +49,7 @@ class ComicPagesTest {
 
     private fun ComicPages.names() = (0 until pageCount).map { String(page(it)) }
 
-    private fun eachFormat(block: (ArchiveFormat) -> Unit) = ArchiveFormat.entries.forEach { format ->
+    private fun eachFormat(block: (ArchiveFormat) -> Unit) = TestArchives.FORMATS.forEach { format ->
         try {
             block(format)
         } catch (e: Throwable) {
@@ -261,7 +261,7 @@ class ComicPagesTest {
     /** A device with [capacity] bytes for the cache, where every byte written there counts. */
     private fun disk(capacity: Long, reserve: Long) = DiskReserve(reserve) { capacity - used() }
 
-    private fun used() = folder.root.walk().filter { it.isFile }.sumOf { it.length() }
+    private fun used() = filesIn(folder.root).sumOf { it.length() }
 
     private val bigLimits = ComicLimits(maxDecoderBytes = 32L shl 20)
 
@@ -398,7 +398,7 @@ class ComicPagesTest {
     private fun waitUntilEmpty() {
         val deadline = System.nanoTime() + 5_000_000_000
         while (used() > 0 && System.nanoTime() < deadline) Thread.sleep(5)
-        assertEquals(emptyList<File>(), cache.walk().filter { it.isFile }.toList())
+        assertEquals(emptyList<File>(), filesIn(cache))
     }
 
     @Test
