@@ -43,8 +43,16 @@ import javax.inject.Inject
 /** A library in the APK, with the copyright line of its own notice. */
 internal data class ThirdPartyLibrary(val name: String, val copyright: String)
 
-/** A license with its full text in [asset] and the [libraries] under it. */
-internal data class ThirdPartyLicense(val name: String, val asset: String, val libraries: List<ThirdPartyLibrary>)
+/**
+ * A license with its full text in [asset] and the [libraries] under it. [notice] is what their
+ * NOTICE files say besides the copyright, the same in all of them, which has to go with the app.
+ */
+internal data class ThirdPartyLicense(
+    val name: String,
+    val asset: String,
+    val libraries: List<ThirdPartyLibrary>,
+    val notice: String? = null,
+)
 
 /** Libraries of the comic formats (#72). Part 2 adds junrar and the UnRAR license here. */
 internal val THIRD_PARTY_LICENSES = listOf(
@@ -58,6 +66,7 @@ internal val THIRD_PARTY_LICENSES = listOf(
             ThirdPartyLibrary("Apache Commons IO", "Copyright 2002-2025 The Apache Software Foundation"),
             ThirdPartyLibrary("Apache Commons Lang", "Copyright 2001-2025 The Apache Software Foundation"),
         ),
+        notice = "This product includes software developed at The Apache Software Foundation (https://www.apache.org/).",
     ),
     ThirdPartyLicense(
         name = "BSD Zero Clause License (0BSD)",
@@ -142,6 +151,9 @@ private fun LicenseBlock(license: ThirdPartyLicense, text: String) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        license.notice?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

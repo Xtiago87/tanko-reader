@@ -23,4 +23,19 @@ class ThirdPartyLicensesTest {
             assertTrue(license.asset, File("src/main/assets/${license.asset}").readText().length > 500)
         }
     }
+
+    /** Apache-2.0 §4(d): the notice each library ships goes with the app. Read from the jars themselves. */
+    @Test
+    fun `the notice of every Apache library is in the app`() {
+        val apache = THIRD_PARTY_LICENSES.single { it.name.startsWith("Apache") }
+        val notices = javaClass.classLoader!!.getResources("META-INF/NOTICE.txt").toList()
+            .map { it.readText().trim() }.filter { it.startsWith("Apache Commons") }
+        assertEquals(apache.libraries.map { it.name }.sorted(), notices.map { it.lines().first() }.sorted())
+        for (notice in notices) {
+            val (title, attribution) = reflowLicense(notice).split("\n\n")
+            val library = apache.libraries.single { title.startsWith(it.name) }
+            assertEquals("${library.name} ${library.copyright}", title)
+            assertEquals(attribution, apache.notice)
+        }
+    }
 }

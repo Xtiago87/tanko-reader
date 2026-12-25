@@ -243,6 +243,8 @@ class ComicsTest {
         compose.onNodeWithText(title).performClick()
         waitForText("Apache Commons Compress")
         compose.onNodeWithText("XZ for Java").assertExists()
+        // Once for the four Apache libraries.
+        compose.onNodeWithText("This product includes software developed at The Apache Software Foundation (https://www.apache.org/).").assertExists()
         waitUntil { compose.onAllNodesWithText("TERMS AND CONDITIONS FOR USE", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
