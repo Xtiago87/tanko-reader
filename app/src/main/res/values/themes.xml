@@ -25,7 +25,8 @@
         (SplashScreen.setSplashScreenTheme), so the next cold start already has the right colors.
 
         icon_preferred: launches that do not come from the launcher ("Open" in the package installer,
-        or the relaunch Android 17 does by itself after an update) get an empty splash by default.
+        or the relaunch Android 17 does by itself after an update) can get a solid-color splash when
+        no icon style is requested.
     -->
     <style name="Theme.TankoReader.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@android:color/black</item>
