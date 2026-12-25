@@ -17,7 +17,7 @@ sealed interface LibraryUiState {
         /** Tabs (compact) / rail items (medium, expanded), in the user's order. */
         val sections: List<LibrarySection>,
         val selectedRootId: Long,
-        /** Null while the selected section loads. Empty items = "Nenhum PDF por aqui" (09a). */
+        /** Null while the selected section loads. Empty items = "Nenhum PDF ou quadrinho por aqui" (09a). */
         val content: SectionContent?,
         /** Sync icon spins while a scan runs. */
         val isScanning: Boolean,

@@ -10,7 +10,7 @@
 
     <!-- Onboarding -->
     <string name="onboarding_title">Sua estante, a partir das suas pastas.</string>
-    <string name="onboarding_body">Escolha onde ficam seus PDFs. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
+    <string name="onboarding_body">Escolha onde ficam seus PDFs e quadrinhos. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
     <string name="onboarding_open_library">Abrir biblioteca</string>
     <string name="onboarding_footer" formatted="false">Sem conta · sem anúncios · 100% offline</string>
 

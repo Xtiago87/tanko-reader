@@ -62,10 +62,10 @@
     </plurals>
 
     <!-- Empty and error states (09a) -->
-    <string name="library_empty_title">Nenhum PDF por aqui</string>
-    <string name="library_empty_body">A pasta %1$s está vazia ou só tem outros formatos. Coloque PDFs nela, ou troque a pasta em Pastas da biblioteca.</string>
+    <string name="library_empty_title">Nenhum PDF ou quadrinho por aqui</string>
+    <string name="library_empty_body">A pasta %1$s está vazia ou só tem outros formatos. Coloque PDFs ou quadrinhos (CBZ, CBR, CB7 ou CBT) nela, ou troque a pasta em Pastas da biblioteca.</string>
     <string name="library_no_folders_title">Nenhuma pasta na biblioteca</string>
-    <string name="library_no_folders_body">Escolha a pasta onde ficam seus PDFs. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
+    <string name="library_no_folders_body">Escolha a pasta onde ficam seus PDFs e quadrinhos. Cada pasta vira uma seção. Nada é copiado nem movido.</string>
     <string name="library_no_access_title">Sem acesso à pasta %1$s</string>
     <string name="library_no_access_body">A pasta foi movida, apagada ou está num cartão de memória que saiu do aparelho. Adicione a pasta de novo em Pastas da biblioteca.</string>
     <string name="library_open_folders">Pastas da biblioteca</string>
@@ -145,7 +145,7 @@
     <string name="folders_remove_title">Remover %1$s da biblioteca?</string>
     <string name="folders_remove_body">A seção %1$s e suas %2$s saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</string>
     <string name="folders_remove_files_kept">Nenhum arquivo é apagado.</string>
-    <string name="folders_remove_files_where">Os PDFs continuam em %1$s.</string>
+    <string name="folders_remove_files_where">Os arquivos continuam em %1$s.</string>
     <string name="folders_remove_confirm">Remover</string>
     <string name="folders_added">%1$s adicionada · esquerda → direita</string>
     <string name="folders_switch_direction">Trocar direção</string>
