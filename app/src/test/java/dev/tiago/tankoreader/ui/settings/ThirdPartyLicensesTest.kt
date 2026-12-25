@@ -35,7 +35,8 @@ class ThirdPartyLicensesTest {
     @Test
     fun `the license of SLF4J is the one in its jar`() {
         val inJar = javaClass.classLoader!!.getResources("META-INF/LICENSE.txt").toList().map { it.readText() }.single { "QOS.ch" in it }
-        assertEquals(inJar, File("src/main/assets/licenses/MIT-SLF4J.txt").readText())
+        // The jar has Windows line breaks, which git does not keep.
+        assertEquals(inJar.replace("\r\n", "\n"), File("src/main/assets/licenses/MIT-SLF4J.txt").readText())
     }
 
     /** Apache-2.0 §4(d): the notice each library ships goes with the app. Read from the jars themselves. */
