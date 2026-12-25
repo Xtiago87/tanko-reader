@@ -1,6 +1,16 @@
 package dev.tiago.tankoreader.data.library
 
 import android.net.Uri
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,12 +22,16 @@ import dev.tiago.tankoreader.data.db.entity.FolderKind
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
 import dev.tiago.tankoreader.render.PageRegion
 import dev.tiago.tankoreader.render.PageRenderer
+import dev.tiago.tankoreader.render.PageRendererException
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.RenderedDocument
 import dev.tiago.tankoreader.render.comic.ArchiveFormat
 import dev.tiago.tankoreader.render.comic.ComicPageRenderer
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.testing.Fixtures
+import dev.tiago.tankoreader.ui.library.LocalCoverLoader
+import dev.tiago.tankoreader.ui.library.RepositoryCoverLoader
+import dev.tiago.tankoreader.ui.library.SeriesCover
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -29,6 +43,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -40,6 +55,9 @@ class DiskCoverRepositoryTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val folder = File(context.cacheDir, "cover-test")
     private lateinit var db: TankoDatabase
+
+    @get:Rule
+    val compose = createComposeRule()
 
     @Before
     fun setUp() {
@@ -125,6 +143,66 @@ class DiskCoverRepositoryTest {
 
         renderer.release.complete(Unit)
         for (series in listOf(third, second, first)) assertNotNull(withTimeout(5_000) { covers.cover(series, 360) })
+    }
+
+    /** Fails with [error] while it is set. */
+    private class FailingRenderer(@Volatile var error: PageRendererException?) : PageRenderer {
+        val opened = AtomicInteger()
+
+        override suspend fun open(uri: Uri): RenderedDocument {
+            opened.incrementAndGet()
+            error?.let { throw it }
+            return FakeDocument()
+        }
+    }
+
+    @Test
+    fun aCoverThatRanOutOfMemoryIsMadeLater() = runBlocking {
+        val renderer = FailingRenderer(PageRendererException.OutOfMemory())
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        for (series in listOf(seriesOf(File(folder, "1.pdf")), seriesOf(File(folder, "1.cb7")))) {
+            renderer.error = PageRendererException.OutOfMemory()
+            assertNull(covers.cover(series, 360))
+            renderer.error = null
+            assertNotNull(covers.cover(series, 360))
+        }
+    }
+
+    @Test
+    fun aBrokenFileIsStillNotTriedAgain() = runBlocking {
+        val renderer = FailingRenderer(PageRendererException.Corrupted())
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val series = seriesOf(File(folder, "1.cb7"))
+        repeat(3) { assertNull(covers.cover(series, 360)) }
+        assertEquals(1, renderer.opened.get())
+    }
+
+    /** A screen left open asks once; coming back to it asks again. */
+    @Test
+    fun aCoverWithoutMemoryIsNotTriedInALoopWhileOnScreen() {
+        val renderer = FailingRenderer(PageRendererException.OutOfMemory())
+        val loader = RepositoryCoverLoader(DiskCoverRepository(context, db.documentDao(), renderer))
+        val series = runBlocking { seriesOf(File(folder, "1.cb7")) }
+        var shown by mutableStateOf(true)
+        var other by mutableIntStateOf(0)
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverLoader provides loader) {
+                Text("$other") // Something else on the screen changes.
+                if (shown) SeriesCover(series, Modifier.width(100.dp))
+            }
+        }
+        compose.waitUntil(5_000) { renderer.opened.get() == 1 }
+        repeat(20) {
+            compose.runOnIdle { other++ }
+            Thread.sleep(50)
+        }
+        compose.waitForIdle()
+        assertEquals(1, renderer.opened.get())
+
+        compose.runOnIdle { shown = false }
+        compose.waitForIdle()
+        compose.runOnIdle { shown = true }
+        compose.waitUntil(5_000) { renderer.opened.get() == 2 }
     }
 
     /** The other failures are kept until the app restarts, because the file itself is broken. */

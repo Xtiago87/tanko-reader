@@ -78,7 +78,11 @@ internal class UnpackedPages(
         runCatching { archive.close() }
         val missing = failure ?: IOException("Page not found in the archive")
         first.completeExceptionally(missing.toDocumentError())
-        val pageError = if (missing is NotEnoughSpaceException) PageRendererException.NoSpace(missing) else PageRendererException.PageFailed(missing)
+        val pageError = when (missing) {
+            is NotEnoughSpaceException -> PageRendererException.NoSpace(missing)
+            is OutOfMemoryError -> PageRendererException.OutOfMemory(missing)
+            else -> PageRendererException.PageFailed(missing)
+        }
         ready.forEach { it.completeExceptionally(pageError) }
         synchronized(this) {
             finished = true

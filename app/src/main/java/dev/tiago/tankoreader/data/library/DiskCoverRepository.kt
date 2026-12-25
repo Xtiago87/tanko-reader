@@ -94,13 +94,19 @@ class DiskCoverRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: PageRendererException.NoSpace) {
-            // Not a problem of the file: tried again the next time the cover is asked for.
-            Log.w(TAG, "No space for the cover of ${document.documentUri}", e)
+            logTemporary(document, e)
+        } catch (e: PageRendererException.OutOfMemory) {
+            logTemporary(document, e)
         } catch (e: Exception) {
             // Corrupted, password-protected or unreadable file: the UI shows the cover placeholder.
             Log.w(TAG, "No cover for ${document.documentUri}", e)
             failed += key
         }
+    }
+
+    /** Not a problem of the file: tried again the next time the cover is asked for. */
+    private fun logTemporary(document: Document, e: PageRendererException) {
+        Log.w(TAG, "No cover for ${document.documentUri} for now", e)
     }
 
     private fun decode(file: File, maxWidth: Int): Bitmap? {

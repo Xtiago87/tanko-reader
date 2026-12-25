@@ -22,6 +22,7 @@ import java.nio.channels.SeekableByteChannel
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /** Pages of a comic, in the three formats and with small limits (criteria of issue #72). */
 class ComicPagesTest {
@@ -375,6 +376,23 @@ class ComicPagesTest {
         withTimeout(5_000) { while (channel.isOpen) delay(5) }
         waitUntilEmpty()
         assertTrue(cache.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun `memory that ends while a 7z is unpacked is not reported as a broken page`() = runBlocking {
+        val bytes = TestArchives.sevenZ(listOf(TestEntry("1.jpg"), TestEntry("2.jpg", Random(1).nextBytes(300_000))))
+        val memory = SeekableInMemoryByteChannel(bytes)
+        val channel = object : SeekableByteChannel by memory {
+            override fun read(destination: ByteBuffer): Int {
+                if (Thread.currentThread().name == "comic-unpack" && memory.position() > 200_000) throw OutOfMemoryError("test")
+                return memory.read(destination)
+            }
+        }
+        ComicPages.open(channel, ArchiveFormat.SEVEN_Z, cache, anyDisk, bigLimits).use { pages ->
+            assertEquals("1.jpg", String(pages.page(0)))
+            assertThrows(PageRendererException.OutOfMemory::class.java) { pages.page(1) }
+        }
+        waitUntilEmpty()
     }
 
     private fun waitUntilEmpty() {
