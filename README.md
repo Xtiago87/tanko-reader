@@ -8,7 +8,7 @@ A biblioteca espelha as pastas que você já tem (ex.: `Mangá/Lâmina do Vento/
 
 O TankoReader funciona no Android 8 ou mais recente. As versões são distribuídas pelas [Releases do GitHub](https://github.com/Xtiago87/tanko-reader/releases).
 
-**Instalação direta** — Abra a versão mais recente no aparelho, baixe o arquivo `TankoReader-v0.1.0.apk` (ou o APK de uma versão mais nova) e abra o arquivo para instalar.
+**Instalação direta** — Abra a versão mais recente no aparelho, baixe o arquivo `TankoReader-v0.2.0.apk` (ou o APK de uma versão mais nova) e abra o arquivo para instalar.
 
 **Para acompanhar atualizações pelo Obtainium**
 
