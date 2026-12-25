@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersUiState
+import dev.tiago.tankoreader.ui.folders.RemoveFolderDialog
 import dev.tiago.tankoreader.ui.onboarding.OnboardingScreen
 import dev.tiago.tankoreader.ui.series.SeriesBody
 import dev.tiago.tankoreader.ui.series.SeriesUiState
@@ -152,6 +154,18 @@ class LargeFontTest {
             At(phone, 2f) { LibraryContent(state = LibraryUiState.NoSections, actions = LibraryActions(), layout = LibraryLayout.COMPACT) }
         }
         assertNotCut(text(R.string.library_no_folders_body))
+    }
+
+    /** On a phone the whole text does not fit above the buttons: the end has to be reachable. */
+    @Test
+    fun removeFolderDialogScrollsToTheEndOfTheTextAt2() {
+        val root = LibrarySampleData.roots[1].copy(pathLabel = "Armazenamento interno › Documents › Quadrinhos › Coleção")
+        compose.setContent { At(phone, 2f) { RemoveFolderDialog(root, onConfirm = {}, onDismiss = {}) } }
+        val end = compose.onNodeWithText(text(R.string.folders_remove_files_where, root.pathLabel), substring = true)
+        end.performScrollTo()
+        assertNotCut(end.fetchSemanticsNode())
+        val shown = end.fetchSemanticsNode()
+        assertEquals(shown.size.height.toFloat(), shown.boundsInRoot.height, 1f)
     }
 
     private fun text(id: Int, vararg arguments: Any) =

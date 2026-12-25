@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -340,7 +342,8 @@ fun RemoveFolderDialog(root: LibraryRootFolder, onConfirm: () -> Unit, onDismiss
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.space3)) {
+            // With a large font it may be taller than the screen.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.space3)) {
                 Text(
                     buildAnnotatedString {
                         val start = body.indexOf(root.name)
