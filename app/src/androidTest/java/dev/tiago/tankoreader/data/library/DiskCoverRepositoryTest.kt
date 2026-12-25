@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.data.library
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import dev.tiago.tankoreader.render.comic.ArchiveFormat
 import dev.tiago.tankoreader.render.comic.ComicPageRenderer
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.testing.Fixtures
+import dev.tiago.tankoreader.testing.FullDisk
 import dev.tiago.tankoreader.ui.library.LocalCoverLoader
 import dev.tiago.tankoreader.ui.library.RepositoryCoverLoader
 import dev.tiago.tankoreader.ui.library.SeriesCover
@@ -42,12 +44,14 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 
 @RunWith(AndroidJUnit4::class)
 class DiskCoverRepositoryTest {
@@ -98,7 +102,13 @@ class DiskCoverRepositoryTest {
         }
 
         override suspend fun renderPage(index: Int, width: Int, height: Int) = createBitmap(width, height)
-        override suspend fun renderRegion(index: Int, pageWidth: Int, pageHeight: Int, region: PageRegion) = createBitmap(region.width, region.height)
+        override suspend fun renderRegion(index: Int, pageWidth: Int, pageHeight: Int, region: PageRegion): Bitmap {
+            // Noise, for a JPEG that takes several writes.
+            val random = Random(1)
+            val pixels = IntArray(region.width * region.height) { random.nextInt() or (0xFF shl 24) }
+            return createBitmap(region.width, region.height).apply { setPixels(pixels, 0, region.width, 0, 0, region.width, region.height) }
+        }
+
         override fun close() = onClose()
     }
 
@@ -108,7 +118,7 @@ class DiskCoverRepositoryTest {
     @Test
     fun comicCoversAreMadeOneAtATimeAndDoNotHoldThePdfOnes() = runBlocking {
         val renderer = SlowRenderer()
-        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
         val comics = listOf("1.cbz", "2.CB7", "3.cbt").map { seriesOf(File(folder, it)) }
         val pdfs = listOf("1.pdf", "2.PDF", "3.pdf").map { seriesOf(File(folder, it.lowercase())) }
 
@@ -129,7 +139,7 @@ class DiskCoverRepositoryTest {
     @Test
     fun aCancelledComicCoverGivesItsTurnBack() = runBlocking {
         val renderer = SlowRenderer()
-        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
         val (first, second, third) = listOf("1.cbz", "2.cb7", "3.cbt").map { seriesOf(File(folder, it)) }
 
         val drawing = async { covers.cover(first, 360) }
@@ -159,7 +169,7 @@ class DiskCoverRepositoryTest {
     @Test
     fun aCoverThatRanOutOfMemoryIsMadeLater() = runBlocking {
         val renderer = FailingRenderer(PageRendererException.OutOfMemory())
-        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
         for (series in listOf(seriesOf(File(folder, "1.pdf")), seriesOf(File(folder, "1.cb7")))) {
             renderer.error = PageRendererException.OutOfMemory()
             assertNull(covers.cover(series, 360))
@@ -171,7 +181,7 @@ class DiskCoverRepositoryTest {
     @Test
     fun aBrokenFileIsStillNotTriedAgain() = runBlocking {
         val renderer = FailingRenderer(PageRendererException.Corrupted())
-        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
         val series = seriesOf(File(folder, "1.cb7"))
         repeat(3) { assertNull(covers.cover(series, 360)) }
         assertEquals(1, renderer.opened.get())
@@ -181,7 +191,7 @@ class DiskCoverRepositoryTest {
     @Test
     fun aCoverWithoutMemoryIsNotTriedInALoopWhileOnScreen() {
         val renderer = FailingRenderer(PageRendererException.OutOfMemory())
-        val loader = RepositoryCoverLoader(DiskCoverRepository(context, db.documentDao(), renderer))
+        val loader = RepositoryCoverLoader(DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve()))
         val series = runBlocking { seriesOf(File(folder, "1.cb7")) }
         var shown by mutableStateOf(true)
         var other by mutableIntStateOf(0)
@@ -205,6 +215,58 @@ class DiskCoverRepositoryTest {
         compose.waitUntil(5_000) { renderer.opened.get() == 2 }
     }
 
+    // The device is full: the system refuses with ENOSPC, for the cover of any format.
+
+    private fun assertMadeLater(full: FullDisk) = runBlocking {
+        for (name in listOf("1.pdf", "1.cb7")) {
+            full.isFull = true
+            val renderer = FailingRenderer(null)
+            // A new one each time: its folder is made on the first cover.
+            val covers = DiskCoverRepository(context, db.documentDao(), renderer, full.disk)
+            val series = seriesOf(File(folder, name))
+            val before = coverFiles()
+            assertNull(covers.cover(series, 360))
+            assertEquals("nothing half done is left", before, coverFiles())
+            full.isFull = false
+            assertNotNull(name, covers.cover(series, 360))
+            assertEquals(2, renderer.opened.get())
+            assertTrue(coverFiles().none { it.endsWith(".tmp") })
+        }
+    }
+
+    private fun coverFiles() = File(context.cacheDir, "covers").list().orEmpty().toSet()
+
+    @Test
+    fun aCoverWhoseFolderDidNotFitIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.FOLDER))
+
+    @Test
+    fun aCoverWhoseFileDidNotFitIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.CREATE))
+
+    @Test
+    fun aCoverThatStoppedHalfwayIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.WRITE))
+
+    /** renameTo only answers false: here the temporary file is gone when its turn comes. */
+    @Test
+    fun aCoverThatCouldNotBeRenamedIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.RENAME))
+
+    @Test
+    fun aReallyBrokenComicIsTriedOnlyOnce() = runBlocking {
+        val whole = Fixtures.copy("Quadrinhos/Maré de Papel/Cap 02.cb7", File(folder, "Cap 02.cb7")).readBytes()
+        val broken = File(folder, "quebrado.cb7").apply { writeBytes(whole.copyOf(whole.size / 2)) }
+        val comics = ComicPageRenderer(context, DiskReserve())
+        val opened = AtomicInteger()
+        val renderer = object : PageRenderer {
+            override suspend fun open(uri: Uri): RenderedDocument {
+                opened.incrementAndGet()
+                return comics.open(uri, ArchiveFormat.SEVEN_Z)
+            }
+        }
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
+        val series = seriesOf(broken)
+        repeat(3) { assertNull(covers.cover(series, 360)) }
+        assertEquals(1, opened.get())
+    }
+
     /** The other failures are kept until the app restarts, because the file itself is broken. */
     @Test
     fun aCoverThatDidNotFitOnTheDeviceIsMadeLater() = runBlocking {
@@ -213,7 +275,7 @@ class DiskCoverRepositoryTest {
         val renderer = object : PageRenderer {
             override suspend fun open(uri: Uri): RenderedDocument = comics.open(uri, ArchiveFormat.SEVEN_Z)
         }
-        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
         val series = seriesOf(Fixtures.copy("Quadrinhos/Maré de Papel/Cap 02.cb7", File(folder, "Cap 02.cb7")))
 
         assertNull(covers.cover(series, 360))

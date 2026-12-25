@@ -68,7 +68,7 @@ internal class UnpackedPages(
     private fun unpack() {
         var failure: Throwable? = null
         try {
-            directory.mkdirs()
+            disk.createFolder(directory)
             unpackPages()
         } catch (e: Exception) {
             failure = e
@@ -111,7 +111,7 @@ internal class UnpackedPages(
     private fun write(page: Int, content: InputStream, budget: ByteBudget): File {
         val file = File(directory, fileName(page))
         try {
-            file.outputStream().use { out ->
+            disk.create(file).use { out ->
                 budget.drain(content, isPage = true) { block, size ->
                     checkOpen()
                     disk.write(directory, size) { out.write(block, 0, size) }

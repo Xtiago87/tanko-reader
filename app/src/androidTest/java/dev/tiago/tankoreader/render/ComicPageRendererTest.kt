@@ -8,16 +8,20 @@ import android.system.Os
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tiago.tankoreader.render.comic.ArchiveFormat
 import dev.tiago.tankoreader.render.comic.ComicPageRenderer
+import dev.tiago.tankoreader.render.comic.ComicPages
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.Fixtures
+import dev.tiago.tankoreader.testing.FullDisk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,8 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.SeekableByteChannel
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.abs
@@ -208,6 +214,60 @@ class ComicPageRendererTest {
         doc.close() // idempotent
         expect<PageRendererException.Unreadable> { doc.renderPage(0, 100, 100) }
         assertTrue(waitUntilEmpty(unpacked))
+    }
+
+    // The device is full: the system refuses with ENOSPC. The file is fine.
+
+    @Test
+    fun aCb7ThatDoesNotFitSaysSoAndOpensLater() = runBlocking {
+        val uri = fixture("Quadrinhos/Maré de Papel/Cap 02.cb7")
+        for (at in listOf(FullDisk.At.FOLDER, FullDisk.At.CREATE, FullDisk.At.WRITE)) {
+            val full = FullDisk(at)
+            val comics = ComicPageRenderer(context, full.disk)
+            try {
+                expect<PageRendererException.NoSpace> { comics.open(uri, ArchiveFormat.SEVEN_Z).close() }
+            } catch (e: AssertionError) {
+                throw AssertionError("$at", e)
+            }
+            assertTrue("$at", waitUntilEmpty(unpacked))
+            full.isFull = false
+            comics.open(uri, ArchiveFormat.SEVEN_Z).use { assertEquals(540, it.renderPage(5, 540, 1080).width) }
+            assertTrue("$at", waitUntilEmpty(unpacked))
+        }
+    }
+
+    @Test
+    fun aPageThatDoesNotFitFailsWithoutTheOnesBeforeIt() = runBlocking {
+        val uri = fixture("Quadrinhos/Maré de Papel/Cap 02.cb7")
+        for (at in listOf(FullDisk.At.CREATE, FullDisk.At.WRITE)) {
+            val full = FullDisk(at, onlyFile = "00003")
+            val comics = ComicPageRenderer(context, full.disk)
+            comics.open(uri, ArchiveFormat.SEVEN_Z).use { doc ->
+                expect<PageRendererException.NoSpace> { doc.renderPage(3, 540, 1080) }
+                expect<PageRendererException.NoSpace> { doc.renderPage(5, 540, 1080) }
+                assertEquals(540, doc.renderPage(2, 540, 1080).width)
+                val left = unpacked.walk().filter { it.isFile }.map { it.name }.sorted().toList()
+                assertEquals(listOf("00000", "00001", "00002"), left)
+            }
+            full.isFull = false
+            comics.open(uri, ArchiveFormat.SEVEN_Z).use { assertEquals(540, it.renderPage(3, 540, 1080).width) }
+        }
+    }
+
+    /** The same error while the comic is read is not about the cache. */
+    @Test
+    fun anErrorReadingTheComicIsNotLackOfSpace() = runBlocking {
+        val bytes = File(fixture("Quadrinhos/Maré de Papel/Cap 02.cb7").path!!).readBytes()
+        val memory = SeekableInMemoryByteChannel(bytes)
+        val channel = object : SeekableByteChannel by memory {
+            override fun read(destination: ByteBuffer): Int {
+                if (Thread.currentThread().name == "comic-unpack") throw IOException("read failed", FullDisk.noSpace("read"))
+                return memory.read(destination)
+            }
+        }
+        expect<PageRendererException.Corrupted> {
+            ComicPages.open(channel, ArchiveFormat.SEVEN_Z, File(folder, "cache"), DiskReserve()).close()
+        }
     }
 
     // Cancellation: the reader and the covers are cancelled at any moment (page turned, screen left).
