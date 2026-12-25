@@ -25,7 +25,7 @@ interface ComicPages : Closeable {
     override fun close()
 
     companion object {
-        /** Reading the index of a 10 000-entry ZIP or TAR takes 1 to 5 MB. */
+        /** Reading the index of a 10 000-entry ZIP or TAR takes 1 to 5 MB. In a 7z, both compressed and not. */
         private const val MAX_INDEX_BYTES = 16L shl 20
 
         /**
@@ -44,7 +44,7 @@ interface ComicPages : Closeable {
                 archive = when (format) {
                     ArchiveFormat.ZIP -> ZipComicArchive(index)
                     ArchiveFormat.TAR -> TarComicArchive(index)
-                    ArchiveFormat.SEVEN_Z -> SevenZComicArchive(index, limits.maxDecoderBytes)
+                    ArchiveFormat.SEVEN_Z -> SevenZComicArchive(index, MAX_INDEX_BYTES, limits.maxDecoderBytes)
                 }
                 index.loadingIndex = false
                 if (archive.entries.size > limits.maxEntries) throw ComicLimitException("${archive.entries.size} entries")

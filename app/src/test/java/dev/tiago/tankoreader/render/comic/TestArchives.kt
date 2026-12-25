@@ -8,7 +8,12 @@ import org.apache.commons.compress.archivers.tar.TarConstants
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
+import org.tukaani.xz.LZMA2Options
+import org.tukaani.xz.LZMAOutputStream
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.CRC32
 
 /** An entry to write in a test archive. [link] makes it a symbolic link to that path. */
 class TestEntry(val name: String, val bytes: ByteArray = name.toByteArray(), val link: String? = null)
@@ -74,5 +79,49 @@ object TestArchives {
             }
         }
         return channel.array().copyOf(channel.size().toInt())
+    }
+
+    /**
+     * [archive] (a 7z of [sevenZ], whose index is not compressed) with its index compressed, as 7-Zip
+     * writes it. [declaredSize] replaces the unpacked size it declares; [encrypted] adds the cipher of
+     * "encrypt file names" (without encrypting: nobody gets that far without the password).
+     */
+    fun packIndex(archive: ByteArray, declaredSize: Long? = null, encrypted: Boolean = false): ByteArray {
+        val start = ByteBuffer.wrap(archive).order(ByteOrder.LITTLE_ENDIAN)
+        val contentSize = start.getLong(12).toInt()
+        val index = archive.copyOfRange(32 + contentSize, 32 + contentSize + start.getLong(20).toInt())
+
+        val options = LZMA2Options()
+        val packed = ByteArrayOutputStream()
+        val lzma = LZMAOutputStream(packed, options, false)
+        lzma.use { it.write(index) }
+
+        val header = ByteBuffer.allocate(200).order(ByteOrder.LITTLE_ENDIAN)
+        fun bytes(vararg values: Int) = values.forEach { header.put(it.toByte()) }
+        // The longest form of a 7z number: 0xFF and eight bytes.
+        fun number(value: Long) = header.put(0xFF.toByte()).putLong(value)
+        bytes(0x17, 0x06) // encoded header, pack info
+        number(contentSize.toLong())
+        bytes(1, 0x09)
+        number(packed.size().toLong())
+        bytes(0x00, 0x07, 0x0B, 1, 0, if (encrypted) 2 else 1) // unpack info, one folder
+        bytes(0x23, 3, 1, 1, 5, lzma.props)
+        header.putInt(options.dictSize)
+        if (encrypted) bytes(0x24, 6, 0xF1, 7, 1, 2, 0x13, 0, 0, 1) // AES, and its output goes to LZMA
+        bytes(0x0C)
+        number(declaredSize ?: index.size.toLong())
+        if (encrypted) number(packed.size().toLong())
+        bytes(0x00, 0x00)
+        return withIndex(archive.copyOfRange(32, 32 + contentSize) + packed.toByteArray(), header.array().copyOf(header.position()))
+    }
+
+    /** A 7z with this [content] and [index], and the checksums right. */
+    fun withIndex(content: ByteArray, index: ByteArray): ByteArray {
+        fun crc(bytes: ByteArray) = CRC32().apply { update(bytes) }.value.toInt()
+        val start = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
+            .putLong(content.size.toLong()).putLong(index.size.toLong()).putInt(crc(index)).array()
+        val signature = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+            .put(byteArrayOf(0x37, 0x7A, 0xBC.toByte(), 0xAF.toByte(), 0x27, 0x1C, 0, 4)).putInt(crc(start)).array()
+        return signature + start + content + index
     }
 }

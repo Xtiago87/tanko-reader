@@ -64,7 +64,12 @@ internal class TarComicArchive(channel: SeekableByteChannel) : RandomAccessArchi
     override fun close() = tar.close()
 }
 
-internal class SevenZComicArchive(channel: SeekableByteChannel, maxDecoderBytes: Long) : SequentialArchive {
+internal class SevenZComicArchive(channel: SeekableByteChannel, maxIndexBytes: Long, maxDecoderBytes: Long) : SequentialArchive {
+    init {
+        SevenZIndexSize.check(channel, maxIndexBytes)
+        channel.position(0)
+    }
+
     private val sevenZ: SevenZFile = SevenZFile.builder()
         .setSeekableByteChannel(channel)
         .setMaxMemoryLimitKiB((maxDecoderBytes / 1024).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
@@ -100,7 +105,8 @@ internal class SevenZComicArchive(channel: SeekableByteChannel, maxDecoderBytes:
 
 /**
  * Caps what is read while the index of an archive is loaded: the libraries build it whole in memory,
- * so a fake index with millions of entries must stop before the count can be checked.
+ * so a fake index with millions of entries must stop before the count can be checked. The index of
+ * a 7z may be compressed: what it unpacks to is limited by [SevenZIndexSize].
  */
 internal class IndexLimitChannel(private val channel: SeekableByteChannel, private val maxBytes: Long) : SeekableByteChannel by channel {
     private var read = 0L

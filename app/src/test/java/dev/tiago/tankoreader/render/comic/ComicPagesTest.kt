@@ -12,6 +12,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Base64
 
 /** Pages of a comic, in the three formats and with small limits (criteria of issue #72). */
 class ComicPagesTest {
@@ -128,6 +131,63 @@ class ComicPagesTest {
         assertTrue("${error.cause}", generateSequence<Throwable>(error) { it.cause }.any { it is ComicLimitException })
     }
 
+    // The index of a 7z can be compressed: what counts is the size it unpacks to.
+
+    private fun Throwable.isLimit() = generateSequence(this) { it.cause }.any { it is ComicLimitException }
+
+    @Test
+    fun `a 7z opens with its index compressed or not`() {
+        val plain = TestArchives.sevenZ(TestArchives.entries("10.jpg", "leia.txt", "2.jpg"))
+        for (bytes in listOf(plain, TestArchives.packIndex(plain))) {
+            open(bytes).use { assertEquals(listOf("2.jpg", "10.jpg"), it.names()) }
+        }
+    }
+
+    @Test
+    fun `a 7z written by another program opens`() {
+        open(Base64.getDecoder().decode(BSDTAR_7Z)).use { assertEquals(listOf("pagina-1", "pagina-2", "pagina-10"), it.names()) }
+    }
+
+    @Test
+    fun `a small 7z whose index unpacks over the limit is refused before it is unpacked`() {
+        // One name of 18 MB (UTF-16), which compresses to almost nothing.
+        val entries = listOf(TestEntry("1.jpg"), TestEntry("a".repeat(9 shl 20)))
+        val bytes = TestArchives.packIndex(TestArchives.sevenZ(entries))
+        assertTrue("${bytes.size}", bytes.size < 20_000)
+        val error = assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, ComicLimits()) }
+        assertTrue("${error.cause}", error.isLimit())
+    }
+
+    @Test
+    fun `the index size a 7z declares is checked, and a false one is a friendly error`() {
+        val plain = TestArchives.sevenZ(TestArchives.entries("1.jpg"))
+        for (declared in listOf(16L * 1024 * 1024 + 1, Int.MAX_VALUE.toLong(), Long.MAX_VALUE)) {
+            val error = assertThrows(PageRendererException.Corrupted::class.java) { open(TestArchives.packIndex(plain, declared)) }
+            assertTrue("$declared: ${error.cause}", error.isLimit())
+        }
+        for (declared in listOf(-1L, Long.MIN_VALUE, 0L, 10L, 16L * 1024 * 1024)) {
+            assertThrows("$declared", PageRendererException.Corrupted::class.java) { open(TestArchives.packIndex(plain, declared)) }
+        }
+    }
+
+    @Test
+    fun `a compressed 7z index cut or changed anywhere never fails with anything but a renderer error`() {
+        val whole = TestArchives.packIndex(TestArchives.sevenZ(TestArchives.entries("1.jpg", "2.jpg")))
+        val start = ByteBuffer.wrap(whole).order(ByteOrder.LITTLE_ENDIAN).getLong(12).toInt() + 32
+        val content = whole.copyOfRange(32, start)
+        val index = whole.copyOfRange(start, whole.size)
+        // The checksums are right, so the broken index is really read.
+        val broken = index.indices.map { index.copyOf(it) } +
+            index.indices.flatMap { at -> listOf(0x00, 0x01, 0x7F, 0x80, 0xFF).map { value -> index.copyOf().also { it[at] = value.toByte() } } }
+        for (bytes in broken) {
+            try {
+                open(TestArchives.withIndex(content, bytes)).use { pages -> repeat(pages.pageCount) { pages.page(it) } }
+            } catch (_: PageRendererException) {
+                // expected
+            }
+        }
+    }
+
     @Test
     fun `a page over the limit fails and the pages before it still open`() = eachFormat { format ->
         val bytes = TestArchives.write(format, listOf(TestEntry("1.jpg"), TestEntry("2.jpg", ByteArray(1_001))))
@@ -195,6 +255,12 @@ class ComicPagesTest {
     }
 
     @Test
+    fun `a 7z with its file names encrypted says so`() {
+        val bytes = TestArchives.packIndex(TestArchives.sevenZ(TestArchives.entries("1.jpg")), encrypted = true)
+        assertThrows(PageRendererException.PasswordProtected::class.java) { open(bytes) }
+    }
+
+    @Test
     fun `a zip with password says so`() {
         val bytes = TestArchives.write(ArchiveFormat.ZIP, TestArchives.entries("1.jpg"))
         // Bit 0 of the flags of the central directory (offset 8): the entry is encrypted.
@@ -236,5 +302,12 @@ class ComicPagesTest {
             runBlocking { ComicPages.open(channel, format, cache, limits) }
         }
         assertTrue(!channel.isOpen)
+    }
+
+    private companion object {
+        /** 1.jpg, 2.jpg and 10.jpg ("pagina-N") in a 7z of bsdtar 3.5, with the index compressed. */
+        const val BSDTAR_7Z = "N3q8ryccAAPmKEKfmAAAAAAAAAAiAAAAAAAAAJZ0+c4AOBhJKyXV6o7UPzggTZ5Af2////cVAAAAAIEzB64Pz4CuDA/r6p4BDWIDjdNMQj8OhCV" +
+            "/dI3S6KjbmTd5RS/zgO/ovglSShZ1L/F9EL7IS2z4KsI6jWDVB8EhebrZgDjmY8mE67tcvQ1M4PRMWL/4X/ZeSr2lU9oA1Fn77HEAARHy8z1xpUoR9ZY1SGNIO5YWrIH" +
+            "/8VHwABcGGAEJgIAABwsBAAEjAwEBBV0AAIAADIDBCgHRe2DbAAA="
     }
 }
