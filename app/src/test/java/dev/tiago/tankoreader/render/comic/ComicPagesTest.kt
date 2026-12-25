@@ -1,6 +1,10 @@
 package dev.tiago.tankoreader.render.comic
 
 import dev.tiago.tankoreader.render.PageRendererException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
@@ -14,7 +18,10 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.SeekableByteChannel
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Pages of a comic, in the three formats and with small limits (criteria of issue #72). */
 class ComicPagesTest {
@@ -115,6 +122,12 @@ class ComicPagesTest {
     fun `symbolic links are not pages`() = eachFormat { format ->
         val bytes = TestArchives.write(format, listOf(TestEntry("1.jpg"), TestEntry("2.jpg", link = "/etc/hosts"), TestEntry("3.jpg")))
         open(bytes).use { assertEquals(listOf("1.jpg", "3.jpg"), it.names()) }
+    }
+
+    @Test
+    fun `hard links in a tar are not pages`() {
+        val entries = listOf(TestEntry("1.jpg"), TestEntry("2.jpg", link = "1.jpg", hard = true), TestEntry("3.jpg", link = "/etc/hosts", hard = true))
+        open(TestArchives.write(ArchiveFormat.TAR, entries)).use { assertEquals(listOf("1.jpg"), it.names()) }
     }
 
     // Limits, by the bytes really read.
@@ -334,6 +347,34 @@ class ComicPagesTest {
             pages.close() // idempotent
             waitUntilEmpty()
         }
+    }
+
+    /** A 7z that stops at the first page until [go] is released. */
+    private class SlowChannel(bytes: ByteArray, private val memory: SeekableInMemoryByteChannel = SeekableInMemoryByteChannel(bytes)) :
+        SeekableByteChannel by memory {
+        val reached = CountDownLatch(1)
+        val go = CountDownLatch(1)
+
+        override fun read(destination: ByteBuffer): Int {
+            if (Thread.currentThread().name == "comic-unpack") {
+                reached.countDown()
+                go.await()
+            }
+            return memory.read(destination)
+        }
+    }
+
+    @Test
+    fun `cancelling while a 7z opens does not wait for it, and leaves nothing behind`() = runBlocking {
+        val channel = SlowChannel(TestArchives.sevenZ(TestArchives.entries("1.jpg", "2.jpg")))
+        val opening = async(Dispatchers.IO) { ComicPages.open(channel, ArchiveFormat.SEVEN_Z, cache, anyDisk, limits) }
+        assertTrue(channel.reached.await(5, TimeUnit.SECONDS))
+        withTimeout(5_000) { opening.cancelAndJoin() }
+        assertTrue(opening.isCancelled)
+        channel.go.countDown()
+        withTimeout(5_000) { while (channel.isOpen) delay(5) }
+        waitUntilEmpty()
+        assertTrue(cache.listFiles().isNullOrEmpty())
     }
 
     private fun waitUntilEmpty() {

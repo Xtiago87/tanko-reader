@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.system.Os
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -11,6 +12,10 @@ import dev.tiago.tankoreader.render.comic.ComicPageRenderer
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.Fixtures
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -203,6 +208,53 @@ class ComicPageRendererTest {
         doc.close() // idempotent
         expect<PageRendererException.Unreadable> { doc.renderPage(0, 100, 100) }
         assertTrue(waitUntilEmpty(unpacked))
+    }
+
+    // Cancellation: the reader and the covers are cancelled at any moment (page turned, screen left).
+
+    @Test
+    fun cancellingTheOpeningAtAnyMomentLeavesNothingOpen() = runBlocking {
+        for (name in listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT")) {
+            val uri = fixture("Quadrinhos/Maré de Papel/$name")
+            for (wait in 0L until 30L) {
+                val opening = launch(Dispatchers.IO) { renderer.open(uri).close() }
+                delay(wait)
+                withTimeout(5_000) { opening.cancelAndJoin() }
+            }
+            assertNothingLeft(name)
+        }
+    }
+
+    @Test
+    fun cancellingARenderKeepsTheDocumentUsable() = runBlocking {
+        for (name in listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT")) {
+            val doc = renderer.open(fixture("Quadrinhos/Maré de Papel/$name"))
+            for (wait in 0L until 30L) {
+                val render = launch(Dispatchers.IO) { doc.renderPage((wait % 5).toInt(), 1500, 3000) }
+                delay(wait)
+                withTimeout(5_000) { render.cancelAndJoin() }
+            }
+            assertEquals(540, doc.renderPage(5, 540, 1080).width)
+            // Closed in the middle of a render that was cancelled.
+            val last = launch(Dispatchers.IO) { doc.renderPage(0, 1500, 3000) }
+            delay(5)
+            last.cancel()
+            doc.close()
+            withTimeout(5_000) { last.join() }
+            assertNothingLeft(name)
+        }
+    }
+
+    /** No descriptor of the file, no thread of the engine and no temporary page. */
+    private fun assertNothingLeft(name: String) {
+        fun left() = File("/proc/self/fd").listFiles().orEmpty().mapNotNull { runCatching { Os.readlink(it.path) }.getOrNull() }.filter { name in it } +
+            Thread.getAllStackTraces().keys.map { it.name }.filter { it.startsWith("comic-") } +
+            unpacked.listFiles().orEmpty().map { it.path }
+        repeat(300) {
+            if (left().isEmpty()) return
+            Thread.sleep(10)
+        }
+        assertEquals(emptyList<String>(), left())
     }
 
     private suspend inline fun <reified E : Throwable> expect(block: suspend () -> Unit) {

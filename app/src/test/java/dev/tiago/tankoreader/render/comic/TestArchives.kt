@@ -15,8 +15,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
 
-/** An entry to write in a test archive. [link] makes it a symbolic link to that path. */
-class TestEntry(val name: String, val bytes: ByteArray = name.toByteArray(), val link: String? = null)
+/** An entry to write in a test archive. [link] makes it a symbolic link to that path, or a hard one if [hard] (TAR only). */
+class TestEntry(val name: String, val bytes: ByteArray = name.toByteArray(), val link: String? = null, val hard: Boolean = false)
 
 /** Small archives made in memory, in the three formats, so every test runs against all of them. */
 object TestArchives {
@@ -48,7 +48,7 @@ object TestArchives {
         TarArchiveOutputStream(out).use { tar ->
             for (entry in entries) {
                 val header = if (entry.link != null) {
-                    TarArchiveEntry(entry.name, TarConstants.LF_SYMLINK).apply { linkName = entry.link }
+                    TarArchiveEntry(entry.name, if (entry.hard) TarConstants.LF_LINK else TarConstants.LF_SYMLINK).apply { linkName = entry.link }
                 } else {
                     TarArchiveEntry(entry.name, true).apply { size = entry.bytes.size.toLong() }
                 }
