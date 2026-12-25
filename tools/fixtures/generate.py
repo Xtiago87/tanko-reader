@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generates the synthetic test library in tools/fixtures/library and the hostile files in
-tools/fixtures/malicious (see README.md).
+tools/fixtures/malicious (see README.md). The RAR files come from make_rar.py: here they are only
+compared with the hashes in rar.sha256.
 
 Only the Python standard library is used and the output is deterministic: the same script always
 writes the same bytes, so `--check` can compare the committed files with a fresh generation.
@@ -9,6 +10,7 @@ writes the same bytes, so `--check` can compare the committed files with a fresh
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import struct
 import sys
@@ -20,6 +22,7 @@ from pathlib import Path
 
 LIBRARY = Path(__file__).resolve().parent / "library"
 MALICIOUS = Path(__file__).resolve().parent / "malicious"
+RAR_SUMS = Path(__file__).resolve().parent / "rar.sha256"
 
 
 @dataclass(frozen=True)
@@ -56,6 +59,8 @@ BOOKS = [
     Book("Quadrinhos/Maré de Papel/Cap 02.cb7", "Mare de Papel Cap 02", background=BLUE, **MANGA),
     Book("Quadrinhos/Maré de Papel/Cap 03.CBT", "Mare de Papel Cap 03", background=GREEN, **MANGA),
     Book("Quadrinhos/Maré de Papel/Cap 04.pdf", "Mare de Papel Cap 04", background=PURPLE, **MANGA),
+    # The CBR files of this series come from make_rar.py; this one follows them.
+    Book("Quadrinhos/Farol de Sal/Cap 05.cbz", "Farol de Sal Cap 05", background=RED, **MANGA),
     # Long webtoon strips, for the vertical mode.
     Book("Quadrinhos/Torre de Neblina/Ep 01.cbz", "Torre de Neblina Ep 01", background=BLUE, **STRIP),
     Book("Quadrinhos/Torre de Neblina/Ep 02.cbz", "Torre de Neblina Ep 02", background=PURPLE, **STRIP),
@@ -405,6 +410,12 @@ def expected_files() -> dict[Path, dict[str, bytes]]:
     return {LIBRARY: {book.path: render(book) for book in BOOKS}, MALICIOUS: malicious()}
 
 
+def rar_sums(folder: Path) -> dict[str, str]:
+    """SHA-256 of the RAR files that belong in [folder], by name."""
+    lines = (line.split("  ", 1) for line in RAR_SUMS.read_text(encoding="utf-8").splitlines())
+    return {path.split("/", 1)[1]: digest for digest, path in lines if path.startswith(f"{folder.name}/")}
+
+
 def generate(folder: Path, files: dict[str, bytes]) -> None:
     for name, content in files.items():
         target = folder / name
@@ -427,7 +438,14 @@ def check(folder: Path, expected: dict[str, bytes]) -> list[str]:
             problems.append(f"faltando: {folder.name}/{name}")
         elif found[name].read_bytes() != content:
             problems.append(f"diferente do gerador: {folder.name}/{name}")
-    problems += [f"não vem do gerador: {folder.name}/{name}" for name in sorted(found.keys() - expected.keys())]
+    sums = rar_sums(folder)
+    for name, digest in sums.items():
+        if name not in found:
+            problems.append(f"faltando: {folder.name}/{name} (make_rar.py)")
+        elif hashlib.sha256(found[name].read_bytes()).hexdigest() != digest:
+            problems.append(f"diferente de rar.sha256: {folder.name}/{name}")
+    unknown = found.keys() - expected.keys() - sums.keys()
+    problems += [f"não vem do gerador: {folder.name}/{name}" for name in sorted(unknown)]
     return problems
 
 
@@ -444,9 +462,9 @@ def main() -> int:
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
-        print("Rode: python3 tools/fixtures/generate.py", file=sys.stderr)
+        print("Rode: python3 tools/fixtures/generate.py (os .cbr vêm de make_rar.py; veja o README)", file=sys.stderr)
         return 1
-    print(f"{sum(map(len, files.values()))} fixtures conferidas.")
+    print(f"{sum(len(content) + len(rar_sums(folder)) for folder, content in files.items())} fixtures conferidas.")
     return 0
 
 
