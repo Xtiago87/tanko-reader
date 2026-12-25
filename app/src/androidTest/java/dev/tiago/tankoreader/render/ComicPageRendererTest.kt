@@ -17,6 +17,7 @@ import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.Fixtures
 import dev.tiago.tankoreader.testing.FullDisk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -254,6 +255,23 @@ class ComicPageRendererTest {
         assertEquals(200, doc.renderPage(0, 200, 300).width)
         doc.close()
         assertNothingLeft("demorado.cbr")
+    }
+
+    /** 65 MB in one page: closing does not wait for them, and the page is not reported as broken. */
+    @Test
+    fun closingWhileALongPageIsReadStopsIt() = runBlocking {
+        for (name in listOf("bomba-bytes.cbz", "bomba-bytes-separada.cbr")) {
+            val doc = renderer.open(fixture(name))
+            val render = async(Dispatchers.IO) { runCatching { doc.renderPage(1, 200, 300) } }
+            withTimeout(5_000) { while (!isReadingAPage()) delay(1) }
+            doc.close()
+            val error = withTimeout(5_000) { render.await() }.exceptionOrNull()
+            assertTrue("$name: $error", error is PageRendererException.Unreadable)
+        }
+    }
+
+    private fun isReadingAPage() = Thread.getAllStackTraces().any { (thread, stack) ->
+        thread.name == "comic-render" && stack.any { it.className.endsWith("RandomAccessPages") && it.methodName == "read" }
     }
 
     @Test

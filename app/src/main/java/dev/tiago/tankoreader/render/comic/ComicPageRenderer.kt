@@ -179,7 +179,8 @@ private class ComicDocument(
     override fun close() {
         if (closed) return
         closed = true
-        // Runs after any render already queued, so the file is never closed in the middle of one.
+        pages.stop()
+        // Runs after any render already queued, which now ends soon, so the file is never closed in the middle of one.
         dispatcher.executor.execute { pages.close() }
         dispatcher.close()
     }

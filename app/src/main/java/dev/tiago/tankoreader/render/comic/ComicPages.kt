@@ -23,6 +23,12 @@ interface ComicPages : Closeable {
     /** The image file of page [index]. Blocking. */
     fun read(index: Int): ByteArray
 
+    /**
+     * Called from any thread, before [close]: a [read] in progress gives up at the next block, with
+     * [PageRendererException.Unreadable]. The file stays open until [close].
+     */
+    fun stop() = Unit
+
     override fun close()
 
     companion object {
@@ -86,20 +92,29 @@ private class RandomAccessPages(
     private val budget = ByteBudget(limits)
     private val counted = BitSet()
 
+    @Volatile private var stopped = false
+
     override val pageCount = pages.size
 
     override suspend fun prepare(index: Int) = Unit
 
     override fun read(index: Int): ByteArray = try {
         val out = ByteArrayOutputStream()
-        budget.drain(archive.content(pages[index]), isPage = true, counted = !counted[index], sink = out::write)
+        budget.drain(archive.content(pages[index]), isPage = true, counted = !counted[index]) { block, offset, length ->
+            if (stopped) throw IOException("Closed")
+            out.write(block, offset, length)
+        }
         counted.set(index)
         out.toByteArray()
     } catch (e: Exception) {
         // The libraries also answer broken files with unchecked exceptions.
-        throw PageRendererException.PageFailed(e)
+        throw if (stopped) PageRendererException.Unreadable(e) else PageRendererException.PageFailed(e)
     } catch (e: OutOfMemoryError) {
         throw PageRendererException.OutOfMemory(e)
+    }
+
+    override fun stop() {
+        stopped = true
     }
 
     override fun close() {
