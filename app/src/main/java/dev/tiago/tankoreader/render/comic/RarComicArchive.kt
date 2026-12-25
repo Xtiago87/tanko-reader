@@ -85,8 +85,10 @@ private class RarFile(private val channel: SeekableByteChannel, private val limi
         if (isPart) throw IOException("One part of a RAR in several")
         // RAR5 always ends with a mark. In RAR4 it is optional, but the content of the last file has to be there.
         val isCut = archive.format == RarFormat.RAR50 && headers.none { it is Rar5MainHeader && it.rar5Type == Rar5BlockType.ENDARC } ||
-            files.any { it.getDataStartOffset(false) + it.fullPackSize > channel.size() }
+            files.any { !isInside(it.getDataStartOffset(false), it.fullPackSize, channel.size()) }
         if (isCut) throw IOException("Truncated")
+        // An unknown size is valid: the content goes to the end of its data, and is counted as it comes out.
+        if (files.any { !it.isUnpSizeUnknown && it.fullUnpackSize < 0 }) throw IOException("Impossible size")
         // Stored entries (method 0) have no window.
         files.firstOrNull { it.unpMethod.toInt() != 0 && !RarMemory.windowFits(it.rar5WinSize, limits.maxDecoderBytes) }
             ?.let { throw ComicLimitException("Dictionary of ${it.rar5WinSize} bytes") }
@@ -131,6 +133,9 @@ private class RarFile(private val channel: SeekableByteChannel, private val limi
         const val UNIX_SYMLINK = 0xA000
     }
 }
+
+/** The content is in a file of [length] bytes. Without adding: a false size could overflow and look small. */
+internal fun isInside(start: Long, packedSize: Long, length: Long) = start in 0..length && packedSize in 0..length - start
 
 /** The marker is "Rar!", 1A 07 and then 00 in RAR4, or 01 00 in RAR5. */
 private fun isRar5(channel: SeekableByteChannel): Boolean {

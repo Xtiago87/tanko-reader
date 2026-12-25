@@ -305,6 +305,40 @@ class RarComicTest {
         waitUntilEmpty()
     }
 
+    // Sizes in the headers
+
+    @Test
+    fun `a content that does not fit in the file is noticed, even if the sum overflows`() {
+        assertTrue(isInside(0, 100, 100))
+        assertTrue(isInside(100, 0, 100))
+        for ((start, size) in listOf(1L to 100L, 101L to 0L, 50L to -1L, -1L to 10L, 50L to Long.MAX_VALUE, Long.MAX_VALUE to 1L, Long.MIN_VALUE to 1L)) {
+            assertTrue("$start + $size", !isInside(start, size, 100))
+        }
+    }
+
+    @Test
+    fun `an unknown unpacked size is valid and an impossible one is not`() {
+        for (name in listOf("Quadrinhos/Farol de Sal/Cap 01.cbr", "Quadrinhos/Farol de Sal/Cap 02.CBR")) {
+            val whole = bytes(name)
+            val unknown = editFileHeaders(whole) { it.copy(flags = it.flags or 8, unpackedSize = 0) }
+            Archive(ByteArrayInputStream(unknown)).use { rar -> assertTrue(rar.fileHeaders.all { it.isUnpSizeUnknown }) }
+            open(unknown).use { pages ->
+                assertEquals(name, (1..LIBRARY.getValue(name)).map { checksums(whole)["$it.png"] }, (0 until pages.pageCount).map { crc(pages.page(it)) })
+            }
+            assertThrows(PageRendererException.Corrupted::class.java) { open(editFileHeaders(whole) { it.copy(unpackedSize = -1) }) }
+            waitUntilEmpty()
+        }
+    }
+
+    /** With the size unknown the limit still counts what comes out. */
+    @Test
+    fun `a page of unknown size stops at the limit`() {
+        open(editFileHeaders(bytes("bomba-bytes-separada.cbr")) { it.copy(flags = it.flags or 8, unpackedSize = 0) }).use { pages ->
+            val error = assertThrows(PageRendererException.PageFailed::class.java) { pages.page(1) }
+            assertTrue("$error", error.causes().any { it is ComicLimitException })
+        }
+    }
+
     private data class FileFields(val flags: Long, val unpackedSize: Long, val compression: Long)
 
     /** [rar] (RAR5) with the header of each file changed by [edit], and its size and checksum right. */
