@@ -6,7 +6,7 @@ Agora o TankoReader também lê quadrinhos em CBZ, CBR, CB7 e CBT. Instale por c
 
 - **Leia seus quadrinhos.** Deixe os arquivos CBZ, CBR, CB7 e CBT nas mesmas pastas dos PDFs. Eles aparecem na biblioteca com capa, guardam seu progresso e podem se misturar com PDFs na mesma série.
 - **Renomeie sem perder a página.** Ao mudar o nome de um arquivo na mesma pasta, seu progresso continua. Depois de atualizar, abra o app uma vez antes de renomear. Isso ainda não vale para pastas renomeadas.
-- **Veja os arquivos novos sozinhos.** Quando você sai do app e volta, a biblioteca se atualiza em alguns segundos.
+- **Não precisa procurar arquivos novos.** Quando você sai do app e volta, a biblioteca se atualiza em alguns segundos.
 - **Use letras grandes.** Com a letra do aparelho aumentada, os nomes dos capítulos, as abas e o botão de continuar não ficam mais cortados ou escondidos.
 - **Saiba o que vem depois.** Na rolagem de cima para baixo, o aviso do próximo capítulo aparece assim que você chega ao fim das páginas, em vez de um espaço preto.
 - **Abra direto do instalador.** A tela de abertura mostra o símbolo do app em vez de ficar vazia.
