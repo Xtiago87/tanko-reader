@@ -53,11 +53,11 @@ private class SolidRarArchive(private val rar: RarFile) : SequentialArchive, Clo
 
 private class RarFile(private val channel: SeekableByteChannel, private val limits: ComicLimits) : Closeable {
     /**
-     * junrar compares this with the window of RAR5 and the text model of RAR4 (PPMd) before
-     * allocating them. The first doubles as it fills, copying the old one: at the last step there is
-     * one and a half of it in memory. The window of RAR4 is always 4 MB, and is not compared.
+     * junrar compares this with the text model of RAR4 (PPMd) and the window of RAR5 before allocating
+     * them. For RAR5 it is only a second barrier: [check] is stricter, because it counts the copies.
      */
-    private val maxDictionaryBytes = limits.maxDecoderBytes / 3 * 2
+    private val maxDictionaryBytes =
+        if (isRar5(channel)) limits.maxDecoderBytes else RarMemory.maxTextModel(limits.maxDecoderBytes)
 
     private val source = RarChannel(channel, maxHeaderReads = limits.maxEntries * READS_PER_HEADER)
     private val archive = Archive(OnlyVolume(source, channel.size()), ArchiveOptions.builder().maxDictionarySize(maxDictionaryBytes).build())
@@ -87,7 +87,9 @@ private class RarFile(private val channel: SeekableByteChannel, private val limi
         val isCut = archive.format == RarFormat.RAR50 && headers.none { it is Rar5MainHeader && it.rar5Type == Rar5BlockType.ENDARC } ||
             files.any { it.getDataStartOffset(false) + it.fullPackSize > channel.size() }
         if (isCut) throw IOException("Truncated")
-        files.firstOrNull { it.rar5WinSize > maxDictionaryBytes }?.let { throw ComicLimitException("Dictionary of ${it.rar5WinSize} bytes") }
+        // Stored entries (method 0) have no window.
+        files.firstOrNull { it.unpMethod.toInt() != 0 && !RarMemory.windowFits(it.rar5WinSize, limits.maxDecoderBytes) }
+            ?.let { throw ComicLimitException("Dictionary of ${it.rar5WinSize} bytes") }
     }
 
     fun content(index: Int): EntryContent {
@@ -128,6 +130,40 @@ private class RarFile(private val channel: SeekableByteChannel, private val limi
         const val UNIX_TYPE_MASK = 0xF000
         const val UNIX_SYMLINK = 0xA000
     }
+}
+
+/** The marker is "Rar!", 1A 07 and then 00 in RAR4, or 01 00 in RAR5. */
+private fun isRar5(channel: SeekableByteChannel): Boolean {
+    val marker = ByteBuffer.allocate(7)
+    while (marker.hasRemaining()) if (channel.read(marker) < 0) break
+    channel.position(0)
+    return marker.get(6) == 1.toByte()
+}
+
+/** What junrar 8.1.2 has in memory at the worst moment, to compare with [ComicLimits.maxDecoderBytes]. */
+internal object RarMemory {
+    /** Size of the first allocation of a RAR5 window, however small the dictionary is. */
+    private const val MIN_WINDOW = 256L shl 10
+
+    /** The window of RAR4 has a fixed size. */
+    private const val RAR4_WINDOW = 4L shl 20
+
+    /**
+     * The window of RAR5 starts small and doubles as it fills, up to [size]. At the last step there is
+     * also the one before it: the largest power of two under [size], which RAR7 does not need to be one.
+     */
+    fun windowFits(size: Long, max: Long): Boolean {
+        val window = maxOf(size, MIN_WINDOW)
+        val before = if (window == MIN_WINDOW) 0 else java.lang.Long.highestOneBit(window - 1)
+        // The second only runs with the window under max, so nothing here overflows.
+        return window <= max && before <= max - window
+    }
+
+    /**
+     * The largest text model of RAR4 (PPMd). It is allocated at once, but one of another size is created
+     * with the old one still in memory, and so is the window of each file: two of each.
+     */
+    fun maxTextModel(max: Long): Long = ((max - 2 * RAR4_WINDOW) / 2).coerceAtLeast(1)
 }
 
 /** The file itself; the other parts of a RAR in several are never looked for. */

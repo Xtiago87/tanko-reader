@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.render.comic
 
 import com.github.junrar.Archive
 import com.github.junrar.exception.UnsupportedDictionarySizeException
+import com.github.junrar.unpack.Unpack5Window
 import dev.tiago.tankoreader.render.PageRendererException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -18,6 +19,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.rules.Timeout
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
@@ -246,13 +248,119 @@ class RarComicTest {
         assertTrue("$error", error.causes().any { it is UnsupportedDictionarySizeException })
     }
 
-    /** While it grows, the window of RAR5 is in memory twice: the old one, with half of the size, and the new one. */
     @Test
-    fun `the dictionary and its copy fit in the memory of the decoder`() {
-        val bytes = bytes("bomba-bytes.cbr") // 32 MB
-        open(bytes, limits.copy(maxDecoderBytes = 48L shl 20)).close()
-        assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, limits.copy(maxDecoderBytes = 47L shl 20)) }
+    fun `the window of RAR5 and its last copy fit in the memory of the decoder`() {
+        for ((size, peak) in WINDOWS) {
+            assertTrue("$size in $peak", RarMemory.windowFits(size, peak))
+            assertTrue("$size under $peak", !RarMemory.windowFits(size, peak - 1))
+        }
+        for (size in listOf(Long.MAX_VALUE, Long.MAX_VALUE / 2 + 2, 1L shl 62)) assertTrue("$size", !RarMemory.windowFits(size, 256L shl 20))
+        assertTrue(!RarMemory.windowFits(Long.MAX_VALUE, Long.MAX_VALUE))
+        // Less than the first allocation still takes it.
+        assertTrue(RarMemory.windowFits(128L shl 10, 256L shl 10) && !RarMemory.windowFits(128L shl 10, (256L shl 10) - 1))
+    }
+
+    /** The table above against junrar itself, so that a new version growing in another way is noticed. */
+    @Test
+    fun `the window of junrar takes the memory we count`() {
+        for ((size, peak) in WINDOWS) {
+            val window = Unpack5Window(size)
+            var most = window.capacity()
+            var position = window.capacity()
+            while (position < size) {
+                val before = window.capacity()
+                window.put(position, 1)
+                most = maxOf(most, before + window.capacity())
+                position = window.capacity()
+            }
+            assertEquals("$size", peak, most)
+        }
+    }
+
+    /** The dictionary that RAR7 can declare and RAR5 cannot: 64 MB and 8/32 of it. */
+    @Test
+    fun `a rar with a dictionary of 80 MB opens only if its copy fits too`() {
+        for (name in listOf("Quadrinhos/Farol de Sal/Cap 01.cbr", "Quadrinhos/Farol de Sal/Cap 02.CBR")) {
+            val whole = bytes(name)
+            val bytes = editFileHeaders(whole) { it.copy(compression = it.compression and 0x3C0 or 1 or (9L shl 10) or (8L shl 15) or (1L shl 20)) }
+            Archive(ByteArrayInputStream(bytes)).use { rar -> assertEquals(setOf(80L shl 20), rar.fileHeaders.map { it.rar5WinSize }.toSet()) }
+            open(bytes, limits.copy(maxDecoderBytes = 144L shl 20)).use { pages ->
+                assertEquals(name, (1..LIBRARY.getValue(name)).map { checksums(whole)["$it.png"] }, (0 until pages.pageCount).map { crc(pages.page(it)) })
+            }
+            for (max in listOf((144L shl 20) - 1, 128L shl 20)) {
+                val error = assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, limits.copy(maxDecoderBytes = max)) }
+                assertTrue("$error", error.causes().any { it is ComicLimitException })
+            }
+            waitUntilEmpty()
+        }
+    }
+
+    /** Two models and two windows of 4 MB may be in memory. This one asks for 1 MB. */
+    @Test
+    fun `the memory of RAR4 counts its windows and a second model`() {
+        val bytes = bytes("texto-rar4.cbr")
+        open(bytes, limits.copy(maxDecoderBytes = 10L shl 20)).use { it.page(0) }
+        val error = assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, limits.copy(maxDecoderBytes = (10L shl 20) - 1)) }
+        assertTrue("$error", error.causes().any { it is UnsupportedDictionarySizeException })
         waitUntilEmpty()
+    }
+
+    private data class FileFields(val flags: Long, val unpackedSize: Long, val compression: Long)
+
+    /** [rar] (RAR5) with the header of each file changed by [edit], and its size and checksum right. */
+    private fun editFileHeaders(rar: ByteArray, edit: (FileFields) -> FileFields): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(rar, 0, 8)
+        var at = 8
+        fun next(): Long {
+            var value = 0L
+            var shift = 0
+            do {
+                val byte = rar[at++].toLong()
+                value = value or (byte and 0x7F shl shift)
+                shift += 7
+            } while (byte < 0)
+            return value
+        }
+        fun number(value: Long): ByteArray {
+            val bytes = mutableListOf<Byte>()
+            var left = value
+            do {
+                val more = left ushr 7 != 0L
+                bytes += (left and 0x7F or if (more) 0x80 else 0).toByte()
+                left = left ushr 7
+            } while (more)
+            return bytes.toByteArray()
+        }
+        while (at < rar.size) {
+            at += 4 // the checksum
+            val size = next().toInt()
+            val start = at
+            val end = start + size
+            val type = next()
+            val flags = next()
+            if (flags and 1 != 0L) next()
+            val dataSize = if (flags and 2 != 0L) next().toInt() else 0
+            var header = rar.copyOfRange(start, end)
+            if (type == 2L) {
+                val common = rar.copyOfRange(start, at)
+                val fileFlags = next()
+                val unpackedSize = next()
+                val fixedStart = at
+                next() // attributes
+                at += (if (fileFlags and 2 != 0L) 4 else 0) + (if (fileFlags and 4 != 0L) 4 else 0) // time, checksum
+                val fixed = rar.copyOfRange(fixedStart, at)
+                val new = edit(FileFields(fileFlags, unpackedSize, next()))
+                header = common + number(new.flags) + number(new.unpackedSize) + fixed + number(new.compression) + rar.copyOfRange(at, end)
+            }
+            header = number(header.size.toLong()) + header
+            val checksum = crc(header)
+            repeat(4) { out.write(checksum shr 8 * it) }
+            out.write(header)
+            out.write(rar, end, dataSize)
+            at = end + dataSize
+        }
+        return out.toByteArray()
     }
 
     @Test
@@ -369,6 +477,10 @@ class RarComicTest {
     }
 
     private companion object {
+        /** Size of the dictionary, and the most that its window takes. */
+        val WINDOWS = listOf(256 to 256, 384 to 640, 32 * 1024 to 48 * 1024, 64 * 1024 to 96 * 1024, 66 * 1024 to 130 * 1024, 80 * 1024 to 144 * 1024)
+            .map { (size, peak) -> (size.toLong() shl 10) to (peak.toLong() shl 10) }
+
         /** RAR5 solid, RAR5, RAR4 solid and RAR4, with their number of pages. */
         val LIBRARY = mapOf("Cap 01.cbr" to 11, "Cap 02.CBR" to 6, "Cap 03.cbr" to 6, "Cap 04.cbr" to 6).mapKeys { "Quadrinhos/Farol de Sal/${it.key}" }
         val SOLID = LIBRARY.keys.filter { "01" in it || "03" in it }
