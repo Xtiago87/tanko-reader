@@ -50,11 +50,16 @@ No app, adicione `Documents/tanko-fixtures/Mangá`, `Documents/tanko-fixtures/HQ
 
 ## Quem usa
 
-- **QA visual e Trabalhadores**, nos emuladores e nos prints.
-- **CI**, que roda o `--check` em todo PR.
+| Quem | `library/Mangá` e `HQ` | `library/Quadrinhos` | `malicious/` |
+|---|---|---|---|
+| QA visual e Trabalhadores, nos emuladores e nos prints | sim | sim | não |
+| CI, com o `--check` em todo PR | sim | sim | sim |
+| `FixturesTest` (unitário, #72) | não | sim | sim |
+| `RenameScanTest` (instrumentado, #66) | sim | não | não |
+| `ComicPageRendererTest` (instrumentado, #72) | não | sim | sim |
+| `ComicsTest` (instrumentado, #72) | não | sim | não |
 
-- **Testes unitários** `FixturesTest` (#72), que leem `library/` e `malicious/`.
-- **Testes instrumentados** `RenameScanTest` (#66), `ComicPageRendererTest` e `ComicsTest` (#72), com as pastas empacotadas como assets do APK de teste. Os outros criam os próprios PDFs com `SyntheticPdf.kt`.
+Os testes unitários leem as pastas como recursos, e os instrumentados como assets do APK de teste. Os demais criam os próprios arquivos: PDFs com `SyntheticPdf.kt`, quadrinhos com `TestArchives.kt`.
 
 ## Testes instrumentados
 

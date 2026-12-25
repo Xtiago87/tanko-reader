@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -29,6 +30,7 @@ import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.testing.Fixtures
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
 import dev.tiago.tankoreader.testing.TestEntryPoint
+import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -42,6 +44,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.math.abs
 
 /** Comics (#72) on the real app: a series with CBZ, CB7, CBT and PDF behaves like one of PDFs only. */
 @RunWith(AndroidJUnit4::class)
@@ -99,6 +104,48 @@ class ComicsTest {
         }
     }
 
+    /** PDF covers go through the same new path as the strips (CoverFrame): they still show the whole first page. */
+    @Test
+    fun theCoverOfAPdfIsItsWholeFirstPage() = runBlocking {
+        for (name in listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT")) assertTrue(File(series, name).delete())
+        scan()
+        val pdf = document("Cap 04.pdf")
+
+        val cover = app.covers().cover(pdf.folderId, 720)!!
+
+        assertEquals(720 to 1440, cover.width to cover.height)
+        val page = SystemPdfPageRenderer(context).open(Uri.parse(pdf.documentUri)).use { it.renderPage(0, 720, 1440) }
+        for (y in 20 until 1440 step 40) for (x in 20 until 720 step 40) {
+            val (a, b) = cover.getPixel(x, y) to page.getPixel(x, y)
+            // JPEG blurs the edges of the letters: only where the page is flat.
+            if (page.getPixel(x - 8, y) != b || page.getPixel(x + 8, y) != b || page.getPixel(x, y - 8) != b || page.getPixel(x, y + 8) != b) continue
+            val difference = listOf(Color.red(a) - Color.red(b), Color.green(a) - Color.green(b), Color.blue(a) - Color.blue(b)).maxOf { abs(it) }
+            assertTrue("$x,$y: $difference", difference < 24)
+        }
+    }
+
+    @Test
+    fun everyFormatReopensOnTheSavedPage() {
+        for ((chapter, file) in listOf("Cap 01" to "Cap 01.cbz", "Cap 02" to "Cap 02.cb7", "Cap 03" to "Cap 03.CBT")) {
+            runBlocking { app.reader().saveProgress(document(file).id, 3, 6) }
+            openChapter(chapter)
+            turnTo(4, file)
+            activity.close()
+        }
+    }
+
+    @Test
+    fun thePagesOfACb7LeaveTheCacheWhenTheChapterCloses() {
+        val cache = File(context.cacheDir, "comics")
+        openChapter("Cap 02")
+        turnTo(1, "Cap 02.cb7")
+        assertEquals(listOf(6), cache.listFiles()!!.map { it.list()!!.size })
+
+        activity.close()
+
+        waitUntil { cache.listFiles()!!.isEmpty() }
+    }
+
     @Test
     fun renamedComicsKeepTheirProgress() {
         for ((old, new) in listOf("Cap 01.cbz" to "Capítulo 1.cbz", "Cap 02.cb7" to "Capítulo 2.cb7", "Cap 03.CBT" to "Capítulo 3.cbt")) {
@@ -152,6 +199,39 @@ class ComicsTest {
         waitForText(context.getString(R.string.reader_error_title))
         compose.onNodeWithText(context.getString(R.string.reader_error_corrupted)).assertIsDisplayed()
         compose.onNodeWithText("Cap 01.cbz").assertIsDisplayed()
+    }
+
+    @Test
+    fun aComicWithPasswordShowsTheFriendlyError() {
+        val file = File(series, "Cap 01.cbz")
+        file.writeBytes(encrypted(file.readBytes()))
+        scan()
+        openChapter("Cap 01", waitForPage = false)
+        waitForText(context.getString(R.string.reader_error_password))
+    }
+
+    @Test
+    fun aComicWithoutImagesShowsTheFriendlyError() {
+        ZipOutputStream(File(series, "Cap 01.cbz").outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("ComicInfo.xml"))
+            zip.write("<ComicInfo/>".toByteArray())
+        }
+        scan()
+        openChapter("Cap 01", waitForPage = false)
+        waitForText(context.getString(R.string.reader_error_corrupted))
+    }
+
+    /** Sets the "encrypted" flag of every entry of a [zip], in the local headers and in the central directory. */
+    private fun encrypted(zip: ByteArray): ByteArray = zip.copyOf().also { bytes ->
+        for (i in 0 until bytes.size - 10) {
+            if (bytes[i] != 'P'.code.toByte() || bytes[i + 1] != 'K'.code.toByte()) continue
+            val flag = when (bytes[i + 2].toInt() to bytes[i + 3].toInt()) {
+                3 to 4 -> i + 6
+                1 to 2 -> i + 8
+                else -> continue
+            }
+            bytes[flag] = (bytes[flag].toInt() or 1).toByte()
+        }
     }
 
     @Test
