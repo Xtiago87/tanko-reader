@@ -491,7 +491,7 @@ private val PreviewState = SettingsUiState(
     rootNames = listOf("Mangá", "HQ"),
     seriesCount = 16,
     lastScan = LastScanLabel.Today("21:38"),
-    appVersion = "0.1.0",
+    appVersion = "0.2.0",
     sections = listOf(
         LibrarySection(rootId = 1, name = "Mangá", seriesCount = 10, defaultDirection = ReadingDirection.RTL, accessible = true),
         LibrarySection(rootId = 2, name = "HQ", seriesCount = 6, defaultDirection = ReadingDirection.LTR, accessible = true),
@@ -575,7 +575,7 @@ private fun SettingsScreenScanningPreview() {
 private fun SettingsScreenLightEmptyPreview() {
     TankoReaderTheme(themeMode = ThemeMode.LIGHT) {
         SettingsScreen(
-            state = SettingsUiState(themeMode = ThemeMode.LIGHT, dynamicAccent = true, appVersion = "0.1.0"),
+            state = SettingsUiState(themeMode = ThemeMode.LIGHT, dynamicAccent = true, appVersion = "0.2.0"),
             showDynamicAccent = true,
             onOpenLibraryFolders = {},
             onThemeModeChange = {},
