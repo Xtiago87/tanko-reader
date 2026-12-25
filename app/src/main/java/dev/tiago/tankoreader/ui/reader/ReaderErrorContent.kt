@@ -114,7 +114,7 @@ fun ReaderErrorContent(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.reader_error_title),
+                    text = stringResource(error.titleRes()),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = Spacing.space6),
@@ -223,9 +223,13 @@ private fun fileSize(bytes: Long): String {
     }
 }
 
+private fun ReaderError.titleRes(): Int =
+    if (this == ReaderError.NO_SPACE) R.string.reader_error_no_space_title else R.string.reader_error_title
+
 private fun ReaderError.messageRes(): Int = when (this) {
     ReaderError.NOT_FOUND -> R.string.reader_error_not_found
     ReaderError.PASSWORD_PROTECTED -> R.string.reader_error_password
     ReaderError.CORRUPTED -> R.string.reader_error_corrupted
     ReaderError.UNREADABLE -> R.string.reader_error_unreadable
+    ReaderError.NO_SPACE -> R.string.reader_error_no_space
 }
