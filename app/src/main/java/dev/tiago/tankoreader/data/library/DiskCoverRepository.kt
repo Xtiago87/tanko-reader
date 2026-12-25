@@ -41,7 +41,13 @@ class DiskCoverRepository @Inject constructor(
 ) : CoverRepository {
 
     private val directory by lazy { File(context.cacheDir, DIRECTORY).apply { mkdirs() } }
-    private val generation = Semaphore(MAX_PARALLEL_RENDERS)
+
+    /**
+     * Two queues, so a comic waiting for its turn never holds a PDF. Comics go one at a time: each
+     * may need a good part of the memory (the page file, and the dictionary of a 7z).
+     */
+    private val pdfGeneration = Semaphore(MAX_PARALLEL_PDFS)
+    private val comicGeneration = Semaphore(MAX_PARALLEL_COMICS)
     private val keyLocks = ConcurrentHashMap<String, Mutex>()
 
     /** Keys whose file failed to render (corrupted, password): not retried until the app restarts. */
@@ -63,6 +69,7 @@ class DiskCoverRepository @Inject constructor(
         val file = File(directory, "$key.jpg")
         if (!file.exists()) {
             keyLocks.getOrPut(key) { Mutex() }.withLock {
+                val generation = if (DocumentFormats.isComic(first.name)) comicGeneration else pdfGeneration
                 if (!file.exists() && key !in failed) generation.withPermit { generate(first, key, file) }
             }
         }
@@ -126,7 +133,8 @@ class DiskCoverRepository @Inject constructor(
         /** Wide enough for the large cover on a tablet; smaller requests are downsampled. */
         const val COVER_WIDTH_PX = 720
         const val JPEG_QUALITY = 88
-        const val MAX_PARALLEL_RENDERS = 2
+        const val MAX_PARALLEL_PDFS = 2
+        const val MAX_PARALLEL_COMICS = 1
         const val MEMORY_CACHE_BYTES = 24 * 1024 * 1024
     }
 }

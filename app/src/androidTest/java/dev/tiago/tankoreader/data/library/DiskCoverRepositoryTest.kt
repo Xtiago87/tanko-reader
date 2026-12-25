@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.data.library
 
 import android.net.Uri
+import androidx.core.graphics.createBitmap
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,20 +10,29 @@ import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.FolderKind
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.render.PageRegion
 import dev.tiago.tankoreader.render.PageRenderer
+import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.RenderedDocument
 import dev.tiago.tankoreader.render.comic.ArchiveFormat
 import dev.tiago.tankoreader.render.comic.ComicPageRenderer
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.testing.Fixtures
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class DiskCoverRepositoryTest {
@@ -44,6 +54,79 @@ class DiskCoverRepositoryTest {
         folder.deleteRecursively()
     }
 
+    /** Opens at once, and holds every document on its first page until [release]. Counts by the kind of the file. */
+    private class SlowRenderer : PageRenderer {
+        val release = CompletableDeferred<Unit>()
+        val comics = AtomicInteger()
+        val pdfs = AtomicInteger()
+        val maxComics = AtomicInteger()
+        val maxPdfs = AtomicInteger()
+
+        override suspend fun open(uri: Uri): RenderedDocument {
+            val isPdf = uri.path!!.endsWith(".pdf")
+            val open = if (isPdf) pdfs else comics
+            val now = open.incrementAndGet()
+            (if (isPdf) maxPdfs else maxComics).accumulateAndGet(now, ::maxOf)
+            return FakeDocument(beforePage = { release.await() }, onClose = { open.decrementAndGet() })
+        }
+    }
+
+    private class FakeDocument(private val beforePage: suspend () -> Unit = {}, private val onClose: () -> Unit = {}) : RenderedDocument {
+        override val pageCount = 1
+
+        override suspend fun pageSize(index: Int): PageSize {
+            beforePage()
+            return PageSize(720, 1080)
+        }
+
+        override suspend fun renderPage(index: Int, width: Int, height: Int) = createBitmap(width, height)
+        override suspend fun renderRegion(index: Int, pageWidth: Int, pageHeight: Int, region: PageRegion) = createBitmap(region.width, region.height)
+        override fun close() = onClose()
+    }
+
+    private suspend fun waitUntil(condition: () -> Boolean) = withTimeout(10_000) { while (!condition()) delay(5) }
+
+    /** Each comic may take a good part of the memory (the dictionary of a 7z); a PDF does not. */
+    @Test
+    fun comicCoversAreMadeOneAtATimeAndDoNotHoldThePdfOnes() = runBlocking {
+        val renderer = SlowRenderer()
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val comics = listOf("1.cbz", "2.CB7", "3.cbt").map { seriesOf(File(folder, it)) }
+        val pdfs = listOf("1.pdf", "2.PDF", "3.pdf").map { seriesOf(File(folder, it.lowercase())) }
+
+        val jobs = comics.map { async { covers.cover(it, 360) } }
+        waitUntil { renderer.comics.get() > 0 }
+        delay(200) // Time for a second comic to start, if it could.
+        // The PDFs asked for after them do not wait for the comics, and are still two at a time.
+        val pdfJobs = pdfs.map { async { covers.cover(it, 360) } }
+        waitUntil { renderer.pdfs.get() == 2 }
+        delay(200)
+        assertEquals(1 to 2, renderer.maxComics.get() to renderer.maxPdfs.get())
+
+        renderer.release.complete(Unit)
+        withTimeout(10_000) { (jobs + pdfJobs).forEach { assertNotNull(it.await()) } }
+        assertEquals(1 to 2, renderer.maxComics.get() to renderer.maxPdfs.get())
+    }
+
+    @Test
+    fun aCancelledComicCoverGivesItsTurnBack() = runBlocking {
+        val renderer = SlowRenderer()
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer)
+        val (first, second, third) = listOf("1.cbz", "2.cb7", "3.cbt").map { seriesOf(File(folder, it)) }
+
+        val drawing = async { covers.cover(first, 360) }
+        waitUntil { renderer.comics.get() == 1 }
+        val waiting = async { covers.cover(second, 360) }
+        delay(200)
+        assertEquals(1, renderer.maxComics.get())
+        withTimeout(5_000) { waiting.cancelAndJoin() } // still in the queue
+        withTimeout(5_000) { drawing.cancelAndJoin() } // in the middle of its turn
+        assertEquals(0, renderer.comics.get())
+
+        renderer.release.complete(Unit)
+        for (series in listOf(third, second, first)) assertNotNull(withTimeout(5_000) { covers.cover(series, 360) })
+    }
+
     /** The other failures are kept until the app restarts, because the file itself is broken. */
     @Test
     fun aCoverThatDidNotFitOnTheDeviceIsMadeLater() = runBlocking {
@@ -61,9 +144,9 @@ class DiskCoverRepositoryTest {
     }
 
     private suspend fun seriesOf(file: File): Long {
-        val root = db.libraryRootDao().insert(LibraryRoot(treeUri = "content://teste", displayName = "Teste", position = 0))
+        val root = db.libraryRootDao().insert(LibraryRoot(treeUri = "content://teste/${file.name}", displayName = "Teste", position = 0))
         val series = db.folderDao().upsert(
-            Folder(rootId = root, parentId = null, documentUri = "content://teste/serie", name = "Série", kind = FolderKind.SERIES, sortKey = "serie", lastModified = 0),
+            Folder(rootId = root, parentId = null, documentUri = "content://teste/serie/${file.name}", name = "Série", kind = FolderKind.SERIES, sortKey = "serie", lastModified = 0),
         )
         db.documentDao().upsert(
             Document(
