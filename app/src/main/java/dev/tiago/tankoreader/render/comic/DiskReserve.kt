@@ -14,7 +14,7 @@ import javax.inject.Singleton
 class NotEnoughSpaceException(cause: Throwable? = null) : IOException("Not enough free space", cause)
 
 /**
- * Keeps [minFreeBytes] free on the device while the pages of 7z files are unpacked. One for the
+ * Keeps [minFreeBytes] free on the device while the pages of solid archives are unpacked. One for the
  * whole app, because the reader and the covers may be unpacking at the same time.
  *
  * What the app writes to its cache goes through here, so that the system saying the device is full
@@ -64,11 +64,17 @@ class DiskReserve internal constructor(
 
         fun isNoSpace(e: Throwable) = e is ErrnoException && e.errno == OsConstants.ENOSPC
 
-        /** mkdirs only answers false: the call to the system says why. */
-        fun makeFolders(folder: File) {
-            if (folder.mkdirs() || folder.isDirectory) return
-            folder.parentFile?.let(::makeFolders)
-            Os.mkdir(folder.path, OsConstants.S_IRWXU)
-        }
+    }
+}
+
+/** mkdirs only answers false: the call to the system says why. */
+internal fun makeFolders(folder: File) {
+    if (folder.mkdirs() || folder.isDirectory) return
+    folder.parentFile?.let(::makeFolders)
+    try {
+        Os.mkdir(folder.path, OsConstants.S_IRWXU)
+    } catch (e: ErrnoException) {
+        // Another document may have created it meanwhile. A file with that name is still an error.
+        if (e.errno != OsConstants.EEXIST || !folder.isDirectory) throw e
     }
 }
