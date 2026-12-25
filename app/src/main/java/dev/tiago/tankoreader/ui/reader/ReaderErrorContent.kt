@@ -114,7 +114,7 @@ fun ReaderErrorContent(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.reader_error_title),
+                    text = stringResource(error.titleRes()),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = Spacing.space6),
@@ -185,7 +185,7 @@ private fun FileCard(document: ReaderDocument, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.space3),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_picture_as_pdf),
+            painter = painterResource(document.fileIcon()),
             contentDescription = null,
             tint = TankoTheme.colors.onSurfaceFaint,
         )
@@ -209,6 +209,9 @@ private fun FileCard(document: ReaderDocument, modifier: Modifier = Modifier) {
     }
 }
 
+private fun ReaderDocument.fileIcon(): Int =
+    if (fileName.endsWith(".pdf", ignoreCase = true)) R.drawable.ic_picture_as_pdf else R.drawable.ic_menu_book
+
 /** "18,4 MB" (pt-BR decimal comma). */
 @Composable
 private fun fileSize(bytes: Long): String {
@@ -220,9 +223,13 @@ private fun fileSize(bytes: Long): String {
     }
 }
 
+private fun ReaderError.titleRes(): Int =
+    if (this == ReaderError.NO_SPACE) R.string.reader_error_no_space_title else R.string.reader_error_title
+
 private fun ReaderError.messageRes(): Int = when (this) {
     ReaderError.NOT_FOUND -> R.string.reader_error_not_found
     ReaderError.PASSWORD_PROTECTED -> R.string.reader_error_password
     ReaderError.CORRUPTED -> R.string.reader_error_corrupted
     ReaderError.UNREADABLE -> R.string.reader_error_unreadable
+    ReaderError.NO_SPACE -> R.string.reader_error_no_space
 }

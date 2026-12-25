@@ -2,25 +2,22 @@ package dev.tiago.tankoreader.render.pdf
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.os.Process
-import androidx.core.graphics.createBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tiago.tankoreader.render.PageRegion
 import dev.tiago.tankoreader.render.PageRenderer
 import dev.tiago.tankoreader.render.PageRendererException
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.RenderedDocument
+import dev.tiago.tankoreader.render.newRenderDispatcher
+import dev.tiago.tankoreader.render.newWhiteBitmap
+import dev.tiago.tankoreader.render.openForReading
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
 import java.io.IOException
-import java.util.concurrent.Executors
 import javax.inject.Inject
 
 /**
@@ -33,21 +30,14 @@ class SystemPdfPageRenderer @Inject constructor(
 ) : PageRenderer {
 
     override suspend fun open(uri: Uri): RenderedDocument {
-        val executor = Executors.newSingleThreadExecutor { runnable ->
-            Thread({
-                // Below the UI and RenderThread, so a render never steals a frame from a swipe.
-                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-                runnable.run()
-            }, "pdf-render")
-        }
-        val dispatcher = executor.asCoroutineDispatcher()
+        val dispatcher = newRenderDispatcher("pdf-render")
         // Set on the render thread as soon as the document exists. If the caller is cancelled while
         // the PdfRenderer is being created, withContext throws on return and the result is lost:
         // the document is then closed here instead of leaking the file, the renderer and the thread.
         var created: SystemPdfDocument? = null
         return try {
             withContext(dispatcher) {
-                val fd = openDescriptor(uri)
+                val fd = context.openForReading(uri)
                 val renderer = try {
                     PdfRenderer(fd)
                 } catch (e: SecurityException) {
@@ -70,15 +60,6 @@ class SystemPdfPageRenderer @Inject constructor(
             created?.close() ?: dispatcher.close()
             throw e
         }
-    }
-
-    private fun openDescriptor(uri: Uri): ParcelFileDescriptor = try {
-        context.contentResolver.openFileDescriptor(uri, "r")
-            ?: throw PageRendererException.Unreadable()
-    } catch (e: FileNotFoundException) {
-        throw PageRendererException.Unreadable(e)
-    } catch (e: SecurityException) {
-        throw PageRendererException.Unreadable(e)
     }
 }
 
@@ -106,7 +87,8 @@ private class SystemPdfDocument(
 
     override suspend fun renderPage(index: Int, width: Int, height: Int): Bitmap = onRenderThread {
         checkIndex(index)
-        val bitmap = createWhiteBitmap(width, height)
+        // PdfRenderer draws over a transparent bitmap: pages without a background would come out black.
+        val bitmap = newWhiteBitmap(width, height)
         guarded(bitmap) {
             renderer.openPage(index).use { page ->
                 if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
@@ -124,7 +106,7 @@ private class SystemPdfDocument(
     ): Bitmap = onRenderThread {
         checkIndex(index)
         if (pageWidth <= 0 || pageHeight <= 0) throw PageRendererException.PageFailed()
-        val bitmap = createWhiteBitmap(region.width, region.height)
+        val bitmap = newWhiteBitmap(region.width, region.height)
         guarded(bitmap) {
             renderer.openPage(index).use { page ->
                 if (sizes[index] == null) sizes[index] = PageSize(page.width, page.height)
@@ -187,27 +169,5 @@ private class SystemPdfDocument(
     } catch (e: OutOfMemoryError) {
         bitmap?.recycle()
         throw PageRendererException.OutOfMemory(e)
-    }
-
-    // PdfRenderer draws over a transparent bitmap: pages without a background would come out black.
-    private fun createWhiteBitmap(width: Int, height: Int): Bitmap {
-        val w = width.coerceAtLeast(1)
-        val h = height.coerceAtLeast(1)
-        // An absurd size (a huge page, a bad caller) is refused before trying to allocate it.
-        if (w.toLong() * h > MAX_BITMAP_PIXELS) {
-            throw PageRendererException.PageFailed(IllegalArgumentException("Bitmap $w x $h is too large"))
-        }
-        return try {
-            createBitmap(w, h).apply { eraseColor(Color.WHITE) }
-        } catch (e: OutOfMemoryError) {
-            throw PageRendererException.OutOfMemory(e)
-        } catch (e: IllegalArgumentException) {
-            throw PageRendererException.PageFailed(e)
-        }
-    }
-
-    private companion object {
-        /** 64 MB at ARGB_8888; far above any screen-sized render, below what crashes a phone. */
-        const val MAX_BITMAP_PIXELS = 16L * 1024 * 1024
     }
 }

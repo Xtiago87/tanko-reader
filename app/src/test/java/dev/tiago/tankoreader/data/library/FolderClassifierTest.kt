@@ -87,6 +87,37 @@ class FolderClassifierTest {
         assertEquals(2, result.documents.size)
     }
 
+    // Comics (#72): SAF providers rarely know these formats, so the extension decides.
+
+    private fun comic(name: String) = pdf(name, mime = "application/octet-stream")
+
+    @Test
+    fun `comic archives are chapters, whatever the case of the extension`() {
+        val result = classifier.classify(folder("S", comic("Cap 3.CBT"), comic("Cap 1.cbz"), comic("cap 2.Cb7")))!!
+
+        assertEquals(FolderKind.SERIES, result.kind)
+        assertEquals(listOf("Cap 1.cbz", "cap 2.Cb7", "Cap 3.CBT"), result.documents.map { it.name })
+    }
+
+    @Test
+    fun `comics and pdfs share one series in natural order`() {
+        val result = classifier.classify(folder("S", comic("Cap 10.cbz"), pdf("Cap 2.pdf"), comic("Cap 1.cb7"), comic("Cap 10.5.cbt")))!!
+
+        assertEquals(listOf("Cap 1.cb7", "Cap 2.pdf", "Cap 10.cbz", "Cap 10.5.cbt"), result.documents.map { it.name })
+    }
+
+    @Test
+    fun `loose comics next to subfolders go to Avulsos`() {
+        val result = classifier.classify(folder("HQ", comic("Especial.cbz"), folder("Arco 1", comic("Vol 1.cbt"))))!!
+
+        assertEquals(listOf("Arco 1", "Avulsos"), result.children.map { it.name })
+    }
+
+    @Test
+    fun `other archives and hidden files are not chapters`() {
+        assertNull(classifier.classify(folder("S", comic("fontes.zip"), comic("x.7z"), comic("x.tar"), comic("._Cap 1.cbz"), comic("cbz"))))
+    }
+
     // Decision 7 (docs/fase-4-contratos.md)
 
     @Test

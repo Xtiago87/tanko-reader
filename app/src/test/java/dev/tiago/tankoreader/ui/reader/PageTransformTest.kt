@@ -139,6 +139,7 @@ class PageTransformTest {
         assertEquals(ReaderError.CORRUPTED, PageRendererException.PageFailed().toReaderError())
         assertEquals(ReaderError.UNREADABLE, PageRendererException.Unreadable().toReaderError())
         assertEquals(ReaderError.UNREADABLE, PageRendererException.OutOfMemory().toReaderError())
+        assertEquals(ReaderError.NO_SPACE, PageRendererException.NoSpace().toReaderError())
     }
 
     @Test

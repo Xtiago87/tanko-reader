@@ -76,6 +76,11 @@ android {
         // The synthetic library (tools/fixtures) is read by the instrumented tests as assets.
         getByName("androidTest") {
             assets.directories += rootProject.file("tools/fixtures/library").path
+            assets.directories += rootProject.file("tools/fixtures/malicious").path
+        }
+        getByName("test") {
+            resources.directories += rootProject.file("tools/fixtures/library").path
+            resources.directories += rootProject.file("tools/fixtures/malicious").path
         }
     }
     compileOptions {
@@ -117,6 +122,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
+
+    // Comics (#72): CBZ and CBT; CB7 also needs XZ, an optional dependency of Commons Compress.
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

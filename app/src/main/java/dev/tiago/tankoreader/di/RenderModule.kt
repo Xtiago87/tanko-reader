@@ -4,14 +4,14 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.tiago.tankoreader.render.FormatPageRenderer
 import dev.tiago.tankoreader.render.PageRenderer
-import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RenderModule {
 
-    /** Phase 3 candidate engine: the platform PdfRenderer. Swap here to change the engine. */
+    /** Picks the engine of each file by its content. Swap an engine there. */
     @Binds
-    abstract fun bindPageRenderer(impl: SystemPdfPageRenderer): PageRenderer
+    abstract fun bindPageRenderer(impl: FormatPageRenderer): PageRenderer
 }

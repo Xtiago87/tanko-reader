@@ -28,4 +28,9 @@
     <string name="reading_settings_lock_orientation_subtitle">Mantém em pé enquanto lê</string>
     <string name="reading_settings_section_default">Padrão da seção %1$s: %2$s · %3$s</string>
     <string name="reading_settings_restore">Restaurar</string>
+    <!-- "Sobre": libraries of the comic formats (#72). -->
+    <string name="settings_licenses">Licenças de terceiros</string>
+    <string name="settings_licenses_subtitle">Commons Compress e XZ for Java</string>
+    <!-- Copyright line · license name. -->
+    <string name="settings_licenses_library">%1$s · %2$s</string>
 </resources>

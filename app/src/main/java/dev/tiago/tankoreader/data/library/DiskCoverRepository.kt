@@ -12,6 +12,9 @@ import dev.tiago.tankoreader.data.db.dao.DocumentDao
 import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.domain.repository.CoverRepository
 import dev.tiago.tankoreader.render.PageRenderer
+import dev.tiago.tankoreader.render.PageRendererException
+import dev.tiago.tankoreader.render.comic.DiskReserve
+import dev.tiago.tankoreader.render.comic.NotEnoughSpaceException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -20,7 +23,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -37,10 +39,17 @@ class DiskCoverRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val documentDao: DocumentDao,
     private val renderer: PageRenderer,
+    private val disk: DiskReserve,
 ) : CoverRepository {
 
-    private val directory by lazy { File(context.cacheDir, DIRECTORY).apply { mkdirs() } }
-    private val generation = Semaphore(MAX_PARALLEL_RENDERS)
+    private val directory by lazy { File(context.cacheDir, DIRECTORY) }
+
+    /**
+     * Two queues, so a comic waiting for its turn never holds a PDF. Comics go one at a time: each
+     * may need a good part of the memory (the page file, and the dictionary of a 7z).
+     */
+    private val pdfGeneration = Semaphore(MAX_PARALLEL_PDFS)
+    private val comicGeneration = Semaphore(MAX_PARALLEL_COMICS)
     private val keyLocks = ConcurrentHashMap<String, Mutex>()
 
     /** Keys whose file failed to render (corrupted, password): not retried until the app restarts. */
@@ -62,6 +71,7 @@ class DiskCoverRepository @Inject constructor(
         val file = File(directory, "$key.jpg")
         if (!file.exists()) {
             keyLocks.getOrPut(key) { Mutex() }.withLock {
+                val generation = if (DocumentFormats.isComic(first.name)) comicGeneration else pdfGeneration
                 if (!file.exists() && key !in failed) generation.withPermit { generate(first, key, file) }
             }
         }
@@ -71,27 +81,46 @@ class DiskCoverRepository @Inject constructor(
 
     private suspend fun generate(document: Document, key: String, file: File) {
         try {
-            renderer.open(document.documentUri.toUri()).use { pdf ->
-                if (pdf.pageCount == 0) {
+            renderer.open(document.documentUri.toUri()).use { opened ->
+                if (opened.pageCount == 0) {
                     failed += key
                     return
                 }
-                val size = pdf.pageSize(0)
-                val height = (COVER_WIDTH_PX.toLong() * size.height / size.width.coerceAtLeast(1))
-                    .toInt().coerceIn(1, COVER_WIDTH_PX * MAX_ASPECT)
-                val bitmap = pdf.renderPage(0, COVER_WIDTH_PX, height)
-                val tmp = File(directory, "$key.tmp")
-                FileOutputStream(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-                bitmap.recycle()
-                if (!tmp.renameTo(file)) tmp.delete()
+                val frame = CoverFrame.of(opened.pageSize(0), COVER_WIDTH_PX)
+                val bitmap = opened.renderRegion(0, COVER_WIDTH_PX, frame.pageHeight, frame.visible)
+                val saved = try {
+                    save(bitmap, File(directory, "$key.tmp"), file)
+                } finally {
+                    bitmap.recycle()
+                }
+                if (!saved) Log.w(TAG, "Cover of ${document.documentUri} not saved for now")
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: PageRendererException.NoSpace) {
+            logTemporary(document, e)
+        } catch (e: NotEnoughSpaceException) {
+            logTemporary(document, e)
+        } catch (e: PageRendererException.OutOfMemory) {
+            logTemporary(document, e)
         } catch (e: Exception) {
             // Corrupted, password-protected or unreadable file: the UI shows the cover placeholder.
             Log.w(TAG, "No cover for ${document.documentUri}", e)
             failed += key
         }
+    }
+
+    /** False if the cover was not saved: compress hides the error of the write, and renameTo has none. */
+    private fun save(bitmap: Bitmap, tmp: File, file: File): Boolean = try {
+        disk.createFolder(directory)
+        disk.create(tmp).use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) } && tmp.renameTo(file)
+    } finally {
+        tmp.delete() // Already gone if it became the cover.
+    }
+
+    /** Not a problem of the file: tried again the next time the cover is asked for. */
+    private fun logTemporary(document: Document, e: Exception) {
+        Log.w(TAG, "No cover for ${document.documentUri} for now", e)
     }
 
     private fun decode(file: File, maxWidth: Int): Bitmap? {
@@ -123,9 +152,9 @@ class DiskCoverRepository @Inject constructor(
 
         /** Wide enough for the large cover on a tablet; smaller requests are downsampled. */
         const val COVER_WIDTH_PX = 720
-        const val MAX_ASPECT = 3
         const val JPEG_QUALITY = 88
-        const val MAX_PARALLEL_RENDERS = 2
+        const val MAX_PARALLEL_PDFS = 2
+        const val MAX_PARALLEL_COMICS = 1
         const val MEMORY_CACHE_BYTES = 24 * 1024 * 1024
     }
 }

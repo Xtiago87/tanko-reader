@@ -21,6 +21,8 @@
     <string name="reader_error_corrupted">O arquivo parece estar corrompido ou protegido por senha. Seu progresso no resto da série continua salvo.</string>
     <string name="reader_error_password">O arquivo está protegido por senha. Seu progresso no resto da série continua salvo.</string>
     <string name="reader_error_unreadable">Não foi possível ler o arquivo. Ele pode ter sido movido ou a pasta perdeu a permissão. Seu progresso no resto da série continua salvo.</string>
+    <string name="reader_error_no_space_title">Sem espaço no aparelho</string>
+    <string name="reader_error_no_space">Libere espaço e tente abrir de novo.</string>
     <string name="reader_error_not_found">Este capítulo não está mais na biblioteca. Seu progresso no resto da série continua salvo.</string>
     <string name="reader_error_file_meta">%1$s · %2$s</string>
     <string name="reader_error_skip">Pular para %1$s</string>

@@ -304,7 +304,7 @@ class RendererDebugViewModel @Inject constructor(
         fun PageRendererException.toDebugError() = when (this) {
             is PageRendererException.PasswordProtected -> DebugError.PASSWORD
             is PageRendererException.Corrupted -> DebugError.CORRUPTED
-            is PageRendererException.Unreadable, is PageRendererException.OutOfMemory -> DebugError.UNREADABLE
+            is PageRendererException.Unreadable, is PageRendererException.OutOfMemory, is PageRendererException.NoSpace -> DebugError.UNREADABLE
             is PageRendererException.PageFailed -> DebugError.CORRUPTED
         }
     }

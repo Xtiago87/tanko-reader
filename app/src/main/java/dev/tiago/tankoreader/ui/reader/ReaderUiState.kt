@@ -4,7 +4,7 @@ import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingSettings
 
 /** Why a chapter could not be opened (mockup 09b). Maps from PageRendererException. */
-enum class ReaderError { NOT_FOUND, PASSWORD_PROTECTED, CORRUPTED, UNREADABLE }
+enum class ReaderError { NOT_FOUND, PASSWORD_PROTECTED, CORRUPTED, UNREADABLE, NO_SPACE }
 
 /**
  * Reader (05, 06, 07, 07b, 09b). Owner: #14. Bitmaps are not part of this state: they go through a

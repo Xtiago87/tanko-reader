@@ -5,9 +5,9 @@ import android.net.Uri
 import java.io.Closeable
 
 /**
- * Rendering engine abstraction. The implementation (system PdfRenderer vs PDFium) is chosen in
- * Phase 3; callers depend only on this interface so the engine can be swapped (and EPUB/CBZ added
- * later). Implementations must do their work off the main thread.
+ * Rendering engine abstraction: one engine for PDF, one for comic archives (#72), chosen by
+ * [FormatPageRenderer]. Callers depend only on this interface so an engine can be swapped or added
+ * (EPUB, #73). Implementations must do their work off the main thread.
  */
 interface PageRenderer {
     /** Opens [uri]. Throws [PageRendererException] for corrupted, password-protected or unreadable files. */
@@ -18,7 +18,7 @@ interface PageRenderer {
 interface RenderedDocument : Closeable {
     val pageCount: Int
 
-    /** Intrinsic size of page [index] (zero-based), in PDF points. Used to keep the aspect ratio. */
+    /** Intrinsic size of page [index] (zero-based), in PDF points or image pixels. Used to keep the aspect ratio. */
     suspend fun pageSize(index: Int): PageSize
 
     /**
@@ -39,7 +39,7 @@ interface RenderedDocument : Closeable {
     override fun close()
 }
 
-/** Page size in PDF points (1/72 inch). */
+/** Page size in PDF points (1/72 inch) or, in a comic, pixels of the image. Only the proportion matters. */
 data class PageSize(val width: Int, val height: Int)
 
 /** Pixel rectangle inside a scaled page. */
@@ -52,6 +52,9 @@ sealed class PageRendererException(message: String, cause: Throwable? = null) : 
 
     /** One page could not be rendered (index out of range, invalid size, broken page): the document stays usable. */
     class PageFailed(cause: Throwable? = null) : PageRendererException("Page could not be rendered", cause)
+
+    /** No room on the device for the temporary pages. The file is fine: opening it again later may work. */
+    class NoSpace(cause: Throwable? = null) : PageRendererException("Not enough free space on the device", cause)
 
     /** Not enough memory for the bitmap. Callers should release cached pages and retry smaller. */
     class OutOfMemory(cause: Throwable? = null) : PageRendererException("Not enough memory to render the page", cause)

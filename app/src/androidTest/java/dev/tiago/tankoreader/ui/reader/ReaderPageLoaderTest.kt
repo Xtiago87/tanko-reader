@@ -5,6 +5,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.FitMode
 import dev.tiago.tankoreader.render.PageRegion
+import dev.tiago.tankoreader.render.PageRendererException
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
 import dev.tiago.tankoreader.render.RenderedDocument
@@ -98,6 +99,16 @@ class ReaderPageLoaderTest {
         awaitPages(setOf(9, 10, 11, 12))
     }
 
+    /** Only opening the chapter has its own message for it: a page without space is a page that failed. */
+    @Test
+    fun aPageWithoutSpaceFailsAloneAndTheOthersStay() = onMain {
+        document.failures[2] = PageRendererException.NoSpace()
+        open(startPage = 0)
+
+        loader.failed.first { it == setOf(2) }
+        awaitPages(setOf(0, 1))
+    }
+
     private class Hold {
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -107,6 +118,7 @@ class ReaderPageLoaderTest {
     /** A document whose renders are instant, except the pages [hold] stops until released or cancelled. */
     private class FakeDocument(override val pageCount: Int) : RenderedDocument {
         val calls = mutableListOf<Int>()
+        val failures = mutableMapOf<Int, PageRendererException>()
         private val holds = mutableMapOf<Int, Hold>()
 
         fun hold(page: Int) = Hold().also { holds[page] = it }
@@ -115,6 +127,7 @@ class ReaderPageLoaderTest {
 
         override suspend fun renderPage(index: Int, width: Int, height: Int): Bitmap {
             calls += index
+            failures[index]?.let { throw it }
             holds[index]?.let { hold ->
                 hold.started.complete(Unit)
                 try {

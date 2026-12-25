@@ -236,4 +236,5 @@ fun PageRendererException.toReaderError(): ReaderError = when (this) {
     is PageRendererException.PasswordProtected -> ReaderError.PASSWORD_PROTECTED
     is PageRendererException.Corrupted, is PageRendererException.PageFailed -> ReaderError.CORRUPTED
     is PageRendererException.Unreadable, is PageRendererException.OutOfMemory -> ReaderError.UNREADABLE
+    is PageRendererException.NoSpace -> ReaderError.NO_SPACE
 }
