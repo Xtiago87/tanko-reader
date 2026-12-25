@@ -93,10 +93,10 @@ class FolderClassifierTest {
 
     @Test
     fun `comic archives are chapters, whatever the case of the extension`() {
-        val result = classifier.classify(folder("S", comic("Cap 3.CBT"), comic("Cap 1.cbz"), comic("cap 2.Cb7")))!!
+        val result = classifier.classify(folder("S", comic("Cap 3.CBT"), comic("Cap 1.cbz"), comic("cap 2.Cb7"), comic("cap 4.CbR")))!!
 
         assertEquals(FolderKind.SERIES, result.kind)
-        assertEquals(listOf("Cap 1.cbz", "cap 2.Cb7", "Cap 3.CBT"), result.documents.map { it.name })
+        assertEquals(listOf("Cap 1.cbz", "cap 2.Cb7", "Cap 3.CBT", "cap 4.CbR"), result.documents.map { it.name })
     }
 
     @Test
@@ -115,7 +115,7 @@ class FolderClassifierTest {
 
     @Test
     fun `other archives and hidden files are not chapters`() {
-        assertNull(classifier.classify(folder("S", comic("fontes.zip"), comic("x.7z"), comic("x.tar"), comic("._Cap 1.cbz"), comic("cbz"))))
+        assertNull(classifier.classify(folder("S", comic("fontes.zip"), comic("x.7z"), comic("x.rar"), comic("x.tar"), comic("._Cap 1.cbz"), comic("cbz"))))
     }
 
     // Decision 7 (docs/fase-4-contratos.md)

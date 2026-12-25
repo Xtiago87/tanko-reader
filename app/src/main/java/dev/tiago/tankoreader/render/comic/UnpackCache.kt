@@ -5,7 +5,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Folders for the pages unpacked from 7z files, one per open document. Each is deleted when its
+ * Folders for the pages unpacked from solid archives (7z and some RAR), one per open document. Each is deleted when its
  * document closes; a process killed while reading leaves its own behind, recognized here by the
  * session in the name.
  */

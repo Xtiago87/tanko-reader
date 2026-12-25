@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -48,7 +49,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
-/** Comics (#72) on the real app: a series with CBZ, CB7, CBT and PDF behaves like one of PDFs only. */
+/** Comics (#72) on the real app: a series with CBZ, CBR, CB7, CBT and PDF behaves like one of PDFs only. */
 @RunWith(AndroidJUnit4::class)
 class ComicsTest {
 
@@ -93,7 +94,10 @@ class ComicsTest {
     @Test
     fun everyFormatIsAChapterAndEverySeriesHasACover() = runBlocking {
         assertEquals(
-            listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT", "Cap 04.pdf", "Ep 01.cbz", "Ep 02.cbz"),
+            listOf(
+                "Cap 01.cbr", "Cap 01.cbz", "Cap 02.CBR", "Cap 02.cb7", "Cap 03.CBT", "Cap 03.cbr",
+                "Cap 04.cbr", "Cap 04.pdf", "Cap 05.cbz", "Ep 01.cbz", "Ep 02.cbz",
+            ),
             documents().map { it.name }.sorted(),
         )
         for (folder in documents().map { it.folderId }.distinct()) {
@@ -126,32 +130,120 @@ class ComicsTest {
 
     @Test
     fun everyFormatReopensOnTheSavedPage() {
-        for ((chapter, file) in listOf("Cap 01" to "Cap 01.cbz", "Cap 02" to "Cap 02.cb7", "Cap 03" to "Cap 03.CBT")) {
-            runBlocking { app.reader().saveProgress(document(file).id, 3, 6) }
-            openChapter(chapter)
-            turnTo(4, file)
+        for ((chapter, file) in listOf("Cap 01" to "Cap 01.cbz", "Cap 02" to "Cap 02.cb7", "Cap 03" to "Cap 03.CBT")) reopensOnTheSavedPage(chapter, file)
+    }
+
+    @Test
+    fun everyKindOfCbrReopensOnTheSavedPage() {
+        for ((chapter, file) in listOf("Cap 01" to "Cap 01.cbr", "Cap 02" to "Cap 02.CBR", "Cap 03" to "Cap 03.cbr", "Cap 04" to "Cap 04.cbr")) {
+            reopensOnTheSavedPage(chapter, file, series = "Farol de Sal")
+        }
+    }
+
+    private fun reopensOnTheSavedPage(chapter: String, file: String, series: String = "Maré de Papel") {
+        runBlocking { app.reader().saveProgress(document(file).id, 3, 6) }
+        openChapter(chapter, series)
+        turnTo(4, file)
+        activity.close()
+    }
+
+    @Test
+    fun theCoverOfACbrIsItsFirstPage() = runBlocking {
+        // Each chapter in turn is the first of the series: one of every kind of RAR.
+        val colors = listOf(Color.rgb(191, 38, 51), Color.rgb(38, 89, 191), Color.rgb(26, 140, 76), Color.rgb(128, 76, 153))
+        for ((name, color) in listOf("Cap 01.cbr", "Cap 02.CBR", "Cap 03.cbr", "Cap 04.cbr").zip(colors)) {
+            val cover = app.covers().cover(document(name).folderId, 720)!!
+            assertEquals(name, 720 to 1440, cover.width to cover.height)
+            val pixel = cover.getPixel(100, 200)
+            val difference = listOf(Color.red(pixel) - Color.red(color), Color.green(pixel) - Color.green(color), Color.blue(pixel) - Color.blue(color)).maxOf { abs(it) }
+            assertTrue("$name: $difference", difference < 24)
+            assertTrue(File(disk, "Quadrinhos/Farol de Sal/$name").delete())
+            scan()
+        }
+    }
+
+    /** Solid, page by page to the end; then a CBR that is not solid, by itself. */
+    @Test
+    fun aCbrTurnsPagesSavesProgressAndLeadsToTheNextOne() {
+        openChapter("Cap 03", series = "Farol de Sal")
+        for (page in 1..5) turnTo(page, "Cap 03.cbr")
+        assertLeadsTo("cap. 04")
+        turnTo(1, "Cap 04.cbr")
+    }
+
+    @Test
+    fun aCbrLeadsToACbz() {
+        runBlocking { app.reader().saveProgress(document("Cap 04.cbr").id, 4, 6) }
+        openChapter("Cap 04", series = "Farol de Sal")
+        turnTo(5, "Cap 04.cbr")
+        assertLeadsTo("cap. 05")
+        turnTo(1, "Cap 05.cbz")
+    }
+
+    @Test
+    fun aCbrRightToLeftTurnsTheOtherWay() {
+        runBlocking { app.readingSettings().setDirection(document("Cap 01.cbr").folderId, ReadingDirection.RTL) }
+        openChapter("Cap 01", series = "Farol de Sal")
+        turnTo(1, "Cap 01.cbr") {
+            compose.onRoot().performTouchInput { swipeRight(startX = width * 0.2f, endX = width * 0.8f) }
+        }
+    }
+
+    /** With zoom a swipe moves the page; without it, turns. */
+    @Test
+    fun aCbrZoomsWithADoubleTap() {
+        openChapter("Cap 01", series = "Farol de Sal")
+        turnTo(1, "Cap 01.cbr")
+        settle()
+        compose.onRoot().performTouchInput { doubleClick(center) }
+        settle()
+        compose.onRoot().performTouchInput { swipeLeft(startX = width * 0.6f, endX = width * 0.4f) }
+        settle()
+        assertEquals(1, savedPage("Cap 01.cbr"))
+        compose.onRoot().performTouchInput { doubleClick(center) }
+        settle()
+        turnTo(2, "Cap 01.cbr")
+    }
+
+    @Test
+    fun hostileCbrFilesShowTheFriendlyErrors() {
+        val file = File(disk, "Quadrinhos/Farol de Sal/Cap 01.cbr")
+        for ((name, message) in listOf(
+            "senha.cbr" to R.string.reader_error_password,
+            "senha-nomes-rar4.cbr" to R.string.reader_error_password,
+            "truncado.cbr" to R.string.reader_error_corrupted,
+            "parte1.cbr" to R.string.reader_error_corrupted,
+            "dicionario.cbr" to R.string.reader_error_corrupted,
+        )) {
+            Fixtures.copy(name, file)
+            scan()
+            openChapter("Cap 01", series = "Farol de Sal", waitForPage = false)
+            waitForText(context.getString(message))
             activity.close()
         }
     }
 
     @Test
-    fun thePagesOfACb7LeaveTheCacheWhenTheChapterCloses() {
+    fun thePagesOfASolidComicLeaveTheCacheWhenTheChapterCloses() {
         val cache = File(context.cacheDir, "comics")
-        openChapter("Cap 02")
-        turnTo(1, "Cap 02.cb7")
-        assertEquals(listOf(6), cache.listFiles()!!.map { it.list()!!.size })
+        for ((series, chapter, file) in listOf(Triple("Maré de Papel", "Cap 02", "Cap 02.cb7"), Triple("Farol de Sal", "Cap 03", "Cap 03.cbr"))) {
+            openChapter(chapter, series)
+            turnTo(1, file)
+            assertEquals(file, listOf(6), cache.listFiles()!!.map { it.list()!!.size })
 
-        activity.close()
+            activity.close()
 
-        waitUntil { cache.listFiles()!!.isEmpty() }
+            waitUntil { cache.listFiles()!!.isEmpty() }
+        }
     }
 
     @Test
     fun renamedComicsKeepTheirProgress() {
-        for ((old, new) in listOf("Cap 01.cbz" to "Capítulo 1.cbz", "Cap 02.cb7" to "Capítulo 2.cb7", "Cap 03.CBT" to "Capítulo 3.cbt")) {
+        for ((old, new) in listOf("Cap 01.cbz" to "Capítulo 1.cbz", "Cap 02.cb7" to "Capítulo 2.cb7", "Cap 03.CBT" to "Capítulo 3.cbt", "Cap 01.cbr" to "Capítulo 1.cbr")) {
             waitUntil { document(old).fingerprint != null }
             runBlocking { app.reader().saveProgress(document(old).id, 3, 6) }
-            assertTrue(File(series, old).renameTo(File(series, new)))
+            val folder = if (old.endsWith(".cbr")) File(disk, "Quadrinhos/Farol de Sal") else series
+            assertTrue(File(folder, old).renameTo(File(folder, new)))
             scan()
             assertEquals(new, 3, savedPage(new))
         }
@@ -162,12 +254,16 @@ class ComicsTest {
         openChapter("Cap 02")
         for (page in 1..5) turnTo(page, "Cap 02.cb7")
 
-        // After the last page, "Próximo" stays for a moment and opens the CBT by itself.
-        val card = context.getString(R.string.reader_next_chapter, "cap. 03")
+        assertLeadsTo("cap. 03")
+        turnTo(1, "Cap 03.CBT")
+    }
+
+    /** After the last page, "Próximo" stays for a moment and opens the next chapter by itself. */
+    private fun assertLeadsTo(next: String) {
+        val card = context.getString(R.string.reader_next_chapter, next)
         nextPage()
         waitForText(card)
         waitUntil { compose.onAllNodesWithText(card).fetchSemanticsNodes().isEmpty() }
-        turnTo(1, "Cap 03.CBT")
     }
 
     @Test
@@ -242,7 +338,8 @@ class ComicsTest {
         waitForText(title)
         compose.onNodeWithText(title).performClick()
         waitForText("Apache Commons Compress")
-        compose.onNodeWithText("XZ for Java").assertExists()
+        for (library in listOf("XZ for Java", "junrar", "SLF4J")) compose.onNodeWithText(library).assertExists()
+        compose.onNodeWithText("The code of junrar and UnRAR may not be used to develop a RAR (WinRAR) compatible archiver.").assertExists()
         // Once for the four Apache libraries.
         compose.onNodeWithText("This product includes software developed at The Apache Software Foundation (https://www.apache.org/).").assertExists()
         waitUntil { compose.onAllNodesWithText("TERMS AND CONDITIONS FOR USE", substring = true).fetchSemanticsNodes().isNotEmpty() }

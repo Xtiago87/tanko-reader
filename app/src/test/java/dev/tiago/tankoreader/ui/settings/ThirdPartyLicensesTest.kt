@@ -16,12 +16,26 @@ class ThirdPartyLicensesTest {
     @Test
     fun `every library packaged by the comic formats is credited, with its license text`() {
         assertEquals(
-            listOf("Apache Commons Compress", "Apache Commons Codec", "Apache Commons IO", "Apache Commons Lang", "XZ for Java"),
+            listOf("Apache Commons Compress", "Apache Commons Codec", "Apache Commons IO", "Apache Commons Lang", "XZ for Java", "junrar", "SLF4J"),
             THIRD_PARTY_LICENSES.flatMap { it.libraries }.map { it.name },
         )
         for (license in THIRD_PARTY_LICENSES) {
             assertTrue(license.asset, File("src/main/assets/${license.asset}").readText().length > 500)
         }
+    }
+
+    @Test
+    fun `the license of RAR says what its code cannot be used for`() {
+        val unrar = THIRD_PARTY_LICENSES.single { it.name == "UnRAR License" }
+        val text = reflowLicense(File("src/main/assets/${unrar.asset}").readText())
+        assertTrue(text, "the code may not be used to develop a RAR (WinRAR) compatible archiver" in text)
+        assertTrue(unrar.notice!!, "may not be used to develop a RAR (WinRAR) compatible archiver" in unrar.notice)
+    }
+
+    @Test
+    fun `the license of SLF4J is the one in its jar`() {
+        val inJar = javaClass.classLoader!!.getResources("META-INF/LICENSE.txt").toList().map { it.readText() }.single { "QOS.ch" in it }
+        assertEquals(inJar, File("src/main/assets/licenses/MIT-SLF4J.txt").readText())
     }
 
     /** Apache-2.0 §4(d): the notice each library ships goes with the app. Read from the jars themselves. */

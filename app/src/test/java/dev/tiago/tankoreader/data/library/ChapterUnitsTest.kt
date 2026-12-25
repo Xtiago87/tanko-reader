@@ -8,7 +8,7 @@ class ChapterUnitsTest {
 
     @Test
     fun `the title drops the extension of every supported format`() {
-        for (extension in listOf("pdf", "cbz", "cb7", "cbt", "CBZ")) {
+        for (extension in listOf("pdf", "cbz", "cb7", "cbt", "cbr", "CBZ")) {
             assertEquals("Cap 10.5", ChapterUnits.title("Cap 10.5.$extension"))
         }
     }

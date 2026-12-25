@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.data.library
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.system.OsConstants
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -119,7 +120,7 @@ class DiskCoverRepositoryTest {
     fun comicCoversAreMadeOneAtATimeAndDoNotHoldThePdfOnes() = runBlocking {
         val renderer = SlowRenderer()
         val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
-        val comics = listOf("1.cbz", "2.CB7", "3.cbt").map { seriesOf(File(folder, it)) }
+        val comics = listOf("1.cbz", "2.CB7", "3.cbt", "4.CBR").map { seriesOf(File(folder, it)) }
         val pdfs = listOf("1.pdf", "2.PDF", "3.pdf").map { seriesOf(File(folder, it.lowercase())) }
 
         val jobs = comics.map { async { covers.cover(it, 360) } }
@@ -140,7 +141,7 @@ class DiskCoverRepositoryTest {
     fun aCancelledComicCoverGivesItsTurnBack() = runBlocking {
         val renderer = SlowRenderer()
         val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
-        val (first, second, third) = listOf("1.cbz", "2.cb7", "3.cbt").map { seriesOf(File(folder, it)) }
+        val (first, second, third) = listOf("1.cbz", "2.cbr", "3.cbt").map { seriesOf(File(folder, it)) }
 
         val drawing = async { covers.cover(first, 360) }
         waitUntil { renderer.comics.get() == 1 }
@@ -218,7 +219,7 @@ class DiskCoverRepositoryTest {
     // The device is full: the system refuses with ENOSPC, for the cover of any format.
 
     private fun assertMadeLater(full: FullDisk) = runBlocking {
-        for (name in listOf("1.pdf", "1.cb7")) {
+        for (name in listOf("1.pdf", "1.cb7", "1.cbr")) {
             full.isFull = true
             val renderer = FailingRenderer(null)
             // A new one each time: its folder is made on the first cover.
@@ -244,6 +245,22 @@ class DiskCoverRepositoryTest {
 
     @Test
     fun aCoverThatStoppedHalfwayIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.WRITE))
+
+    @Test
+    fun aCoverThatCouldNotBeClosedIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.CLOSE))
+
+    /** Compress may flush or not: what matters is that no cover is made of a refused one. */
+    @Test
+    fun aCoverRefusedForAnotherReasonLeavesNothingBehind() = runBlocking {
+        for (at in listOf(FullDisk.At.FOLDER, FullDisk.At.CREATE, FullDisk.At.CLOSE)) {
+            val renderer = FailingRenderer(null)
+            val covers = DiskCoverRepository(context, db.documentDao(), renderer, FullDisk(at, errno = OsConstants.EACCES).disk)
+            val series = seriesOf(File(folder, "$at.cbr"))
+            val before = coverFiles()
+            assertNull(covers.cover(series, 360))
+            assertEquals("$at", before, coverFiles())
+        }
+    }
 
     /** renameTo only answers false: here the temporary file is gone when its turn comes. */
     @Test

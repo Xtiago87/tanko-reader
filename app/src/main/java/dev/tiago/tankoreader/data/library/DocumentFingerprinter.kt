@@ -44,8 +44,8 @@ class SafDocumentFingerprinter @Inject constructor(
  * SHA-256 of the first and last [BLOCK_BYTES] of a file (the whole file when it is smaller). In a
  * PDF the end usually holds the cross-reference table, with the position of every object, and the
  * trailer, so different PDFs of the same size tend to differ there. A CBZ or CB7 ends with the index
- * of the archive, with sizes and checksums; a CBT has no index, so in it the first page decides. A
- * change only in the middle that keeps the size and both ends is not noticed.
+ * of the archive, with sizes and checksums; a CBR or a CBT has no index there, so in them the first
+ * page decides. A change only in the middle that keeps the size and both ends is not noticed.
  */
 object ContentHash {
     const val BLOCK_BYTES = 64 * 1024

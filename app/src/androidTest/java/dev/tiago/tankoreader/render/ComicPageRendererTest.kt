@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.system.Os
+import android.system.OsConstants
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -80,8 +81,14 @@ class ComicPageRendererTest {
             // On Android 8.0 the system PDF engine refuses every PDF after a corrupted one, which other tests open.
             Triple("Cap 04.pdf", 6, Color.rgb(128, 76, 153)).takeIf { Build.VERSION.SDK_INT > Build.VERSION_CODES.O },
         )
-        for ((name, count, background) in books) {
-            open(fixture("Quadrinhos/Maré de Papel/$name")) { doc ->
+        val rars = listOf(
+            Triple("Cap 01.cbr", 11, Color.rgb(191, 38, 51)), // RAR5, solid
+            Triple("Cap 02.CBR", 6, Color.rgb(38, 89, 191)), // RAR5
+            Triple("Cap 03.cbr", 6, Color.rgb(26, 140, 76)), // RAR4, solid
+            Triple("Cap 04.cbr", 6, Color.rgb(128, 76, 153)), // RAR4
+        )
+        for ((name, count, background) in books + rars) {
+            open(fixture("Quadrinhos/${if (name.endsWith("cbr", ignoreCase = true)) "Farol de Sal" else "Maré de Papel"}/$name")) { doc ->
                 assertEquals(name, count, doc.pageCount)
                 for (index in listOf(count - 1, 0, 1)) {
                     assertEquals(PageSize(600, 1200), doc.pageSize(index))
@@ -94,6 +101,29 @@ class ComicPageRendererTest {
             }
         }
         assertTrue(unpacked.listFiles().orEmpty().joinToString(), waitUntilEmpty(unpacked))
+    }
+
+    /** Files with the extension of another format, as they circulate. */
+    @Test
+    fun theContentDecidesTheFormatAndNotTheName() {
+        for ((source, name) in listOf("Maré de Papel/Cap 01.cbz" to "zip.cbr", "Farol de Sal/Cap 01.cbr" to "rar5.cbz", "Farol de Sal/Cap 04.cbr" to "rar4.cb7")) {
+            val file = Fixtures.copy("Quadrinhos/$source", File(folder, name))
+            open(Uri.fromFile(file)) { doc -> assertEquals(name, 540, doc.renderPage(5, 540, 1080).width) }
+        }
+    }
+
+    @Test
+    fun aCbrIsSharpInTheZoomedRegion() {
+        for (name in listOf("Cap 01.cbr", "Cap 04.cbr")) {
+            open(fixture("Quadrinhos/Farol de Sal/$name")) { doc ->
+                // Zoom of 3x around the yellow mark at mid-height, on the left edge: 30 x 8 at 1x.
+                val region = doc.renderRegion(0, 1800, 3600, PageRegion(0, 1700, 200, 200))
+                assertColor(Color.rgb(255, 230, 0), region.getPixel(45, 100))
+                assertColor(doc.renderPage(0, 600, 1200).getPixel(100, 150), region.getPixel(150, 100))
+                assertColor(Color.rgb(255, 230, 0), region.getPixel(80, 105))
+                assertColor(doc.renderPage(0, 600, 1200).getPixel(100, 150), region.getPixel(45, 120))
+            }
+        }
     }
 
     /** The zoomed region must be the same picture as the page, at the same place. */
@@ -157,9 +187,9 @@ class ComicPageRendererTest {
 
     @Test
     fun bombsFailOnlyInTheirPage() {
-        for (name in listOf("bomba-bytes.cbz", "bomba-dimensoes.cbz")) {
+        for (name in listOf("bomba-bytes.cbz", "bomba-dimensoes.cbz", "bomba-bytes.cbr", "bomba-bytes-separada.cbr")) {
             open(fixture(name)) { doc ->
-                assertEquals(2, doc.pageCount)
+                assertEquals(if (name.endsWith(".cbr")) 3 else 2, doc.pageCount)
                 // On a device with a small heap the memory ends before the limit of the page: a friendly error too.
                 expect<PageRendererException> { doc.renderPage(1, 200, 300) }
                 expect<PageRendererException> { doc.pageSize(1) }
@@ -171,9 +201,11 @@ class ComicPageRendererTest {
     @Test
     fun hostilePathsAndLinksWriteNothing() {
         val before = context.dataDir.walkTopDown().filter { it.name == "fora.png" }.toList()
-        open(fixture("caminho.cbz")) { doc ->
-            assertEquals(3, doc.pageCount)
-            repeat(3) { assertEquals(200, doc.renderPage(it, 200, 300).width) }
+        for ((name, count) in listOf("caminho.cbz" to 3, "caminho.cbr" to 3, "caminho-rar4.cbr" to 3, "links.cbr" to 2, "links-rar4.cbr" to 2)) {
+            open(fixture(name)) { doc ->
+                assertEquals(name, count, doc.pageCount)
+                repeat(count) { assertEquals(200, doc.renderPage(it, 200, 300).width) }
+            }
         }
         assertEquals(before, context.dataDir.walkTopDown().filter { it.name == "fora.png" }.toList())
         assertTrue(!File("/data/local/tmp/fora.png").exists())
@@ -194,6 +226,34 @@ class ComicPageRendererTest {
             val file = File(folder, name).apply { writeBytes(bytes) }
             runBlocking { expect<PageRendererException.Corrupted> { renderer.open(Uri.fromFile(file)).close() } }
         }
+    }
+
+    @Test
+    fun hostileRarFilesAreRefusedWithTheRightError() = runBlocking {
+        for (name in listOf("senha.cbr", "senha-nomes.cbr", "senha-rar4.cbr", "senha-nomes-rar4.cbr")) {
+            expect<PageRendererException.PasswordProtected> { renderer.open(fixture(name)).close() }
+        }
+        for (name in listOf("truncado.cbr", "truncado-rar4.cbr", "parte1.cbr", "parte2.cbr", "parte1-rar4.cbr", "dicionario.cbr", "texto-128mb-rar4.cbr")) {
+            expect<PageRendererException.Corrupted> { renderer.open(fixture(name)).close() }
+        }
+        assertTrue(waitUntilEmpty(unpacked))
+    }
+
+    @Test
+    fun aDamagedPageOfACbrFailsAlone() {
+        open(fixture("corrompido.cbr")) { doc ->
+            expect<PageRendererException.PageFailed> { doc.renderPage(1, 200, 300) }
+            for (index in listOf(0, 2)) assertEquals(200, doc.renderPage(index, 200, 300).width)
+        }
+    }
+
+    /** 1.1 GB come after the first page. */
+    @Test
+    fun closingACbrInTheMiddleOfAnEntryStopsIt() = runBlocking {
+        val doc = renderer.open(fixture("demorado.cbr"))
+        assertEquals(200, doc.renderPage(0, 200, 300).width)
+        doc.close()
+        assertNothingLeft("demorado.cbr")
     }
 
     @Test
@@ -219,21 +279,39 @@ class ComicPageRendererTest {
     // The device is full: the system refuses with ENOSPC. The file is fine.
 
     @Test
-    fun aCb7ThatDoesNotFitSaysSoAndOpensLater() = runBlocking {
-        val uri = fixture("Quadrinhos/Maré de Papel/Cap 02.cb7")
-        for (at in listOf(FullDisk.At.FOLDER, FullDisk.At.CREATE, FullDisk.At.WRITE)) {
+    fun aSolidComicThatDoesNotFitSaysSoAndOpensLater() {
+        doesNotFitAndOpensLater("Maré de Papel/Cap 02.cb7", ArchiveFormat.SEVEN_Z)
+        doesNotFitAndOpensLater("Farol de Sal/Cap 01.cbr", ArchiveFormat.RAR)
+    }
+
+    private fun doesNotFitAndOpensLater(path: String, format: ArchiveFormat) = runBlocking {
+        val uri = fixture("Quadrinhos/$path")
+        for (at in listOf(FullDisk.At.FOLDER, FullDisk.At.CREATE, FullDisk.At.WRITE, FullDisk.At.CLOSE)) {
             val full = FullDisk(at)
             val comics = ComicPageRenderer(context, full.disk)
             try {
-                expect<PageRendererException.NoSpace> { comics.open(uri, ArchiveFormat.SEVEN_Z).close() }
+                expect<PageRendererException.NoSpace> { comics.open(uri, format).close() }
             } catch (e: AssertionError) {
-                throw AssertionError("$at", e)
+                throw AssertionError("$format $at", e)
             }
             assertTrue("$at", waitUntilEmpty(unpacked))
             full.isFull = false
-            comics.open(uri, ArchiveFormat.SEVEN_Z).use { assertEquals(540, it.renderPage(5, 540, 1080).width) }
+            comics.open(uri, format).use { assertEquals(540, it.renderPage(5, 540, 1080).width) }
             assertTrue("$at", waitUntilEmpty(unpacked))
         }
+    }
+
+    /** The cache could not be written for another reason: telling the reader to free space would not help. */
+    @Test
+    fun aRefusedPermissionInTheCacheIsNotLackOfSpace() = runBlocking {
+        for ((path, format) in listOf("Maré de Papel/Cap 02.cb7" to ArchiveFormat.SEVEN_Z, "Farol de Sal/Cap 01.cbr" to ArchiveFormat.RAR)) {
+            val uri = fixture("Quadrinhos/$path")
+            for (at in listOf(FullDisk.At.FOLDER, FullDisk.At.CREATE, FullDisk.At.WRITE, FullDisk.At.CLOSE)) {
+                val comics = ComicPageRenderer(context, FullDisk(at, errno = OsConstants.EACCES).disk)
+                expect<PageRendererException.Corrupted> { comics.open(uri, format).close() }
+            }
+        }
+        assertTrue(waitUntilEmpty(unpacked))
     }
 
     @Test
@@ -274,8 +352,9 @@ class ComicPageRendererTest {
 
     @Test
     fun cancellingTheOpeningAtAnyMomentLeavesNothingOpen() = runBlocking {
-        for (name in listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT")) {
-            val uri = fixture("Quadrinhos/Maré de Papel/$name")
+        for (path in listOf("Maré de Papel/Cap 01.cbz", "Maré de Papel/Cap 02.cb7", "Maré de Papel/Cap 03.CBT", "Farol de Sal/Cap 01.cbr", "Farol de Sal/Cap 04.cbr")) {
+            val name = path.substringAfter('/')
+            val uri = fixture("Quadrinhos/$path")
             for (wait in 0L until 30L) {
                 val opening = launch(Dispatchers.IO) { renderer.open(uri).close() }
                 delay(wait)
@@ -287,8 +366,9 @@ class ComicPageRendererTest {
 
     @Test
     fun cancellingARenderKeepsTheDocumentUsable() = runBlocking {
-        for (name in listOf("Cap 01.cbz", "Cap 02.cb7", "Cap 03.CBT")) {
-            val doc = renderer.open(fixture("Quadrinhos/Maré de Papel/$name"))
+        for (path in listOf("Maré de Papel/Cap 01.cbz", "Maré de Papel/Cap 02.cb7", "Maré de Papel/Cap 03.CBT", "Farol de Sal/Cap 01.cbr", "Farol de Sal/Cap 04.cbr")) {
+            val name = path.substringAfter('/')
+            val doc = renderer.open(fixture("Quadrinhos/$path"))
             for (wait in 0L until 30L) {
                 val render = launch(Dispatchers.IO) { doc.renderPage((wait % 5).toInt(), 1500, 3000) }
                 delay(wait)

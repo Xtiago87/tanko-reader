@@ -4,7 +4,6 @@ import dev.tiago.tankoreader.render.PageRendererException
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import kotlin.concurrent.thread
 
 /**
@@ -97,7 +96,7 @@ internal class UnpackedPages(
             val page = pageOfEntry[entry]
             if (page == null) {
                 // Unpacked anyway to reach what comes after it, so it counts.
-                budget.drain(content, isPage = false) { _, _ -> checkOpen() }
+                budget.drain(content, isPage = false) { _, _, _ -> checkOpen() }
             } else {
                 val file = write(page, content, budget)
                 ready[page].complete(file)
@@ -108,13 +107,13 @@ internal class UnpackedPages(
         }
     }
 
-    private fun write(page: Int, content: InputStream, budget: ByteBudget): File {
+    private fun write(page: Int, content: EntryContent, budget: ByteBudget): File {
         val file = File(directory, fileName(page))
         try {
             disk.create(file).use { out ->
-                budget.drain(content, isPage = true) { block, size ->
+                budget.drain(content, isPage = true) { block, offset, size ->
                     checkOpen()
-                    disk.write(directory, size) { out.write(block, 0, size) }
+                    disk.write(directory, size) { out.write(block, offset, size) }
                 }
             }
         } catch (e: Throwable) {

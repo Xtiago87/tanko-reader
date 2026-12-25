@@ -44,8 +44,8 @@ import javax.inject.Inject
 internal data class ThirdPartyLibrary(val name: String, val copyright: String)
 
 /**
- * A license with its full text in [asset] and the [libraries] under it. [notice] is what their
- * NOTICE files say besides the copyright, the same in all of them, which has to go with the app.
+ * A license with its full text in [asset] and the [libraries] under it. [notice] is what has to
+ * go with the app besides the copyright: the text of their NOTICE files, or what the license asks for.
  */
 internal data class ThirdPartyLicense(
     val name: String,
@@ -54,7 +54,7 @@ internal data class ThirdPartyLicense(
     val notice: String? = null,
 )
 
-/** Libraries of the comic formats (#72). Part 2 adds junrar and the UnRAR license here. */
+/** Libraries of the comic formats (#72). */
 internal val THIRD_PARTY_LICENSES = listOf(
     ThirdPartyLicense(
         name = "Apache License 2.0",
@@ -72,6 +72,19 @@ internal val THIRD_PARTY_LICENSES = listOf(
         name = "BSD Zero Clause License (0BSD)",
         asset = "licenses/0BSD-XZ-for-Java.txt",
         libraries = listOf(ThirdPartyLibrary("XZ for Java", "Copyright (C) The XZ for Java authors and contributors")),
+    ),
+    ThirdPartyLicense(
+        name = "UnRAR License",
+        asset = "licenses/UnRAR.txt",
+        libraries = listOf(ThirdPartyLibrary("junrar", "Copyright (c) 2007 innoSysTec (R) GmbH, Germany")),
+        // Section 2 of the license asks for this notice.
+        notice = "The code of junrar and UnRAR may not be used to develop a RAR (WinRAR) compatible archiver.",
+    ),
+    ThirdPartyLicense(
+        name = "MIT License",
+        asset = "licenses/MIT-SLF4J.txt",
+        // junrar needs it.
+        libraries = listOf(ThirdPartyLibrary("SLF4J", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)")),
     ),
 )
 
