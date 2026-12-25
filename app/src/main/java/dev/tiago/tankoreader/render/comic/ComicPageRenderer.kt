@@ -93,17 +93,20 @@ private class ComicDocument(
         try {
             val source = PageSampling.sourceRegion(size, width, height, region)
             val part = decode(bytes, size, source, region)
-            // Where the decoded pixels land in the output, which starts at the corner of the region.
-            val scaleX = width / size.width.toFloat()
-            val scaleY = height / size.height.toFloat()
-            val target = RectF(
-                part.area.left * scaleX - region.left,
-                part.area.top * scaleY - region.top,
-                part.area.right * scaleX - region.left,
-                part.area.bottom * scaleY - region.top,
-            )
-            Canvas(output).drawBitmap(part.bitmap, null, target, Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG))
-            part.bitmap.recycle()
+            try {
+                // Where the decoded pixels land in the output, which starts at the corner of the region.
+                val scaleX = width / size.width.toFloat()
+                val scaleY = height / size.height.toFloat()
+                val target = RectF(
+                    part.area.left * scaleX - region.left,
+                    part.area.top * scaleY - region.top,
+                    part.area.right * scaleX - region.left,
+                    part.area.bottom * scaleY - region.top,
+                )
+                Canvas(output).drawBitmap(part.bitmap, null, target, Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG))
+            } finally {
+                part.bitmap.recycle()
+            }
             output
         } catch (e: Throwable) {
             output.recycle()
