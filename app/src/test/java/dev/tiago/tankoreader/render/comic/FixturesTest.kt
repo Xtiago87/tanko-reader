@@ -20,7 +20,7 @@ class FixturesTest {
     private fun open(path: String): ComicPages = runBlocking {
         val bytes = checkNotNull(javaClass.classLoader!!.getResourceAsStream(path)) { path }.use { it.readBytes() }
         val format = ArchiveFormat.detect(bytes.copyOf(ArchiveFormat.HEAD_BYTES))!!
-        ComicPages.open(SeekableInMemoryByteChannel(bytes), format, File(folder.root, "cache"), ComicLimits(minFreeBytes = 0))
+        ComicPages.open(SeekableInMemoryByteChannel(bytes), format, File(folder.root, "cache"), DiskReserve(0) { Long.MAX_VALUE })
     }
 
     private fun ComicPages.page(index: Int): ByteArray = runBlocking {

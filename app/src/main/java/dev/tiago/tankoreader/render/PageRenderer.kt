@@ -53,6 +53,9 @@ sealed class PageRendererException(message: String, cause: Throwable? = null) : 
     /** One page could not be rendered (index out of range, invalid size, broken page): the document stays usable. */
     class PageFailed(cause: Throwable? = null) : PageRendererException("Page could not be rendered", cause)
 
+    /** No room on the device for the temporary pages. The file is fine: opening it again later may work. */
+    class NoSpace(cause: Throwable? = null) : PageRendererException("Not enough free space on the device", cause)
+
     /** Not enough memory for the bitmap. Callers should release cached pages and retry smaller. */
     class OutOfMemory(cause: Throwable? = null) : PageRendererException("Not enough memory to render the page", cause)
 }

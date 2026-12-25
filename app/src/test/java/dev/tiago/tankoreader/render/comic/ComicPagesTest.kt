@@ -22,11 +22,13 @@ class ComicPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val cache get() = File(folder.root, "cache")
-    private val limits = ComicLimits(maxEntries = 50, maxPageBytes = 1_000, maxTotalBytes = 5_000, maxDecoderBytes = 32L shl 20, minFreeBytes = 0)
+    private val limits = ComicLimits(maxEntries = 50, maxPageBytes = 1_000, maxTotalBytes = 5_000, maxDecoderBytes = 32L shl 20)
 
-    private fun open(bytes: ByteArray, limits: ComicLimits = this.limits): ComicPages = runBlocking {
+    private val anyDisk = DiskReserve(0) { Long.MAX_VALUE }
+
+    private fun open(bytes: ByteArray, limits: ComicLimits = this.limits, disk: DiskReserve = anyDisk, cache: File = this.cache): ComicPages = runBlocking {
         withTimeout(10_000) {
-            ComicPages.open(SeekableInMemoryByteChannel(bytes), ArchiveFormat.detect(bytes.copyOf(ArchiveFormat.HEAD_BYTES))!!, cache, limits)
+            ComicPages.open(SeekableInMemoryByteChannel(bytes), ArchiveFormat.detect(bytes.copyOf(ArchiveFormat.HEAD_BYTES))!!, cache, disk, limits)
         }
     }
 
@@ -240,10 +242,59 @@ class ComicPagesTest {
         assertThrows(PageRendererException.Corrupted::class.java) { open(bytes, limits.copy(maxDecoderBytes = 64 * 1024)) }
     }
 
+    // Free space of the device, shared by every document open.
+
+    /** A device with [capacity] bytes for the cache, where every byte written there counts. */
+    private fun disk(capacity: Long, reserve: Long) = DiskReserve(reserve) { capacity - used() }
+
+    private fun used() = folder.root.walk().filter { it.isFile }.sumOf { it.length() }
+
+    private val bigLimits = ComicLimits(maxDecoderBytes = 32L shl 20)
+
+    /** "1.jpg" is tiny, so the file opens; the others have 300 KB, several blocks each. */
+    private fun bigComic(pages: Int) =
+        TestArchives.sevenZ(listOf(TestEntry("1.jpg")) + List(pages) { TestEntry("${it + 2}.jpg", ByteArray(300_000)) })
+
+    private fun ComicPages.expectNoSpace(index: Int) {
+        assertThrows(PageRendererException.NoSpace::class.java) { page(index) }
+    }
+
     @Test
     fun `without free space nothing is unpacked to the disk`() {
         val bytes = TestArchives.sevenZ(TestArchives.entries("1.jpg"))
-        assertThrows(PageRendererException::class.java) { open(bytes, limits.copy(minFreeBytes = Long.MAX_VALUE)) }
+        assertThrows(PageRendererException.NoSpace::class.java) { open(bytes, disk = disk(capacity = 1_000, reserve = 1_000)) }
+        assertEquals(0, used())
+    }
+
+    @Test
+    fun `the free space is kept inside a page too, and the pages before it still open`() {
+        // Room for the first big page and half of the second.
+        open(bigComic(pages = 3), bigLimits, disk(capacity = 1_450_000, reserve = 1_000_000)).use { pages ->
+            pages.expectNoSpace(2)
+            pages.expectNoSpace(3)
+            assertTrue("${used()}", used() <= 450_000)
+            assertEquals("1.jpg", String(pages.page(0)))
+            assertEquals(300_000, pages.page(1).size)
+        }
+        waitUntilEmpty()
+    }
+
+    @Test
+    fun `two documents share the free space, and closing one gives it back`() {
+        val disk = disk(capacity = 1_800_000, reserve = 1_000_000)
+        val first = open(bigComic(pages = 2), bigLimits, disk, File(cache, "a"))
+        assertEquals(300_000, first.page(2).size)
+        // 600 KB of the 800 are taken: the first big page of the second document does not fit.
+        val second = open(bigComic(pages = 2), bigLimits, disk, File(cache, "b"))
+        second.expectNoSpace(1)
+        assertTrue("${used()}", used() <= 800_000)
+        assertEquals("1.jpg", String(second.page(0)))
+        for (index in 1..2) assertEquals(300_000, first.page(index).size)
+        first.close()
+        second.close()
+        waitUntilEmpty()
+
+        open(bigComic(pages = 2), bigLimits, disk, File(cache, "c")).use { assertEquals(300_000, it.page(2).size) }
     }
 
     // Password
@@ -281,10 +332,14 @@ class ComicPagesTest {
             if (readFirst) pages.page(39)
             pages.close()
             pages.close() // idempotent
-            val deadline = System.nanoTime() + 5_000_000_000
-            while (cache.walkTopDown().any { it.isFile } && System.nanoTime() < deadline) Thread.sleep(5)
-            assertEquals(emptyList<File>(), cache.listFiles().orEmpty().toList())
+            waitUntilEmpty()
         }
+    }
+
+    private fun waitUntilEmpty() {
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (used() > 0 && System.nanoTime() < deadline) Thread.sleep(5)
+        assertEquals(emptyList<File>(), cache.walk().filter { it.isFile }.toList())
     }
 
     @Test
@@ -299,7 +354,7 @@ class ComicPagesTest {
     fun `a refused archive closes its file`() = eachFormat { format ->
         val channel = SeekableInMemoryByteChannel(TestArchives.write(format, TestArchives.entries("leia.txt")))
         assertThrows(PageRendererException.Corrupted::class.java) {
-            runBlocking { ComicPages.open(channel, format, cache, limits) }
+            runBlocking { ComicPages.open(channel, format, cache, anyDisk, limits) }
         }
         assertTrue(!channel.isOpen)
     }

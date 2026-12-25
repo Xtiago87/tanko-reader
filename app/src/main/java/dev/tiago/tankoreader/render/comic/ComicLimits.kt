@@ -16,8 +16,6 @@ data class ComicLimits(
     val maxTotalBytes: Long = 2L shl 30,
     /** Memory a 7z decoder may ask for (its dictionary): up to half of the app's heap. */
     val maxDecoderBytes: Long = minOf(256L shl 20, Runtime.getRuntime().maxMemory() / 2),
-    /** Space the temporary pages of a 7z always leave free on the device. */
-    val minFreeBytes: Long = 200L shl 20,
 )
 
 /** A [ComicLimits] was reached. */

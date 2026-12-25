@@ -12,6 +12,7 @@ import dev.tiago.tankoreader.data.db.dao.DocumentDao
 import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.domain.repository.CoverRepository
 import dev.tiago.tankoreader.render.PageRenderer
+import dev.tiago.tankoreader.render.PageRendererException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -85,6 +86,9 @@ class DiskCoverRepository @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: PageRendererException.NoSpace) {
+            // Not a problem of the file: tried again the next time the cover is asked for.
+            Log.w(TAG, "No space for the cover of ${document.documentUri}", e)
         } catch (e: Exception) {
             // Corrupted, password-protected or unreadable file: the UI shows the cover placeholder.
             Log.w(TAG, "No cover for ${document.documentUri}", e)

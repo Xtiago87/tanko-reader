@@ -30,6 +30,7 @@ import javax.inject.Singleton
 @Singleton
 class ComicPageRenderer @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    private val disk: DiskReserve,
 ) {
     private val cache by lazy { UnpackCache(File(context.cacheDir, CACHE_FOLDER)) }
 
@@ -40,7 +41,7 @@ class ComicPageRenderer @Inject constructor(
         return try {
             withContext(dispatcher) {
                 val channel = ParcelFileDescriptor.AutoCloseInputStream(context.openForReading(uri)).channel
-                val pages = ComicPages.open(channel, format, cache.newDirectory())
+                val pages = ComicPages.open(channel, format, cache.newDirectory(), disk)
                 ComicDocument(pages, dispatcher).also { created = it }
             }
         } catch (e: Throwable) {

@@ -10,13 +10,14 @@ import kotlin.concurrent.thread
 /**
  * Pages of a [SequentialArchive]: a background thread unpacks the archive once, in order, into
  * [directory], and each page can be read as soon as it is there. Files are named by position, never
- * by the name in the archive. A limit or a broken block stops the unpacking: the pages already there
- * keep working and the others fail.
+ * by the name in the archive. A limit, a full [disk] or a broken block stops the unpacking: the
+ * pages already there keep working and the others fail, until the file is opened again.
  */
 internal class UnpackedPages(
     private val archive: SequentialArchive,
     pages: List<Int>,
     private val directory: File,
+    private val disk: DiskReserve,
     private val limits: ComicLimits,
 ) : ComicPages {
 
@@ -77,7 +78,8 @@ internal class UnpackedPages(
         runCatching { archive.close() }
         val missing = failure ?: IOException("Page not found in the archive")
         first.completeExceptionally(missing.toDocumentError())
-        ready.forEach { it.completeExceptionally(PageRendererException.PageFailed(missing)) }
+        val pageError = if (missing is NotEnoughSpaceException) PageRendererException.NoSpace(missing) else PageRendererException.PageFailed(missing)
+        ready.forEach { it.completeExceptionally(pageError) }
         synchronized(this) {
             finished = true
             if (closed) directory.deleteRecursively()
@@ -103,13 +105,17 @@ internal class UnpackedPages(
     }
 
     private fun write(page: Int, content: InputStream, budget: ByteBudget): File {
-        if (directory.usableSpace < limits.minFreeBytes) throw ComicLimitException("Not enough free space")
         val file = File(directory, fileName(page))
-        file.outputStream().use { out ->
-            budget.drain(content, isPage = true) { block, size ->
-                checkOpen()
-                out.write(block, 0, size)
+        try {
+            file.outputStream().use { out ->
+                budget.drain(content, isPage = true) { block, size ->
+                    checkOpen()
+                    disk.write(directory, size) { out.write(block, 0, size) }
+                }
             }
+        } catch (e: Throwable) {
+            file.delete() // Half a page is of no use, and takes space from the other documents.
+            throw e
         }
         return file
     }

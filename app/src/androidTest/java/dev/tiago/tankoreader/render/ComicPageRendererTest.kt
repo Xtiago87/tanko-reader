@@ -8,6 +8,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.render.comic.ComicPageRenderer
+import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.Fixtures
 import kotlinx.coroutines.runBlocking
@@ -34,7 +35,7 @@ class ComicPageRendererTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val folder = File(context.cacheDir, "comic-test")
     private val unpacked = File(context.cacheDir, "comics")
-    private val renderer = FormatPageRenderer(context, SystemPdfPageRenderer(context), ComicPageRenderer(context))
+    private val renderer = FormatPageRenderer(context, SystemPdfPageRenderer(context), ComicPageRenderer(context, DiskReserve()))
 
     @Before
     fun setUp() {

@@ -30,12 +30,14 @@ interface ComicPages : Closeable {
 
         /**
          * Opens the archive in [channel], which it owns from here on, even when this fails. Pages of
-         * a sequential archive are unpacked into [cacheDir], a folder of this document alone, deleted on close.
+         * a sequential archive are unpacked into [cacheDir], a folder of this document alone, deleted on close,
+         * as long as [disk] has room.
          */
         internal suspend fun open(
             channel: SeekableByteChannel,
             format: ArchiveFormat,
             cacheDir: File,
+            disk: DiskReserve,
             limits: ComicLimits = ComicLimits(),
         ): ComicPages {
             var archive: ComicArchive? = null
@@ -53,7 +55,7 @@ interface ComicPages : Closeable {
                 if (pages.any { archive.entries[it].isEncrypted }) throw PageRendererException.PasswordProtected()
                 when (archive) {
                     is RandomAccessArchive -> RandomAccessPages(archive, pages, limits)
-                    is SequentialArchive -> UnpackedPages(archive, pages, cacheDir, limits)
+                    is SequentialArchive -> UnpackedPages(archive, pages, cacheDir, disk, limits)
                 }
             } catch (e: Throwable) {
                 runCatching { archive?.close() }
@@ -110,6 +112,7 @@ internal fun Throwable.toDocumentError(): Throwable = when (this) {
     is PageRendererException, is kotlinx.coroutines.CancellationException -> this
     is PasswordRequiredException -> PageRendererException.PasswordProtected(this)
     is OutOfMemoryError -> PageRendererException.OutOfMemory(this)
+    is NotEnoughSpaceException -> PageRendererException.NoSpace(this)
     is Exception -> PageRendererException.Corrupted(this)
     else -> this
 }
