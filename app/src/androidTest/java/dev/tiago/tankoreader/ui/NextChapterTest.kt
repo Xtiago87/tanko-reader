@@ -39,6 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import java.io.File
 
@@ -46,7 +47,11 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class NextChapterTest {
 
-    @get:Rule
+    /** Most tests here stop the clock: one that waits for ever fails with a message instead of holding the whole suite. */
+    @get:Rule(order = 0)
+    val timeout: Timeout = Timeout.seconds(120)
+
+    @get:Rule(order = 1)
     val compose = createEmptyComposeRule()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -77,6 +82,8 @@ class NextChapterTest {
 
     @After
     fun tearDown() {
+        // Closing waits until nothing draws, and an animation held by a stopped clock can draw for ever.
+        compose.mainClock.autoAdvance = true
         if (::activity.isInitialized) activity.close()
         runBlocking { waitForScans() }
         app.database().clearAllTables()
@@ -134,7 +141,11 @@ class NextChapterTest {
                 swipeUp()
             }
             // To the very end of the strip, where the card opens the chapter.
-            repeat(3) { compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.05f, durationMillis = 100) } }
+            repeat(3) {
+                compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.05f, durationMillis = 100) }
+                // Past the end the system stretches the strip, and draws without a pause until the clock lets it go.
+                frames(5)
+            }
         }
     }
 
