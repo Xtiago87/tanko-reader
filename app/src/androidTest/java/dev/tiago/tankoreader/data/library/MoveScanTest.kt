@@ -218,7 +218,7 @@ class MoveScanTest {
     fun renumberedFoldersKeepTheirOwnProgressAndSettings() = runBlocking<Unit> {
         val group = File(hq, "Capitã Aurora")
         File(group, "Arco 2").mkdirs()
-        for (n in 1..3) Fixtures.copy("Mangá/Lâmina do Vento/Cap 0$n.pdf", File(group, "Arco 2/Vol $n.pdf"))
+        for (n in 1..3) move(File(manga, "Lâmina do Vento/Cap 0$n.pdf"), File(group, "Arco 2/Vol $n.pdf"))
         scan()
         read("Arco 1", "Vol 1.pdf", page = 1)
         read("Arco 2", "Vol 1.pdf", page = 4)
@@ -252,7 +252,7 @@ class MoveScanTest {
     @Test
     fun aFileSharedByRenumberedFoldersFollowsEachOne() = runBlocking<Unit> {
         val group = File(hq, "Capitã Aurora")
-        for (n in 1..3) Fixtures.copy("Mangá/Lâmina do Vento/Cap 0$n.pdf", File(group, "Arco 2/Vol $n.pdf"))
+        for (n in 1..3) move(File(manga, "Lâmina do Vento/Cap 0$n.pdf"), File(group, "Arco 2/Vol $n.pdf"))
         for (arc in 1..2) Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(group, "Arco $arc/Shared.pdf")).setLastModified(1_000_000_000_000)
         scan()
         read("Arco 1", "Shared.pdf", page = 1)
@@ -307,8 +307,9 @@ class MoveScanTest {
         assertEquals(1, progress().size)
     }
 
+    /** What shows up may as well be another copy of the one that stays, with the first one deleted. */
     @Test
-    fun originalRenamedWhileItsCopyStaysTakesItsOwnProgress() = runBlocking<Unit> {
+    fun seriesRenamedWhileItsCopyStaysStartsOver() = runBlocking<Unit> {
         File(manga, "Lâmina do Vento").copyRecursively(File(manga, "Cópia"))
         scan()
         read("Lâmina do Vento", "Cap 02.pdf", page = 3)
@@ -318,9 +319,58 @@ class MoveScanTest {
         move(File(manga, "Lâmina do Vento"), File(manga, "Vento"))
         scan()
 
-        assertEquals(ChapterState.Reading(3, PAGES), states("Vento")["Cap 02.pdf"])
+        assertEquals(ChapterState.Unread, states("Vento")["Cap 02.pdf"])
         assertEquals(ChapterState.Reading(1, PAGES), states("Cópia")["Cap 02.pdf"])
-        assertEquals(listOf(CUSTOM, ReadingSettings()), listOf(settingsOf("Vento"), settingsOf("Cópia")))
+        assertEquals(listOf(ReadingSettings(), ReadingSettings()), listOf(settingsOf("Vento"), settingsOf("Cópia")))
+    }
+
+    /** Codex, PR #107: two identical series, one in each root, and the same file renamed in both. */
+    @Test
+    fun identicalSeriesThatStayKeepTheirOwnProgressWhenAFileIsRenamed() = runBlocking<Unit> {
+        File(manga, "Lâmina do Vento").copyRecursively(File(hq, "Cópia"))
+        scan()
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        read("Cópia", "Cap 02.pdf", page = 1)
+        customize("Lâmina do Vento")
+
+        move(File(manga, "Lâmina do Vento/Cap 01.pdf"), File(manga, "Lâmina do Vento/Um.pdf"))
+        move(File(hq, "Cópia/Cap 01.pdf"), File(hq, "Cópia/Um.pdf"))
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Lâmina do Vento")["Cap 02.pdf"])
+        assertEquals(ChapterState.Reading(1, PAGES), states("Cópia")["Cap 02.pdf"])
+        assertEquals(listOf(CUSTOM, ReadingSettings()), listOf(settingsOf("Lâmina do Vento"), settingsOf("Cópia")))
+    }
+
+    /** Codex, PR #107: the chapters went into a series that was there, and a copy is in a new folder. */
+    @Test
+    fun aCopyTakesNothingWhenTheOriginalWentIntoAnotherSeries() = runBlocking<Unit> {
+        val series = File(manga, "Lâmina do Vento")
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        customize("Lâmina do Vento")
+        series.copyRecursively(File(manga, "Backup"))
+        series.listFiles()!!.forEach { move(it, File(hq, "Capitã Aurora/Arco 1/${it.name}")) }
+        series.delete()
+        scan()
+
+        assertTrue((states("Backup").values + states("Arco 1").values).all { it == ChapterState.Unread })
+        assertEquals(ReadingSettings(), settingsOf("Backup"))
+        assertEquals(0, progress().size)
+    }
+
+    /** The files of one series took the place of all those of another, but part of them went elsewhere. */
+    @Test
+    fun aFolderLeftWithFilesOfAnotherSeriesOnlyStartsOver() = runBlocking<Unit> {
+        customize("Maré de Papel")
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        val target = File(manga, "Maré de Papel")
+        target.listFiles()!!.forEach { assertTrue(it.deleteRecursively()) }
+        move(File(manga, "Lâmina do Vento/Cap 02.pdf"), File(target, "Cap 02.pdf"))
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Maré de Papel")["Cap 02.pdf"])
+        assertEquals(ReadingSettings(), settingsOf("Maré de Papel"))
+        assertNothingLeftBehind()
     }
 
     /** Nothing tells which one is which: neither gets the progress of the other. */
@@ -469,17 +519,46 @@ class MoveScanTest {
         }
     }
 
+    /** The real new place may be what the provider left out, so the copy that is there gets nothing. */
     @Test
-    fun aFolderThatEndsLoadingIsReadInTheSameScan() = runBlocking<Unit> {
-        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
-        move(File(manga, "Lâmina do Vento"), File(manga, "Vento"))
-        FolderDocumentsProvider.partial["test:Mangá"] = FolderDocumentsProvider.Companion.Partial(setOf("Vento"), LOADING)
-        scanner.requestScan(null)
-        delay(700)
-        FolderDocumentsProvider.partial.clear()
-        waitUntilQuiet()
+    fun aCopyTakesNothingWhileARootIsNotListedWhole() = runBlocking<Unit> {
+        for ((n, extras) in listOf(LOADING, ERROR).withIndex()) {
+            val series = listOf("Lâmina do Vento", "Maré de Papel")[n]
+            read(series, detail(series).chapters.first().fileName, page = 1)
+            customize(series)
+            File(manga, series).copyRecursively(File(manga, "Cópia $n"))
+            move(File(manga, series), File(hq, "Movida $n"))
+            FolderDocumentsProvider.partial["test:HQ"] = FolderDocumentsProvider.Companion.Partial(setOf("Movida $n"), extras)
+            scan()
 
-        assertEquals(ChapterState.Reading(3, PAGES), states("Vento")["Cap 02.pdf"])
+            assertTrue(states("Cópia $n").values.all { it == ChapterState.Unread })
+            assertEquals(ReadingSettings(), settingsOf("Cópia $n"))
+            FolderDocumentsProvider.partial.clear()
+            scan()
+        }
+    }
+
+    /** A root that opens but whose folders could not all be listed is one that was not listed whole. */
+    @Test
+    fun aCopyTakesNothingWhileAFolderOfAnotherRootFails() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        File(manga, "Lâmina do Vento").copyRecursively(File(manga, "Cópia"))
+        move(File(manga, "Lâmina do Vento"), File(hq, "Vento"))
+        unreadable += "test:HQ/Vento"
+        scan()
+
+        assertTrue(states("Cópia").values.all { it == ChapterState.Unread })
+    }
+
+    /** Issue #66 needs no other folder. */
+    @Test
+    fun aFileRenamedInItsFolderGoesOnWhileAnotherRootIsNotListedWhole() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        move(File(manga, "Lâmina do Vento/Cap 02.pdf"), File(manga, "Lâmina do Vento/Dois.pdf"))
+        FolderDocumentsProvider.partial["test:HQ"] = FolderDocumentsProvider.Companion.Partial(emptySet(), LOADING)
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Lâmina do Vento")["Dois.pdf"])
     }
 
     /** A provider that never stops saying it is loading still shows what it has. */
