@@ -115,6 +115,51 @@ class NextChapterTest {
         assertNull(app.covers().cover(folder, 360))
     }
 
+    // Issue #104, item 2: the user leaves the app as the card comes in.
+
+    @Test
+    fun theCardStillLeadsToTheNextChapterAfterLeavingTheApp() {
+        for (chapter in 1..3) add("Mangá/Lâmina do Vento/Cap 02.pdf", "Cap 0$chapter.pdf")
+        leaveTheAppOnTheCard { swipeLeft() }
+    }
+
+    @Test
+    fun theCardStillLeadsToTheNextChapterAfterLeavingTheAppInVerticalMode() {
+        for (chapter in 1..3) add("Mangá/Lâmina do Vento/Cap 02.pdf", "Cap 0$chapter.pdf")
+        scan()
+        runBlocking { app.readingSettings().setMode(documents().first().folderId, ReadingMode.VERTICAL) }
+        leaveTheAppOnTheCard {
+            for (swipe in 1..20) {
+                if (isShown(card("cap. 02"))) break
+                swipeUp()
+            }
+            // To the very end of the strip, where the card opens the chapter.
+            repeat(3) { compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.05f, durationMillis = 100) } }
+        }
+    }
+
+    private fun leaveTheAppOnTheCard(goToTheCard: () -> Unit) {
+        openOnTheLastPage("Cap 01", "Cap 01.pdf")
+        val reads = timesRead("Cap 02.pdf")
+        val readsOfTheOneAfter = timesRead("Cap 03.pdf")
+        compose.mainClock.autoAdvance = false
+        goToTheCard()
+        frames(30)
+        assertTrue(isShown(card("cap. 02")))
+        assertEquals("not opened yet", reads, timesRead("Cap 02.pdf"))
+
+        activity.moveToState(Lifecycle.State.CREATED)
+        // Longer than the card waits before it opens the chapter.
+        frames(150)
+        assertEquals("not opened in the background", reads, timesRead("Cap 02.pdf"))
+        activity.moveToState(Lifecycle.State.RESUMED)
+        compose.mainClock.autoAdvance = true
+
+        waitUntil { timesRead("Cap 02.pdf") > reads && !isShown(card("cap. 02")) }
+        settle()
+        assertEquals("only one chapter", readsOfTheOneAfter, timesRead("Cap 03.pdf"))
+    }
+
     private fun add(fixture: String, name: String) {
         val file = Fixtures.copy(fixture, File(series, name))
         // Its own content, so no chapter looks like another one renamed. Not in a comic, which could break.
