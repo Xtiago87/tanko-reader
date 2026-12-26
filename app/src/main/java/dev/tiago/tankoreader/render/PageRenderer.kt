@@ -48,7 +48,10 @@ data class PageRegion(val left: Int, val top: Int, val width: Int, val height: I
 sealed class PageRendererException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class PasswordProtected(cause: Throwable? = null) : PageRendererException("Document is password protected", cause)
     class Corrupted(cause: Throwable? = null) : PageRendererException("Document is corrupted or unsupported", cause)
-    class Unreadable(cause: Throwable? = null) : PageRendererException("Document could not be read", cause)
+    open class Unreadable(cause: Throwable? = null) : PageRendererException("Document could not be read", cause)
+
+    /** The file is no longer in the folder it was found in: deleted, moved or renamed since the last scan. */
+    class Missing(cause: Throwable? = null) : Unreadable(cause)
 
     /** One page could not be rendered (index out of range, invalid size, broken page): the document stays usable. */
     class PageFailed(cause: Throwable? = null) : PageRendererException("Page could not be rendered", cause)

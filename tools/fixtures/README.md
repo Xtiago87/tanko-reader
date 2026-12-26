@@ -18,6 +18,7 @@ library/
                               Cap 03.cbr, Cap 04.cbr               (6 páginas, RAR4 sólido e não sólido)
                               Cap 05.cbz                           (6 páginas, para o próximo capítulo)
   Quadrinhos/Torre de Neblina/ Ep 01.cbz, Ep 02.cbz                (3 tiras de 800x8000, modo vertical)
+  Quadrinhos/Brisa Curta/     Cap 01.pdf, Cap 02.pdf               (1 página de 800x400, menor que a tela no modo vertical)
 ```
 
 `malicious/` fica **fora** da biblioteca do QA e só é usada pelos testes automáticos. São arquivos pequenos e inofensivos para quem os guarda, feitos para conferir as proteções da #72:
@@ -100,6 +101,7 @@ No app, adicione `Documents/tanko-fixtures/Mangá`, `Documents/tanko-fixtures/HQ
 | `RenameScanTest` (instrumentado, #66) | sim | não | não |
 | `ComicPageRendererTest` (instrumentado, #72) | não | sim | sim |
 | `ComicsTest` (instrumentado, #72) | não | sim | não |
+| `NextChapterTest` (instrumentado, #91, #97 e #104) | sim | sim | sim |
 | `RarComicTest` (unitário, #72) | não | sim | sim |
 
 Os testes unitários leem as pastas como recursos, e os instrumentados como assets do APK de teste. Os demais criam os próprios arquivos: PDFs com `SyntheticPdf.kt`, quadrinhos com `TestArchives.kt`.

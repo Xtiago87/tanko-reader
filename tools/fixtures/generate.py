@@ -42,6 +42,8 @@ PURPLE = (0.5, 0.3, 0.6)
 MANGA = {"pages": 6, "width": 600, "height": 1200}
 COMIC = {"pages": 6, "width": 800, "height": 1200}
 STRIP = {"pages": 3, "width": 800, "height": 8000}
+# One wide page: shorter than the screen in vertical mode, also on a tablet on its side (16:10).
+SHORT = {"pages": 1, "width": 800, "height": 400}
 
 # Series names are made up on purpose: never use the title of an existing work.
 BOOKS = [
@@ -64,13 +66,17 @@ BOOKS = [
     # Long webtoon strips, for the vertical mode.
     Book("Quadrinhos/Torre de Neblina/Ep 01.cbz", "Torre de Neblina Ep 01", background=BLUE, **STRIP),
     Book("Quadrinhos/Torre de Neblina/Ep 02.cbz", "Torre de Neblina Ep 02", background=PURPLE, **STRIP),
+    # A chapter shorter than the screen (#91): the "Próximo" card is on screen from the start.
+    Book("Quadrinhos/Brisa Curta/Cap 01.pdf", "Brisa Curta Cap 01", background=GREEN, **SHORT),
+    Book("Quadrinhos/Brisa Curta/Cap 02.pdf", "Brisa Curta Cap 02", background=BLUE, **SHORT),
 ]
 
 
 def pdf_page_content(book: Book, number: int) -> bytes:
     """Big page number, title at the top, position at the bottom and yellow marks at mid-height."""
     w, h = book.width, book.height
-    digit, title, footer = round(w * 0.55), round(w * 0.06), round(w * 0.05)
+    # The number leaves room for the title and the footer on a wide page.
+    digit, title, footer = min(round(w * 0.55), round(h * 0.45)), round(w * 0.06), round(w * 0.05)
     red, green, blue = book.background
     return (
         f"{red} {green} {blue} rg 0 0 {w} {h} re f\n"

@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.tiago.tankoreader.R
 import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.PixelSize
@@ -201,10 +202,12 @@ internal fun VerticalReader(
             .collect { latestOnNextCardInUse(it) }
     }
     DisposableEffect(Unit) { onDispose { latestOnNextCardInUse(false) } }
-    LaunchedEffect(listState, hasNext, viewport) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(listState, hasNext, viewport, lifecycle) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { cardReached },
             moving = snapshotFlow { listState.isScrollInProgress || gestureMoving },
+            resumed = lifecycle.resumed(),
             openNext = { latestOpenNext() },
         )
     }

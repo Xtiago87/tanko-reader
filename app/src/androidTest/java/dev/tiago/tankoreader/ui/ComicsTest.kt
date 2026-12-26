@@ -95,7 +95,7 @@ class ComicsTest {
     fun everyFormatIsAChapterAndEverySeriesHasACover() = runBlocking {
         assertEquals(
             listOf(
-                "Cap 01.cbr", "Cap 01.cbz", "Cap 02.CBR", "Cap 02.cb7", "Cap 03.CBT", "Cap 03.cbr",
+                "Cap 01.cbr", "Cap 01.cbz", "Cap 01.pdf", "Cap 02.CBR", "Cap 02.cb7", "Cap 02.pdf", "Cap 03.CBT", "Cap 03.cbr",
                 "Cap 04.cbr", "Cap 04.pdf", "Cap 05.cbz", "Ep 01.cbz", "Ep 02.cbz",
             ),
             documents().map { it.name }.sorted(),

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.swipeLeft
@@ -528,6 +530,9 @@ class ReaderPagingInstrumentedTest {
     fun inALongChapterAt1xASlowDragThatStopsOnPartOfTheCardShowsTheNextChapterThere() {
         setReader(vertical = true, next = ChapterRef(documentId = 2, title = "Cap 02"), pageCount = 3)
         whitePages(3)
+        // From the last page: on a wide window the pages are several screens tall, too far for slow drags (#91).
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+        composeRule.waitForIdle()
         for (share in listOf(0.3f, 0.6f)) {
             slowDragsAt1xUntilTheCardTakes(share)
             composeRule.mainClock.advanceTimeBy(2_000)

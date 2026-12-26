@@ -11,13 +11,13 @@ import dev.tiago.tankoreader.domain.model.ScanState
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
+import dev.tiago.tankoreader.testing.cancelAndWait
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -85,7 +85,7 @@ class ScanDatabaseFailureTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         db.close()
         disk.deleteRecursively()
         FolderDocumentsProvider.reset()

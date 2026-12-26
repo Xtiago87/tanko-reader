@@ -18,10 +18,10 @@ import dev.tiago.tankoreader.render.PageSize
 import dev.tiago.tankoreader.render.RenderedDocument
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
+import dev.tiago.tankoreader.testing.cancelAndWait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -98,7 +98,7 @@ class CoverCleanupScanTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         db.close()
         disk.deleteRecursively()
         coverFolder.deleteRecursively()
