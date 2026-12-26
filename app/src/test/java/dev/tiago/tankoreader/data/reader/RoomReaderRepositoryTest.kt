@@ -14,15 +14,18 @@ import dev.tiago.tankoreader.domain.progress.ProgressRecord
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoomReaderRepositoryTest {
@@ -122,7 +125,59 @@ class RoomReaderRepositoryTest {
     }
 
     @Test
+    fun `the series is not sorted on the thread that collects its neighbours`() = runTest {
+        val sortedOn = ConcurrentHashMap.newKeySet<Thread>()
+        val repository = RoomReaderRepository(
+            store,
+            chapterOrder = { a, b -> sortedOn += Thread.currentThread(); a.sortKey.compareTo(b.sortKey) },
+        ) { clock }
+
+        val around = repository.observeNeighbours(101).first()
+
+        assertEquals("vol 1" to "vol 10", around.previous?.title to around.next?.title)
+        assertTrue(sortedOn.isNotEmpty())
+        assertFalse(Thread.currentThread() in sortedOn)
+    }
+
+    @Test
+    fun `the series is sorted again only when a name, a key or its files change`() = runTest {
+        var comparisons = 0
+        val repository = RoomReaderRepository(
+            store,
+            compute = UnconfinedTestDispatcher(testScheduler),
+            chapterOrder = { a, b -> comparisons++; a.sortKey.compareTo(b.sortKey) },
+        ) { clock }
+        var next: String? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeNeighbours(101).collect { next = it.next?.title }
+        }
+        fun sorts(change: () -> Unit): Boolean {
+            comparisons = 0
+            change()
+            store.writes.value++
+            return comparisons > 0
+        }
+        fun edit(id: Long, change: Document.() -> Document) {
+            store.documents[id] = store.documents.getValue(id).change()
+        }
+
+        assertFalse(sorts { edit(102) { copy(fingerprint = "abc") } })
+        assertFalse(sorts { edit(100) { copy(pageCount = 9, sizeBytes = 1, lastModified = 5, fingerprintFailed = true) } })
+        assertEquals("vol 10", next)
+
+        assertTrue(sorts { edit(102) { copy(name = "vol 10 fim.pdf") } })
+        assertEquals("vol 10 fim", next)
+        assertTrue(sorts { store.documents[103] = document(id = 103, name = "vol 3.pdf") })
+        assertEquals("vol 3", next)
+        assertTrue(sorts { edit(103) { copy(sortKey = NaturalOrder.sortKey("vol 30.pdf")) } })
+        assertEquals("vol 10 fim", next)
+        assertTrue(sorts { store.documents.remove(102) })
+        assertEquals("vol 3", next)
+    }
+
+    @Test
     fun `neighbours follow a new order, and only it`() = runTest {
+        val repository = RoomReaderRepository(store, compute = UnconfinedTestDispatcher(testScheduler)) { clock }
         store.documents.clear()
         // Stored by v0.2.0: 10.5 before 10_extra and 10a.
         store.documents[1] = document(id = 1, name = "Cap 10.5.pdf").copy(sortKey = "cap 0210.015")
