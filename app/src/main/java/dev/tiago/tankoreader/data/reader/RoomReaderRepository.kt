@@ -79,7 +79,7 @@ class RoomReaderRepository internal constructor(
             .sortedWith(chapterOrder)
             .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
         val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
-        return ChapterNeighbours(previous, next)
+        return ChapterNeighbours(previous, next, chapters.mapTo(HashSet()) { it.documentId })
     }
 
     override fun observeInLibrary(documentId: Long): Flow<Boolean> =

@@ -16,7 +16,7 @@ class HeldWhileTest {
         val values = MutableStateFlow("a")
         val hold = MutableStateFlow(false)
         val seen = mutableListOf<String>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { values.heldWhile(hold).collect { seen += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { values.heldWhile(hold, canWait = { it != "gone" }).collect { seen += it } }
 
         values.value = "b"
         hold.value = true
@@ -28,5 +28,19 @@ class HeldWhileTest {
         hold.value = true
         hold.value = false
         assertEquals(listOf("a", "b", "d"), seen)
+    }
+
+    @Test
+    fun `a value that cannot wait passes while held`() = runTest {
+        val values = MutableStateFlow("a")
+        val seen = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            values.heldWhile(MutableStateFlow(true), canWait = { it != "gone" }).collect { seen += it }
+        }
+
+        values.value = "gone"
+        values.value = "b"
+
+        assertEquals(listOf("gone"), seen)
     }
 }

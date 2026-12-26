@@ -6,9 +6,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
-/** This flow, except that nothing passes while [hold] is true; then only the latest value does. */
-internal fun <T> Flow<T>.heldWhile(hold: Flow<Boolean>): Flow<T> =
+/**
+ * This flow, except that nothing passes while [hold] is true; then only the latest value does. A
+ * value that cannot wait ([canWait] is false) passes anyway.
+ */
+internal fun <T> Flow<T>.heldWhile(hold: Flow<Boolean>, canWait: (T) -> Boolean): Flow<T> =
     combine(this, hold) { value, held -> value to held }
-        .filter { (_, held) -> !held }
+        .filter { (value, held) -> !held || !canWait(value) }
         .map { (value, _) -> value }
         .distinctUntilChanged()

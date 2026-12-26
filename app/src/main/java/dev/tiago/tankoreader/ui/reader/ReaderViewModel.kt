@@ -114,7 +114,10 @@ class ReaderViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            readerRepository.observeNeighbours(documentId).heldWhile(nextCardInUse).collect { neighbours.value = it }
+            readerRepository.observeNeighbours(documentId)
+                // Only a new order waits: a card whose chapter left the series would open an error.
+                .heldWhile(nextCardInUse, canWait = { document.with(neighbours.value).next?.documentId in it.chapters })
+                .collect { neighbours.value = it }
         }
         val rendered = try {
             renderer.open(document.uri.toUri())
@@ -154,7 +157,10 @@ class ReaderViewModel @Inject constructor(
     private fun ReaderDocument.with(neighbours: ChapterNeighbours?): ReaderDocument =
         if (neighbours == null) this else copy(next = neighbours.next, previous = neighbours.previous)
 
-    /** See [nextCardInUse]. A new order that arrives meanwhile waits until the reader leaves the card. */
+    /**
+     * See [nextCardInUse]. A new order that arrives meanwhile waits until the reader leaves the card,
+     * unless the chapter on the card left the series.
+     */
     fun onNextCardInUse(inUse: Boolean) {
         nextCardInUse.value = inUse
     }

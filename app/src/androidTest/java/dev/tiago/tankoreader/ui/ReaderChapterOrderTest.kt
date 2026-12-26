@@ -3,11 +3,15 @@ package dev.tiago.tankoreader.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
@@ -160,22 +164,104 @@ class ReaderChapterOrderTest {
     fun theCardMovingOnScreenDoesNotChangeInVerticalMode() {
         runBlocking { app.readingSettings().setMode(document("Cap 10.5").folderId, ReadingMode.VERTICAL) }
         openOnTheLastPageButOne("Cap 10.5")
-        assertTheCardStaysWhileAScanChangesTheOrder {
-            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.1f, durationMillis = 100) }
-        }
+        scrollToJustAboveTheCard()
+        assertTheCardStaysWhileAScanChangesTheOrder { swipeUpToTheCard() }
         compose.mainClock.autoAdvance = true
+    }
+
+    /** Waiting is for a new order: a chapter that left the series is not opened, the one after it is. */
+    @Test
+    fun theCardOnScreenLeavesADeletedChapter() {
+        openOnTheLastPageButOne("Cap 10.5")
+        turnToTheLastPage("Cap 10.5")
+        deleteWhileTheCardIsOnScreen("Cap 10_extra") { swipeLeft() }
+
+        waitForText(card("cap. 11"))
+        waitUntil { !isShown(card("cap. 11")) }
+        turnTo(1, "Cap 11")
+    }
+
+    @Test
+    fun theCardOnScreenLeavesADeletedChapterInVerticalMode() {
+        runBlocking { app.readingSettings().setMode(document("Cap 10.5").folderId, ReadingMode.VERTICAL) }
+        openOnTheLastPageButOne("Cap 10.5")
+        scrollToJustAboveTheCard()
+        deleteWhileTheCardIsOnScreen("Cap 10_extra") { swipeUpToTheCard() }
+
+        waitForText(card("cap. 11"))
+        assertNoErrorScreen()
+    }
+
+    @Test
+    fun theCardGoesAwayWhenNoChapterIsLeftAfterThisOne() {
+        openOnTheLastPageButOne("Cap 10.5")
+        turnToTheLastPage("Cap 10.5")
+        deleteWhileTheCardIsOnScreen("Cap 10_extra", "Cap 11") { swipeLeft() }
+
+        assertTheCardGoesAwayAndTheChapterStays()
+    }
+
+    @Test
+    fun theCardGoesAwayWhenNoChapterIsLeftAfterThisOneInVerticalMode() {
+        runBlocking { app.readingSettings().setMode(document("Cap 10.5").folderId, ReadingMode.VERTICAL) }
+        openOnTheLastPageButOne("Cap 10.5")
+        scrollToJustAboveTheCard()
+        deleteWhileTheCardIsOnScreen("Cap 10_extra", "Cap 11") { swipeUpToTheCard() }
+
+        assertTheCardGoesAwayAndTheChapterStays()
+    }
+
+    private fun deleteWhileTheCardIsOnScreen(vararg chapters: String, swipe: () -> Unit) {
+        bringTheCard(swipe)
+        chapters.forEach { assertTrue(File(series, "$it.cbz").delete()) }
+        scan()
+        // The state reaches the screen before the clock lets the reader move on.
+        repeat(6) {
+            Thread.sleep(50)
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertFalse(isShown(card("cap. 10_extra")))
+        compose.mainClock.autoAdvance = true
+    }
+
+    private fun assertTheCardGoesAwayAndTheChapterStays() {
+        waitUntil { !isShown(card("cap. 10_extra")) && !isShown(card("cap. 11")) }
+        // Longer than the card waits before it opens a chapter.
+        repeat(3) { settle() }
+        assertNoErrorScreen()
+        assertEquals(LAST_PAGE, savedPage("Cap 10.5"))
+    }
+
+    private fun assertNoErrorScreen() = assertFalse(isShown(context.getString(R.string.reader_error_not_found)))
+
+    /** The card just below the screen, whatever the screen and page sizes: any drag up brings it. */
+    private fun scrollToJustAboveTheCard() {
+        // The chapter may still be opening on a slow device: a gesture before the strip is there is lost.
+        waitUntil { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        val strip = compose.onNode(hasScrollToIndexAction())
+        strip.performScrollToIndex(LAST_PAGE - 1)
+        settle()
+        fun scrollBy(px: Float) {
+            strip.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, px) }
+            compose.waitForIdle()
+        }
+        val step = strip.fetchSemanticsNode().size.height / 20f
+        for (i in 1..100) {
+            if (isShown(card("cap. 10_extra"))) break
+            scrollBy(step)
+        }
+        assertTrue(isShown(card("cap. 10_extra")))
+        scrollBy(-step)
+        assertFalse(isShown(card("cap. 10_extra")))
+    }
+
+    private fun swipeUpToTheCard() {
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.1f, durationMillis = 100) }
     }
 
     /** [swipe] brings the card; the clock stands still, frame by frame, while the scan ends. */
     private fun assertTheCardStaysWhileAScanChangesTheOrder(swipe: () -> Unit) {
-        compose.mainClock.autoAdvance = false
-        swipe()
-        for (frame in 1..200) {
-            if (isShown(card("cap. 10_extra"))) break
-            compose.mainClock.advanceTimeByFrame()
-        }
-        assertTrue(isShown(card("cap. 10_extra")))
-
+        bringTheCard(swipe)
         scan()
         repeat(6) {
             Thread.sleep(50)
@@ -183,6 +269,16 @@ class ReaderChapterOrderTest {
             assertTrue(isShown(card("cap. 10_extra")))
             assertFalse(isShown(card("cap. 11")))
         }
+    }
+
+    private fun bringTheCard(swipe: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        swipe()
+        for (frame in 1..200) {
+            if (isShown(card("cap. 10_extra"))) break
+            compose.mainClock.advanceTimeByFrame()
+        }
+        assertTrue(isShown(card("cap. 10_extra")))
     }
 
     private fun openOnTheLastPageButOne(chapter: String) {
