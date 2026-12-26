@@ -1,22 +1,22 @@
 # Diário do projeto
 
-O TankoReader também é um estudo sobre desenvolver um app com agentes no **Orca**. Este diário registra tudo o que acontece: quais agentes rodaram, o que geraram, o que foi escolhido e por quê, revisões, problemas e aprendizados (AGENTS.md, seção 9).
+O TankoReader também é um estudo sobre desenvolver um app com agentes no **Orca**. Este diário resume cada versão e aponta para os PRs com os detalhes sobre quais agentes rodaram, o que geraram, o que foi escolhido e por quê, revisões, problemas e aprendizados (AGENTS.md, seção 9).
 
 ## Quem escreve
 
 - **Só o agente Cronista edita `docs/diario/`.**
 - Os outros agentes contribuem com a matéria-prima:
   - a seção `## Registro` no fim de cada PR (fase e issue, agente/CLI/modelo, resumo do prompt, artefatos, alternativas descartadas, problemas e soluções);
-  - prints de tudo o que for visual em `artefatos/<fase>/`.
+  - prints do QA em `artefatos/qa/pr-N/` e do Trabalhador em `artefatos/<fase>/` só quando a tela muda.
 
 ## Estrutura
 
 ```
 docs/diario/
   README.md          -> linha do tempo do projeto + índice (este arquivo)
-  fase-N-<nome>.md   -> narrativa de cada fase (agentes, artefatos, escolha, revisões, resultado)
+  fase-N-<nome>.md   -> página curta por versão
   decisoes.md        -> decisões no formato curto: contexto, opções, escolha, motivo
-  estudo-orca.md     -> o que funcionou, atritos, dicas e números sobre o uso do Orca
+  estudo-orca.md     -> só aprendizados novos sobre o Orca
   artefatos/         -> prints e anexos por fase
 ```
 
@@ -30,6 +30,7 @@ docs/diario/
 | 3 | Motor de renderização de PDF | Concluída em 15/12/2026 ([fase-3-motor.md](fase-3-motor.md)) |
 | 4 | MVP: biblioteca, leitor, configurações | Concluída em 19/12/2026 ([fase-4-mvp.md](fase-4-mvp.md)) |
 | 5 | Release v0.1.0 | Publicada em 19/12/2026 ([fase-5-release.md](fase-5-release.md)) |
+| 6 | [v0.2.0 · Quadrinhos](fase-6-v0.2.0.md) | na main, aguardando ensaio e publicação |
 
 ### Fase 0 — Base
 
@@ -87,5 +88,6 @@ docs/diario/
 - [Fase 3 — Motor de renderização](fase-3-motor.md)
 - [Fase 4 — MVP](fase-4-mvp.md)
 - [Fase 5 — Release v0.1.0](fase-5-release.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5)
+- [Fase 6 — v0.2.0 · Quadrinhos](fase-6-v0.2.0.md)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5), D-052 a D-059 (Fase 6)
 - [Estudo do Orca](estudo-orca.md)

@@ -12,9 +12,9 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | 2 — Projeto Android base | #8                       | Concluída (PR #30, diário #31)                                           |
 | 3 — Duelo do motor       | #9, #10, #11             | Concluída: PdfRenderer venceu (PR #32), PDFium fechado (#33), diário #34 |
 | 4 — Features             | #12 a #16                | Concluída: MVP aprovado no QA final (PRs #35 a #49), diário #50          |
-| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 4 e release v0.1.0 registradas                                 |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 6 registradas                                 |
 | Release v0.1.0           | #22                      | Concluída: v0.1.0 publicada (PRs #67 a #69), diário #70                  |
-| Pós-MVP / v0.2.0         | —                        | **Próxima**                                                              |
+| Fase 6 / v0.2.0         | —                        | Na main, aguardando ensaio e publicação                                                              |
 
 
 ## Fluxo de cada tarefa
@@ -31,7 +31,10 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 
 ## Regras aprendidas
 
-- **Emulador é recurso compartilhado.** Agentes em paralelo não usam o emulador ao mesmo tempo. Quem implementa valida com build e testes unitários; quem usa emulador é o QA visual, um PR por vez.
+- Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados, um de cada vez. Separe worktrees só para trabalho simultâneo no mesmo PR.
+- Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
+- O servidor adb é compartilhado. Nunca rode `adb kill-server`.
+- O repouso do Mac congela os emuladores. Use `caffeinate` nas suítes longas e encerre ao terminar.
 - **Medições de performance só com um emulador ligado**, para um agente não roubar CPU do outro.
 - **PDFs com direitos autorais nunca entram no repo.** Nos testes automáticos, PDF sintético; nos prints, página coberta.
 - **Tudo que um agente publica com o gh da sua conta começa identificando a CLI e o modelo** (comentários em PR e issue, revisões), para a autoria não ficar escondida.
@@ -99,12 +102,9 @@ Reúna o que aconteceu desde a última entrada do diário usando:
 - prints em docs/diario/artefatos/
 
 Crie/atualize:
-1. docs/diario/fase-<F>-<nome>.md: objetivo da fase, quantos agentes rodaram e com qual CLI/modelo,
-   o que cada um gerou (links para PRs e prints), o que foi escolhido e por quê,
-   o que o Revisor e o QA apontaram, quantas rodadas de ajuste, tempo de cada agente (do Registro), resultado final.
+1. docs/diario/fase-<F>-<nome>.md: página curta por versão com mudanças, agentes, revisão, QA, resultado, limites e links para os PRs.
 2. docs/diario/decisoes.md: uma entrada por decisão nova (contexto, opções, escolha, motivo, link).
-3. docs/diario/estudo-orca.md: o que funcionou bem no Orca, atritos, dicas e números
-   (agentes usados, PRs abertos/mergeados/descartados, rodadas de revisão por PR, tempos).
+3. docs/diario/estudo-orca.md: só aprendizados novos.
 4. docs/diario/README.md: adicione a fase na linha do tempo.
 
 Português, tom de diário técnico, direto. Não invente nada: se faltar informação, escreva "não registrado".
@@ -112,7 +112,7 @@ Abra o PR com o label `diario`, "Closes #<ISSUE>" e a seção "## Registro" pree
 
 ```
 
-PR de diário não precisa de Revisor.
+PR de diário também passa pelo Revisor.
 
 ### QA visual — roda em PRs que mexem em tela (troque `<N>`)
 
@@ -285,8 +285,7 @@ cada um no seu worktree criado a partir da main atualizada:
 
 Repasse a cada trabalhador estas regras, com o número da issue dele:
 - Trabalhe só na branch indicada. Nunca faça push na main.
-- NÃO use o emulador: outros agentes estão rodando em paralelo. Valide com ./gradlew lintDebug testDebugUnitTest assembleDebug
-  e com @Preview. A validação em emulador é feita depois pelo QA visual, um PR por vez.
+- Valide com ./gradlew lintDebug testDebugUnitTest assembleDebug e com @Preview. Para emuladores, siga as regras de AVD acima.
 - Abra o PR com `gh pr create` usando o template .github/pull_request_template.md, com "Closes #<número da issue>"
   e a seção "## Registro" preenchida (fase, agente/CLI/modelo, resumo do prompt, artefatos,
   alternativas descartadas, problemas, hora de início e fim). Sem o Registro o CI barra o PR.

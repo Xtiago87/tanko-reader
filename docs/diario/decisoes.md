@@ -461,3 +461,35 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Escolha:** (b), em `scripts/verify-apk.sh`, usado pelo Release e por um passo novo do CI dos PRs, que roda no APK de debug com o certificado de debug. Mais o `workflow_dispatch` com `publicar` (padrão `false`), que assina com a chave oficial, confere e só envia o artefato `TankoReader-release-test`.
 - **Motivo:** a expressão ancorada depende do formato do prefixo (Registro do #69). O runner do CI testa no Linux sem expor a chave oficial no PR. O modo de teste tira a tag do ciclo de tentativa e erro.
 - **Link:** [PR #69](https://github.com/Xtiago87/tanko-reader/pull/69), runs [50520908262](https://github.com/Xtiago87/tanko-reader/actions/runs/50520908262) (falha) e [50521978248](https://github.com/Xtiago87/tanko-reader/actions/runs/50521978248) (teste verde).
+
+## D-052 — Licença do projeto
+
+Apache-2.0, sem dependências GPL ou incompatíveis ([#87](https://github.com/Xtiago87/tanko-reader/pull/87)). Alternativas: não registradas.
+
+## D-053 — CBZ, CB7 e CBT
+
+Commons Compress e XZ for Java via `PageRenderer`. Com `java.util.zip`, abrir o CBZ por `ZipFile` exigiria cópia ([#92](https://github.com/Xtiago87/tanko-reader/pull/92)).
+
+## D-054 — CBR somente para leitura
+
+O dono aceitou a licença UnRAR do junrar só para leitura, nunca para compactar ([#87](https://github.com/Xtiago87/tanko-reader/pull/87), [#96](https://github.com/Xtiago87/tanko-reader/pull/96)). libarchive não lê RAR4 sólido ([#72](https://github.com/Xtiago87/tanko-reader/issues/72)).
+
+## D-055 — Dois PRs para quadrinhos
+
+A [#72](https://github.com/Xtiago87/tanko-reader/issues/72) separou a base comum e três formatos ([#92](https://github.com/Xtiago87/tanko-reader/pull/92)) do suporte específico a RAR ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)). Alternativas: não registradas.
+
+## D-056 — Progresso após renomear
+
+Na mesma pasta, tamanho e hash parcial já calculado identificam o arquivo. Pastas ficam para [#83](https://github.com/Xtiago87/tanko-reader/issues/83). Tamanho e data não bastam e o hash integral custa caro ([#82](https://github.com/Xtiago87/tanko-reader/pull/82)).
+
+## D-057 — EPUB na v0.3.0
+
+Quadrinhos na v0.2.0 e EPUB na v0.3.0 ([#73](https://github.com/Xtiago87/tanko-reader/issues/73), [#87](https://github.com/Xtiago87/tanko-reader/pull/87)). Alternativas: não registradas.
+
+## D-058 — Splash no Android 17
+
+Em 25/12/2026, o dono confirmou ao orquestrador, fora do PR, que aceitou o fundo preto no tema claro na primeira abertura após atualizar com o app nos recentes. Trocar o tema do manifest afetaria instalações novas ([#94](https://github.com/Xtiago87/tanko-reader/pull/94)).
+
+## D-059 — Fixtures de CBR
+
+O dono manteve os CBR sintéticos do RAR de avaliação no repo, fora do APK. Gerá-los em Python exigiria escrever um compactador RAR ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)).

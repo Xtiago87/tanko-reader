@@ -361,3 +361,10 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - **Público em variável, segredo em secret.** O GitHub mascara qualquer ocorrência do valor de um secret. Um valor curto e comum (um alias, um nome) esconde partes do log que não têm nada a ver com ele.
 - **Mensagem de erro com os dois lados.** Numa comparação que pode falhar, logue o valor esperado e o encontrado (quando forem públicos).
 - **Peça ao implementador a hora de início e fim**, também ao Codex, e registre na issue em que aparelhos a versão foi instalada.
+
+## Fase 6 — v0.2.0
+
+- Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados, um de cada vez. Separe worktrees só para trabalho simultâneo no mesmo PR.
+- Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
+- O servidor adb é compartilhado. Nunca rode `adb kill-server`.
+- O repouso do Mac congela os emuladores. Use `caffeinate` nas suítes longas e encerre ao terminar.
