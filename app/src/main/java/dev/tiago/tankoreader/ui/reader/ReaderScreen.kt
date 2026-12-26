@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -92,6 +94,8 @@ fun ReaderScreen(
             is ReaderUiState.Error -> true
             is ReaderUiState.Ready -> controlsVisible
         },
+        // The app's theme: ReaderTheme, always dark, starts below.
+        lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f,
     )
     ReaderTheme {
         when (val current = state) {
@@ -481,9 +485,12 @@ private val systemBars = WeakHashMap<Activity, SystemBarsRequests>()
  * Hides status and navigation bars while reading; shows them with the controls; restores them on
  * exit. The newest reader on screen decides ([SystemBarsRequests]): the chapter being left never
  * shows the bars over the next one.
+ *
+ * The reader is black in both themes, so the icons on the bars are light while it is open; on exit
+ * they go back to dark if the app is [lightTheme].
  */
 @Composable
-private fun ImmersiveSystemBars(showBars: Boolean) {
+private fun ImmersiveSystemBars(showBars: Boolean, lightTheme: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
     val activity = LocalActivity.current ?: return
@@ -498,9 +505,17 @@ private fun ImmersiveSystemBars(showBars: Boolean) {
             controller.hide(WindowInsetsCompat.Type.systemBars())
         }
     }
+    fun darkIcons(dark: Boolean) {
+        controller.isAppearanceLightStatusBars = dark
+        controller.isAppearanceLightNavigationBars = dark
+    }
     DisposableEffect(controller, owner) {
+        darkIcons(false)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose { apply(requests.release(owner)) }
+        onDispose {
+            apply(requests.release(owner))
+            if (requests.isEmpty) darkIcons(lightTheme)
+        }
     }
     LaunchedEffect(controller, owner, showBars) {
         apply(requests.update(owner, showBars))

@@ -51,4 +51,19 @@ class SystemBarsRequestsTest {
         assertTrue(bars.update(current, show = false))
         assertTrue(bars.release(current))
     }
+
+    /** The icons go back to the app's theme only then: the next chapter is still black (issue #109). */
+    @Test
+    fun `the bars are the app's again only when the last reader leaves`() {
+        val bars = SystemBarsRequests()
+        val current = Any()
+        val next = Any()
+        bars.update(current, show = true)
+        bars.update(next, show = true)
+
+        bars.release(current)
+        assertFalse(bars.isEmpty)
+        bars.release(next)
+        assertTrue(bars.isEmpty)
+    }
 }
