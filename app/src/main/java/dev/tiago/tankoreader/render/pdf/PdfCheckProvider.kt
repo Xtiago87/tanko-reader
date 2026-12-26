@@ -1,6 +1,5 @@
 package dev.tiago.tankoreader.render.pdf
 
-import android.app.ActivityManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -22,7 +21,8 @@ import java.io.IOException
  * There the platform checks PDFium's global "last error" after every call, and nothing ever clears
  * it: once a corrupted or password-protected file fails to open, every PDF fails until the process
  * dies, even the ones already open. Android 9 dropped those checks. So a file only reaches the
- * PdfRenderer of the app after opening here, and this process is thrown away when one fails.
+ * PdfRenderer of the app after opening here. Once one fails, this process ends itself when the next
+ * file arrives, and that file is checked in a new one.
  *
  * Known limits:
  * - Only opening is checked. A PDF whose pages have a damaged stream opens, and those pages may
@@ -31,6 +31,10 @@ import java.io.IOException
  *   and in the covers, even if the caller is cancelled.
  */
 class PdfCheckProvider : ContentProvider() {
+
+    /** A file failed here, so PDFium would refuse any other. */
+    @Volatile
+    private var isSpoiled = false
 
     override fun onCreate(): Boolean {
         isCheckProcess = true
@@ -48,6 +52,7 @@ class PdfCheckProvider : ContentProvider() {
     }
 
     private fun check(extras: Bundle?): Bundle {
+        check(!isSpoiled) { "Another file failed in this process" }
         @Suppress("DEPRECATION") // The typed getParcelable is from Android 13.
         val fd = requireNotNull(extras?.getParcelable<ParcelFileDescriptor>(KEY_FILE))
         val result = fd.use {
@@ -62,6 +67,7 @@ class PdfCheckProvider : ContentProvider() {
                 RESULT_OUT_OF_MEMORY
             }
         }
+        isSpoiled = result != RESULT_OK
         return Bundle().apply { putInt(KEY_RESULT, result) }
     }
 
@@ -98,20 +104,19 @@ class PdfCheckProvider : ContentProvider() {
             repeat(MAX_ATTEMPTS) {
                 val result = ask(context, uri, fd)
                 if (result == RESULT_OK) return
-                discardProcess(context)
                 when (result) {
                     RESULT_PASSWORD -> throw SecurityException("PDF is password protected")
                     RESULT_CORRUPTED -> throw IOException("PDF is corrupted")
                     RESULT_OUT_OF_MEMORY -> throw OutOfMemoryError("Not enough memory to check the PDF")
-                    // Anything else is not an answer: try again in a new process.
+                    // Anything else is not an answer: try again.
                 }
             }
             throw PageRendererException.Unreadable(IOException("PDF could not be checked"))
         }
 
         /**
-         * [NO_ANSWER] if the check process was still dying after another file, died on this one, or sent
-         * back a Bundle without a result.
+         * [NO_ANSWER] if the check process ended itself because of an earlier file, died on this one, or
+         * sent back a Bundle without a result.
          */
         private fun ask(context: Context, uri: Uri, fd: ParcelFileDescriptor): Int = try {
             // Unstable: the death of the check process must not take the app down with it.
@@ -122,14 +127,6 @@ class PdfCheckProvider : ContentProvider() {
             NO_ANSWER.also { Log.w(TAG, "PDF check failed", e) }
         } catch (e: RuntimeException) { // Thrown there and rethrown here by the Binder.
             NO_ANSWER.also { Log.w(TAG, "PDF check failed", e) }
-        }
-
-        /** Found by name, never by an answer: it cannot be the process of the app. */
-        private fun discardProcess(context: Context) {
-            val name = "${context.applicationInfo.processName}:pdfcheck"
-            context.getSystemService(ActivityManager::class.java).runningAppProcesses.orEmpty()
-                .filter { it.processName == name }
-                .forEach { Process.killProcess(it.pid) }
         }
     }
 }

@@ -1,11 +1,12 @@
 package dev.tiago.tankoreader.render
 
-import android.app.ActivityManager
 import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.DeadObjectException
+import android.os.ParcelFileDescriptor
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -122,15 +123,24 @@ class SystemPdfPageRendererTest {
         }
     }
 
+    /** Here nobody else gets rid of the process a bad file spoiled: it must not judge the next file. */
     @Test
-    fun aCheckWithoutAValidAnswerDiscardsItsProcess() = runBlocking {
+    fun aSpoiledCheckProcessDoesNotRefuseTheNextFile() = runBlocking {
         assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-spoils.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        // The process may still have to end itself because of the file of another test.
+        val answer = (1..3).firstNotNullOf { askTheCheck(bad).getOrNull() }
+        assertTrue("The file must be refused", answer.getInt("result") > 0)
         assertGoodFileOpens()
-        val before = checkProcesses()
-        assertEquals(1, before.size)
-        val good = SyntheticPdf.create(File(context.cacheDir, "good-no-answer.pdf"), pages = 1)
-        assertUnreadable("noanswer", openFailure(good, rendererCheckedBy("noanswer")))
-        withTimeout(5_000) { while (checkProcesses().any { it in before }) delay(20) }
+    }
+
+    @Test
+    fun goodFileOpensAfterThreeBadOnesInARow() = runBlocking {
+        val bad = File(context.cacheDir, "corrupted-row.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        repeat(3) {
+            val failure = openFailure(bad)
+            assertTrue("$failure", failure is PageRendererException.Corrupted)
+        }
         assertGoodFileOpens()
     }
 
@@ -138,16 +148,22 @@ class SystemPdfPageRendererTest {
     @Test
     fun theCheckEndsItsOwnProcessOnAnUnexpectedFailure() = runBlocking {
         assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
-        val uri = Uri.parse("content://${context.packageName}.pdfcheck")
-        val failure = context.contentResolver.acquireUnstableContentProviderClient(uri)!!.use { check ->
-            runCatching { check.call("check", null, null) }.exceptionOrNull() // No file in the request.
-        }
+        assertGoodFileOpens() // The process is not a spoiled one, which would end anyway.
+        val failure = askTheCheck(null).exceptionOrNull()
         assertTrue("$failure", failure is DeadObjectException)
         assertGoodFileOpens()
     }
 
-    private fun checkProcesses() = context.getSystemService(ActivityManager::class.java).runningAppProcesses
-        .filter { it.processName.endsWith(":pdfcheck") }.map { it.pid }
+    /** Calls PdfCheckProvider as the app does, without its retries. */
+    private fun askTheCheck(file: File?): Result<Bundle?> {
+        val uri = Uri.parse("content://${context.packageName}.pdfcheck")
+        val fd = file?.let { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+        return fd.use {
+            context.contentResolver.acquireUnstableContentProviderClient(uri)!!.use { check ->
+                runCatching { check.call("check", null, Bundle().apply { putParcelable("file", fd) }) }
+            }
+        }
+    }
 
     /** A check that fails says nothing about the file: a good one is not reported as corrupted or locked. */
     @Test
