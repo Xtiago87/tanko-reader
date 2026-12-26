@@ -12,6 +12,8 @@ import dev.tiago.tankoreader.data.reader.RoomReaderStore
 import dev.tiago.tankoreader.domain.model.Chapter
 import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.model.SeriesDetail
+import dev.tiago.tankoreader.render.comic.DiskReserve
+import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +72,7 @@ class RenameScanTest {
         scanner = RoomLibraryScanner(
             context, scope, db, db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), source, access,
             SafDocumentFingerprinter(context),
+            DiskCoverRepository(context, db.documentDao(), SystemPdfPageRenderer(context), DiskReserve()),
         )
         library = RoomLibraryRepository(db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(), access, scanner)
         val store = RoomReaderStore(db, db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao())

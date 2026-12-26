@@ -43,7 +43,8 @@ import javax.inject.Singleton
  *
  * Renamed files (issue #66) are recognized by a fingerprint of their content. Each file is read
  * once, in small parts, by a background pass that starts after the scan has shown the library; a
- * scan itself only reads the files that may be a renamed one ([IndexPlanner.filesToRead]).
+ * scan itself only reads the files that may be a renamed one ([IndexPlanner.filesToRead]). The same
+ * pass first deletes the covers left without a series (issue #57).
  */
 @Singleton
 class RoomLibraryScanner @Inject constructor(
@@ -57,10 +58,11 @@ class RoomLibraryScanner @Inject constructor(
     private val source: DocumentTreeSource,
     private val access: RootAccess,
     private val fingerprinter: DocumentFingerprinter,
+    private val covers: DiskCoverRepository,
 ) : LibraryScanner {
 
-    /** Only touched inside [queue], which runs one scan at a time. */
-    private var fingerprinting: Job? = null
+    /** The background pass after a scan. Only touched inside [queue], which runs one scan at a time. */
+    private var backgroundPass: Job? = null
 
     private val queue = ScanQueue(scope) { rootId -> scan(rootId) }
     override val state: StateFlow<ScanState> = queue.state
@@ -87,22 +89,41 @@ class RoomLibraryScanner @Inject constructor(
 
     private suspend fun scan(rootId: Long?) {
         // A new scan never waits for the background pass: it stops here and resumes afterwards.
-        fingerprinting?.cancelAndJoin()
-        withContext(Dispatchers.IO) {
+        backgroundPass?.cancelAndJoin()
+        val finished = withContext(Dispatchers.IO) {
             try {
                 if (rootId == null) {
                     returnScan.trackFullScan { rootDao.getAll().forEach { scanRoot(it) } }
                 } else {
                     rootDao.getById(rootId)?.let { scanRoot(it) }
                 }
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // scanRoot handles its own failures: here the database did not even say which roots to scan.
                 Log.e(TAG, "Scan failed before reading any root", e)
+                false
             }
         }
-        fingerprinting = scope.launch(Dispatchers.IO) { fingerprintNewFiles() }
+        backgroundPass = scope.launch(Dispatchers.IO) {
+            if (finished) deleteUnusedCovers()
+            fingerprintNewFiles()
+        }
+    }
+
+    /**
+     * Part of the background pass, so no scan changes the files meanwhile. A root that could not be
+     * read keeps its rows, and so its covers. If any row cannot be read, nothing is deleted.
+     */
+    private suspend fun deleteUnusedCovers() {
+        try {
+            covers.deleteUnused(rootDao.getAll().flatMap { documentDao.getByRoot(it.id) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Unused covers not deleted, the next scan retries", e)
+        }
     }
 
     private suspend fun scanRoot(root: LibraryRoot) {

@@ -8,6 +8,8 @@ import dev.tiago.tankoreader.data.db.TankoDatabase
 import dev.tiago.tankoreader.data.db.dao.LibraryRootDao
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
 import dev.tiago.tankoreader.domain.model.ScanState
+import dev.tiago.tankoreader.render.comic.DiskReserve
+import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -70,6 +72,7 @@ class ScanDatabaseFailureTest {
         scanner = RoomLibraryScanner(
             context, scope, db, InterruptedRootDao(db.libraryRootDao()), db.folderDao(), db.documentDao(), db.readingProgressDao(),
             SafDocumentTreeSource(context), RootAccess(context), SafDocumentFingerprinter(context),
+            DiskCoverRepository(context, db.documentDao(), SystemPdfPageRenderer(context), DiskReserve()),
         )
         runBlocking {
             rootId = db.libraryRootDao().insert(

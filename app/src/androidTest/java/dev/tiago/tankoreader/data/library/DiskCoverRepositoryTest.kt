@@ -36,9 +36,12 @@ import dev.tiago.tankoreader.ui.library.LocalCoverLoader
 import dev.tiago.tankoreader.ui.library.RepositoryCoverLoader
 import dev.tiago.tankoreader.ui.library.SeriesCover
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -51,6 +54,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileOutputStream
+import java.io.FilterOutputStream
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
@@ -59,6 +64,7 @@ class DiskCoverRepositoryTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val folder = File(context.cacheDir, "cover-test")
+    private val coverFolder = File(context.cacheDir, "covers")
     private lateinit var db: TankoDatabase
 
     @get:Rule
@@ -235,7 +241,7 @@ class DiskCoverRepositoryTest {
         }
     }
 
-    private fun coverFiles() = File(context.cacheDir, "covers").list().orEmpty().toSet()
+    private fun coverFiles() = coverFolder.list().orEmpty().toSet()
 
     @Test
     fun aCoverWhoseFolderDidNotFitIsMadeLater() = assertMadeLater(FullDisk(FullDisk.At.FOLDER))
@@ -300,11 +306,80 @@ class DiskCoverRepositoryTest {
         assertNotNull(covers.cover(series, 360))
     }
 
+    // Issue #57: covers no series uses any more.
+
+    @Test
+    fun onlyCoversOfTheFirstFileOfASeriesAreKept() = runBlocking {
+        val covers = DiskCoverRepository(context, db.documentDao(), FailingRenderer(null), DiskReserve())
+        coverFolder.deleteRecursively()
+        covers.deleteUnused(emptyList()) // No covers yet: nothing to do.
+
+        val kept = seriesOf(File(folder, "1.pdf"))
+        assertNotNull(covers.cover(kept, 360))
+        val keptFiles = coverFiles()
+        val replaced = seriesOf(File(folder, "2.pdf"))
+        assertNotNull(covers.cover(replaced, 360))
+        addDocument(replaced, File(folder, "0.pdf")) // Now the first one.
+        File(coverFolder, "${"0".repeat(40)}.tmp").writeText("left by a process that died")
+        assertEquals(3, coverFiles().size)
+
+        covers.deleteUnused(db.documentDao().getByFolder(kept) + db.documentDao().getByFolder(replaced))
+
+        assertEquals(keptFiles, coverFiles())
+    }
+
+    @Test
+    fun aCoverBeingWrittenIsNotDeleted() = runBlocking {
+        lateinit var covers: DiskCoverRepository
+        var seen = emptySet<String>()
+        val disk = DiskReserve(
+            minFreeBytes = 0,
+            openFile = { file ->
+                object : FilterOutputStream(FileOutputStream(file)) {
+                    override fun close() {
+                        runBlocking { covers.deleteUnused(emptyList()) }
+                        seen = coverFiles()
+                        super.close()
+                    }
+                }
+            },
+            usableSpace = { Long.MAX_VALUE },
+        )
+        coverFolder.deleteRecursively()
+        covers = DiskCoverRepository(context, db.documentDao(), FailingRenderer(null), disk)
+
+        assertNotNull(covers.cover(seriesOf(File(folder, "1.pdf")), 360))
+        assertTrue("$seen", seen.single().endsWith(".tmp"))
+        assertEquals(1, coverFiles().size)
+
+        covers.deleteUnused(emptyList()) // Nobody uses it now.
+        assertEquals(emptySet<String>(), coverFiles())
+    }
+
+    /** The file may go at any moment between being saved and being read back. */
+    @Test
+    fun aCoverBeingReadIsNotDeleted() = runBlocking {
+        val covers = DiskCoverRepository(context, db.documentDao(), FailingRenderer(null), DiskReserve())
+        val cleaning = launch(Dispatchers.Default) {
+            while (isActive) covers.deleteUnused(emptyList())
+        }
+        try {
+            repeat(20) { assertNotNull("cover $it", covers.cover(seriesOf(File(folder, "$it.pdf")), 360)) }
+        } finally {
+            cleaning.cancelAndJoin()
+        }
+    }
+
     private suspend fun seriesOf(file: File): Long {
         val root = db.libraryRootDao().insert(LibraryRoot(treeUri = "content://teste/${file.name}", displayName = "Teste", position = 0))
         val series = db.folderDao().upsert(
             Folder(rootId = root, parentId = null, documentUri = "content://teste/serie/${file.name}", name = "Série", kind = FolderKind.SERIES, sortKey = "serie", lastModified = 0),
         )
+        addDocument(series, file)
+        return series
+    }
+
+    private suspend fun addDocument(series: Long, file: File) {
         db.documentDao().upsert(
             Document(
                 // Never the same key as another run: covers stay in the cache of the app.
@@ -312,6 +387,5 @@ class DiskCoverRepositoryTest {
                 sizeBytes = file.length(), lastModified = System.nanoTime(),
             ),
         )
-        return series
     }
 }

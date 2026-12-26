@@ -17,6 +17,7 @@ import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.comic.NotEnoughSpaceException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -52,6 +53,9 @@ class DiskCoverRepository @Inject constructor(
     private val comicGeneration = Semaphore(MAX_PARALLEL_COMICS)
     private val keyLocks = ConcurrentHashMap<String, Mutex>()
 
+    /** How many callers are making or reading the cover of each key: [deleteUnused] leaves its files alone. */
+    private val inUse = ConcurrentHashMap<String, Int>()
+
     /** Keys whose file failed to render (corrupted, password): not retried until the app restarts. */
     private val failed = ConcurrentHashMap.newKeySet<String>()
 
@@ -61,22 +65,41 @@ class DiskCoverRepository @Inject constructor(
 
     override suspend fun cover(seriesFolderId: Long, maxWidthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
         val first = documentDao.getByFolder(seriesFolderId)
-            .minWithOrNull(compareBy<Document> { it.sortKey }.thenBy { it.name })
+            .minWithOrNull(coverOrder)
             ?: return@withContext null
         val key = keyOf(first)
         val width = maxWidthPx.coerceIn(1, COVER_WIDTH_PX)
         memory.get("$key@$width")?.let { return@withContext it }
         if (key in failed) return@withContext null
 
-        val file = File(directory, "$key.jpg")
-        if (!file.exists()) {
-            keyLocks.getOrPut(key) { Mutex() }.withLock {
-                val generation = if (DocumentFormats.isComic(first.name)) comicGeneration else pdfGeneration
-                if (!file.exists() && key !in failed) generation.withPermit { generate(first, key, file) }
+        inUse.merge(key, 1, Int::plus)
+        try {
+            val file = File(directory, "$key.jpg")
+            if (!file.exists()) {
+                keyLocks.getOrPut(key) { Mutex() }.withLock {
+                    val generation = if (DocumentFormats.isComic(first.name)) comicGeneration else pdfGeneration
+                    if (!file.exists() && key !in failed) generation.withPermit { generate(first, key, file) }
+                }
             }
+            if (!file.exists()) return@withContext null
+            decode(file, width)?.also { memory.put("$key@$width", it) }
+        } finally {
+            inUse.computeIfPresent(key) { _, users -> (users - 1).takeIf { it > 0 } }
         }
-        if (!file.exists()) return@withContext null
-        decode(file, width)?.also { memory.put("$key@$width", it) }
+    }
+
+    /**
+     * Deletes the covers that no series uses any more (#57), given every [documents] of the library:
+     * the caller must have read all of them, and no scan may be writing meanwhile.
+     */
+    suspend fun deleteUnused(documents: List<Document>) = withContext(Dispatchers.IO) {
+        val used = documents.groupBy { it.folderId }.values.mapTo(HashSet()) { "${keyOf(it.minWith(coverOrder))}.jpg" }
+        for (file in directory.listFiles().orEmpty()) {
+            ensureActive()
+            if (file.name in used) continue
+            // Atomic with the count in cover(): the file stays while its cover is being made or read.
+            inUse.compute(file.nameWithoutExtension) { _, users -> users.also { if (it == null) file.delete() } }
+        }
     }
 
     private suspend fun generate(document: Document, key: String, file: File) {
@@ -149,6 +172,9 @@ class DiskCoverRepository @Inject constructor(
     private companion object {
         const val TAG = "Covers"
         const val DIRECTORY = "covers"
+
+        /** The cover of a series is the one of its first file. */
+        val coverOrder: Comparator<Document> = compareBy<Document> { it.sortKey }.thenBy { it.name }
 
         /** Wide enough for the large cover on a tablet; smaller requests are downsampled. */
         const val COVER_WIDTH_PX = 720
