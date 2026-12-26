@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.render
 
+import android.app.ActivityManager
 import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
@@ -7,12 +8,15 @@ import android.os.Build
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tiago.tankoreader.TankoReaderApp
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -106,6 +110,32 @@ class SystemPdfPageRendererTest {
         }
     }
 
+    /** Without a valid answer nobody knows if the file is good: it must not reach the engine of the app. */
+    @Test
+    fun aCheckWithoutAValidAnswerKeepsTheFileAwayFromTheEngine() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-unchecked.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        for (check in listOf("noanswer", "unknownanswer")) {
+            assertUnreadable(check, openFailure(bad, rendererCheckedBy(check)))
+            assertGoodFileOpens()
+        }
+    }
+
+    @Test
+    fun aCheckWithoutAValidAnswerDiscardsItsProcess() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        assertGoodFileOpens()
+        val before = checkProcesses()
+        assertEquals(1, before.size)
+        val good = SyntheticPdf.create(File(context.cacheDir, "good-no-answer.pdf"), pages = 1)
+        assertUnreadable("noanswer", openFailure(good, rendererCheckedBy("noanswer")))
+        withTimeout(5_000) { while (checkProcesses().any { it in before }) delay(20) }
+        assertGoodFileOpens()
+    }
+
+    private fun checkProcesses() = context.getSystemService(ActivityManager::class.java).runningAppProcesses
+        .filter { it.processName.endsWith(":pdfcheck") }.map { it.pid }
+
     /** A check that fails says nothing about the file: a good one is not reported as corrupted or locked. */
     @Test
     fun aGoodFileIsNotBlamedWhenTheCheckFails() = runBlocking {
@@ -145,7 +175,8 @@ class SystemPdfPageRendererTest {
     fun checkingAPdfKeepsTheTemporaryPagesOfAnOpenComic() = runBlocking {
         assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
         val bad = File(context.cacheDir, "corrupted-comic.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
-        delay(500) // This process also deletes leftovers when it starts.
+        // This process also deletes leftovers when it starts: wait for it to finish.
+        (context.applicationContext as TankoReaderApp).scope.coroutineContext.job.children.toList().joinAll()
         val page = File(context.cacheDir, "comics/open-comic/page").apply {
             parentFile!!.mkdirs()
             writeText("page")
@@ -153,7 +184,7 @@ class SystemPdfPageRendererTest {
         try {
             openFailure(bad) // Ends the current check process, so the next file starts a new one.
             assertGoodFileOpens()
-            delay(1_000)
+            delay(1_000) // Nothing signals a deletion that must not happen: give it time to show up.
             assertTrue(page.exists())
         } finally {
             page.parentFile!!.deleteRecursively()

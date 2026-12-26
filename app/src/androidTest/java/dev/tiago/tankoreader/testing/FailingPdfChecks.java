@@ -49,7 +49,6 @@ public abstract class FailingPdfChecks extends ContentProvider {
     static Bundle answer(int result) {
         Bundle answer = new Bundle();
         answer.putInt("result", result);
-        answer.putInt("pid", Process.myPid());
         return answer;
     }
 
