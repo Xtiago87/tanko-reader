@@ -52,4 +52,12 @@ interface SeriesSettingsDao {
 
     @Query("DELETE FROM series_settings WHERE series_uri = :seriesUri")
     suspend fun delete(seriesUri: String)
+
+    // Moved series (#83)
+
+    @Query("SELECT * FROM series_settings WHERE series_uri IN (:seriesUris)")
+    suspend fun getBySeriesUris(seriesUris: List<String>): List<SeriesSettings>
+
+    @Query("DELETE FROM series_settings WHERE series_uri IN (:seriesUris)")
+    suspend fun deleteBySeriesUris(seriesUris: List<String>)
 }

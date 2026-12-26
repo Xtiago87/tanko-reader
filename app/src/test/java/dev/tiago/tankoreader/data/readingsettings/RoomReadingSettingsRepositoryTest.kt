@@ -176,6 +176,7 @@ private class FakeFolderDao : FolderDao {
     override suspend fun deleteByIds(ids: List<Long>) {
         rows.value = rows.value - ids.toSet()
     }
+    override suspend fun releaseUris(ids: List<Long>) = ids.forEach { id -> rows.value[id]?.let { put(it.copy(documentUri = "moving:$id")) } }
 }
 
 private class FakeSeriesSettingsDao : SeriesSettingsDao {
@@ -198,5 +199,9 @@ private class FakeSeriesSettingsDao : SeriesSettingsDao {
     override suspend fun updateFit(seriesUri: String, fit: FitMode?) = edit(seriesUri) { it.copy(fitMode = fit) }
     override suspend fun delete(seriesUri: String) {
         state.value = state.value - seriesUri
+    }
+    override suspend fun getBySeriesUris(seriesUris: List<String>): List<SeriesSettings> = seriesUris.mapNotNull { state.value[it] }
+    override suspend fun deleteBySeriesUris(seriesUris: List<String>) {
+        state.value = state.value - seriesUris.toSet()
     }
 }
