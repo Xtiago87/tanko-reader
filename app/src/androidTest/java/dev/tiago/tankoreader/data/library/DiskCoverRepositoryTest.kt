@@ -194,6 +194,27 @@ class DiskCoverRepositoryTest {
         assertEquals(1, renderer.opened.get())
     }
 
+    /** On Android 8 the check of a PDF may fail for a reason that is not the file (#93). */
+    @Test
+    fun aCoverWhoseFileCouldNotBeReadForNowIsMadeLater() = runBlocking {
+        val renderer = FailingRenderer(PageRendererException.Unreadable())
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
+        val series = seriesOf(File(folder, "1.pdf"))
+        assertNull(covers.cover(series, 360))
+        renderer.error = null
+        assertNotNull(covers.cover(series, 360))
+    }
+
+    /** The same answer may also be the file: one that kills the check every time, or that is gone. */
+    @Test
+    fun aFileThatIsNeverReadIsTriedOnlyAFewTimes() = runBlocking {
+        val renderer = FailingRenderer(PageRendererException.Unreadable())
+        val covers = DiskCoverRepository(context, db.documentDao(), renderer, DiskReserve())
+        val series = seriesOf(File(folder, "1.pdf"))
+        repeat(10) { assertNull(covers.cover(series, 360)) }
+        assertEquals(3, renderer.opened.get())
+    }
+
     /** A screen left open asks once; coming back to it asks again. */
     @Test
     fun aCoverWithoutMemoryIsNotTriedInALoopWhileOnScreen() {

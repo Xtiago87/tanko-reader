@@ -59,6 +59,9 @@ class DiskCoverRepository @Inject constructor(
     /** Keys whose file failed to render (corrupted, password): not retried until the app restarts. */
     private val failed = ConcurrentHashMap.newKeySet<String>()
 
+    /** How many times each key came back [PageRendererException.Unreadable]. */
+    private val unreadable = ConcurrentHashMap<String, Int>()
+
     private val memory = object : LruCache<String, Bitmap>(MEMORY_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
@@ -126,8 +129,12 @@ class DiskCoverRepository @Inject constructor(
             logTemporary(document, e)
         } catch (e: PageRendererException.OutOfMemory) {
             logTemporary(document, e)
+        } catch (e: PageRendererException.Unreadable) {
+            // Often not the file (its check failed on Android 8, the card is out), but it may be: a few tries only.
+            logTemporary(document, e)
+            if (unreadable.merge(key, 1, Int::plus)!! >= MAX_UNREADABLE) failed += key
         } catch (e: Exception) {
-            // Corrupted, password-protected or unreadable file: the UI shows the cover placeholder.
+            // Corrupted or password-protected file: the UI shows the cover placeholder.
             Log.w(TAG, "No cover for ${document.documentUri}", e)
             failed += key
         }
@@ -181,6 +188,7 @@ class DiskCoverRepository @Inject constructor(
         const val JPEG_QUALITY = 88
         const val MAX_PARALLEL_PDFS = 2
         const val MAX_PARALLEL_COMICS = 1
+        const val MAX_UNREADABLE = 3
         const val MEMORY_CACHE_BYTES = 24 * 1024 * 1024
     }
 }
