@@ -271,6 +271,12 @@ class GeneratedMovesTest {
             if (usedTwice.isNotEmpty()) return problem("row used twice", "$usedTwice")
             if (result.movedSeries.values.distinctBy { it.id }.size != result.movedSeries.size) return problem("series used twice", "")
             val moved = result.movedSeries.values.map { it.id }.toSet()
+            for (dir in now.filter { dir -> dir.files.all { isIntact(it, dir) } }) {
+                val lost = dir.files.find { result.documents[dir.uriOf(it)]?.documentUri != dir.uriOf(it) }
+                if (lost != null) return problem("intact file lost", dir.uriOf(lost))
+                val folder = folders.find { it.documentUri == dir.uri } ?: continue
+                if (folder.id in moved || folder.id in result.replacedSeries) return problem("intact series lost", dir.uri)
+            }
             for (dir in now) {
                 for (file in dir.files) {
                     val uri = dir.uriOf(file)
@@ -310,6 +316,10 @@ class GeneratedMovesTest {
                     rows.none { it.documentUri == now && oldContent(it) == file.content }
             }
         }
+
+        /** The scan sees no change in it. A folder with only these got nothing, whatever left it. */
+        private fun isIntact(file: Item, dir: Dir) =
+            rows.any { it.documentUri == dir.uriOf(file) && oldContent(it) == file.content && it.lastModified == file.modified }
 
         private fun oldContent(row: Document) = contentOfRow.getValue(row.id)
 

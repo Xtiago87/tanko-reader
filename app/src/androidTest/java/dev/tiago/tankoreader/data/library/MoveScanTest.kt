@@ -267,6 +267,22 @@ class MoveScanTest {
         assertNothingLeftBehind()
     }
 
+    /** Codex, PR #107: a copy of the chapter that stays is in another series. */
+    @Test
+    fun aChapterThatStaysWhileTheOthersLeaveKeepsEverything() = runBlocking<Unit> {
+        val series = File(manga, "Lâmina do Vento")
+        File(series, "Cap 01.pdf").copyTo(File(hq, "Outros/Extra.pdf"))
+        scan()
+        read("Lâmina do Vento", "Cap 01.pdf", page = 3)
+        customize("Lâmina do Vento")
+
+        for (n in 2..3) move(File(series, "Cap 0$n.pdf"), File(manga, "Maré de Papel/Vol $n.pdf"))
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES) to CUSTOM, states("Lâmina do Vento")["Cap 01.pdf"] to settingsOf("Lâmina do Vento"))
+        assertNothingLeftBehind()
+    }
+
     // A name that something else took
 
     /** Codex, PR #107: a new first arc, and the others one number up. */

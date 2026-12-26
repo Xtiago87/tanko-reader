@@ -193,6 +193,34 @@ class MovePlanTest {
         assertEquals(3, result.files.size)
     }
 
+    /** Codex, PR #107: the one that stays has a copy in another series, and that is no reason to doubt it. */
+    @Test
+    fun `chapter that stays while the others leave keeps its series`() {
+        val extra = mapOf("extra.pdf" to chapters(3).getValue("1.pdf"))
+        val other = chapters(5, "other").mapKeys { "other ${it.key}" }
+        val stays = chapters(3).only(1)
+        val left = chapters(3).only(2, 3)
+        for ((place, files) in listOf("Other" to other + left, "New" to left)) {
+            val result = Rescan(mapOf("S" to chapters(3), "Copies" to extra, "Other" to other), mapOf("S" to stays, "Copies" to extra, "Other" to other, place to files))
+
+            assertEquals(emptyMap<String, String>(), result.series)
+            assertEquals(emptySet<String>(), result.startedOver)
+            assertEquals(emptySet<String>(), result.lostProgress)
+            assertEquals(setOf("S/2.pdf", "S/3.pdf"), result.files.keys)
+        }
+    }
+
+    /** Which file goes on, nobody can tell, but the folder still has what only this series had. */
+    @Test
+    fun `series whose files were renamed and copied elsewhere is the same`() {
+        val renamed = chapters(3).mapKeys { "new ${it.key}" }
+        val result = Rescan(mapOf("S" to chapters(3)), mapOf("S" to renamed, "Backup" to renamed))
+
+        assertEquals(emptySet<String>(), result.startedOver)
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(emptyMap<String, String>(), result.files)
+    }
+
     // A name that something else took
 
     @Test
