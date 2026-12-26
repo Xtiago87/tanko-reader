@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
@@ -71,6 +72,7 @@ import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTextStyles
 import dev.tiago.tankoreader.ui.theme.TankoTheme
+import dev.tiago.tankoreader.ui.theme.inLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -254,7 +256,7 @@ private fun OnboardingWordmark() {
 /** How folders become the library (08 `.tree`): monospace, names in onSurfaceVariant, roles on the right. */
 @Composable
 private fun FolderTree(modifier: Modifier = Modifier) {
-    val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 20.sp)
+    val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 20.sp).inLayout(LocalLayoutDirection.current)
     val faint = TankoTheme.colors.onSurfaceFaint
     val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
     // Width of the branch "└ " that starts a tree line.

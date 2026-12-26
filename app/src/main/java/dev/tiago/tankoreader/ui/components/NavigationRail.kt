@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +56,7 @@ import dev.tiago.tankoreader.domain.model.LibrarySection
 import dev.tiago.tankoreader.ui.theme.InterTight
 import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoTheme
+import dev.tiago.tankoreader.ui.theme.inLayout
 
 /**
  * Which rail item is active. With [LIBRARY], the active section is `selectedSectionId` of
@@ -179,7 +181,7 @@ private fun RailLogo(modifier: Modifier = Modifier) {
             fontSize = 22.sp,
             lineHeight = 22.sp,
             letterSpacing = (-0.88).sp,
-        ),
+        ).inLayout(LocalLayoutDirection.current),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     )
