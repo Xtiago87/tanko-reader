@@ -18,6 +18,10 @@ interface DocumentDao {
     @Query("SELECT EXISTS(SELECT 1 FROM document WHERE id = :id)")
     fun observeExists(id: Long): Flow<Boolean>
 
+    /** Reader (#59): the documents of the series [id] is in now, itself included; empty once it is gone. */
+    @Query("SELECT * FROM document WHERE folder_id = (SELECT folder_id FROM document WHERE id = :id)")
+    fun observeSeriesOf(id: Long): Flow<List<Document>>
+
     @Upsert
     suspend fun upsert(document: Document): Long
 

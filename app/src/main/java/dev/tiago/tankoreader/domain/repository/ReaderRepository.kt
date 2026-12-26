@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.domain.repository
 
+import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import kotlinx.coroutines.flow.Flow
 
@@ -10,6 +11,12 @@ import kotlinx.coroutines.flow.Flow
 interface ReaderRepository {
     /** Chapter metadata, saved page and neighbours. Null if the document is no longer in the library. */
     suspend fun loadDocument(documentId: Long): ReaderDocument?
+
+    /**
+     * The chapters around [documentId], again each time a scan changes them (new order, files added,
+     * removed or renamed). Nothing is emitted once the document itself is gone.
+     */
+    fun observeNeighbours(documentId: Long): Flow<ChapterNeighbours>
 
     /** False once a scan finds that the file is gone from its folder. A renamed file is still there (#66). */
     fun observeInLibrary(documentId: Long): Flow<Boolean>

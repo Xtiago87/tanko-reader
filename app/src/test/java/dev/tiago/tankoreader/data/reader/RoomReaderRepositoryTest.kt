@@ -12,13 +12,19 @@ import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.progress.ChapterProgressInput
 import dev.tiago.tankoreader.domain.progress.ProgressRecord
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RoomReaderRepositoryTest {
 
     private class FakeStore : ReaderStore {
@@ -38,6 +44,10 @@ class RoomReaderRepositoryTest {
         // Like DocumentDao.getByFolder: no order; the repository sorts.
         override suspend fun documentsOf(folderId: Long) =
             documents.values.filter { it.folderId == folderId }.shuffled(java.util.Random(7))
+        /** Stands for Room, which reads again on any write to the table. */
+        val writes = MutableStateFlow(0)
+        override fun observeSeriesOf(id: Long) =
+            writes.map { documents[id]?.let { documentsOf(it.folderId) }.orEmpty() }
         override suspend fun progress(documentUri: String) = progress[documentUri]
         override suspend fun saveProgress(progress: ReadingProgress) {
             progressWrites++
@@ -109,6 +119,28 @@ class RoomReaderRepositoryTest {
         }
 
         assertEquals(listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11"), read)
+    }
+
+    @Test
+    fun `neighbours follow a new order, and only it`() = runTest {
+        store.documents.clear()
+        // Stored by v0.2.0: 10.5 before 10_extra and 10a.
+        store.documents[1] = document(id = 1, name = "Cap 10.5.pdf").copy(sortKey = "cap 0210.015")
+        listOf("Cap 10.pdf", "Cap 10_extra.pdf", "Cap 10a.pdf", "Cap 11.pdf")
+            .forEachIndexed { i, name -> store.documents[2L + i] = document(id = 2L + i, name = name) }
+        val seen = mutableListOf<Pair<String?, String?>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeNeighbours(1).collect { seen += it.previous?.title to it.next?.title }
+        }
+
+        store.documents[2] = store.documents.getValue(2).copy(pageCount = 9)
+        store.writes.value++
+        store.documents[1] = document(id = 1, name = "Cap 10.5.pdf")
+        store.writes.value++
+        store.documents.remove(1)
+        store.writes.value++
+
+        assertEquals(listOf("Cap 10" to "Cap 10_extra", "Cap 10a" to "Cap 11"), seen)
     }
 
     @Test

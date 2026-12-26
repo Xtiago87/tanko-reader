@@ -31,6 +31,9 @@ interface ReaderStore {
 
     /** Documents of a series folder (folder row of Document.folderId, "Avulsos" included), any order. */
     suspend fun documentsOf(folderId: Long): List<Document>
+
+    /** [documentsOf] the series the document [id] is in; empty once it is gone. */
+    fun observeSeriesOf(id: Long): Flow<List<Document>>
     suspend fun progress(documentUri: String): ReadingProgress?
     suspend fun saveProgress(progress: ReadingProgress)
     suspend fun setPageCount(documentId: Long, pageCount: Int)
@@ -49,6 +52,7 @@ class RoomReaderStore @Inject constructor(
     override suspend fun folder(id: Long): Folder? = folderDao.getById(id)
     override suspend fun root(id: Long): LibraryRoot? = rootDao.getById(id)
     override suspend fun documentsOf(folderId: Long): List<Document> = documentDao.getByFolder(folderId)
+    override fun observeSeriesOf(id: Long): Flow<List<Document>> = documentDao.observeSeriesOf(id)
     override suspend fun progress(documentUri: String): ReadingProgress? = progressDao.get(documentUri)
     override suspend fun saveProgress(progress: ReadingProgress) = progressDao.upsert(progress)
     override suspend fun setPageCount(documentId: Long, pageCount: Int) = documentDao.setPageCount(documentId, pageCount)
