@@ -30,7 +30,7 @@ docs/diario/
 | 3 | Motor de renderização de PDF | Concluída em 15/12/2026 ([fase-3-motor.md](fase-3-motor.md)) |
 | 4 | MVP: biblioteca, leitor, configurações | Concluída em 19/12/2026 ([fase-4-mvp.md](fase-4-mvp.md)) |
 | 5 | Release v0.1.0 | Publicada em 19/12/2026 ([fase-5-release.md](fase-5-release.md)) |
-| 6 | [v0.2.0 · Quadrinhos](fase-6-v0.2.0.md) | na main, aguardando ensaio e publicação |
+| 6 | [v0.2.0 · Quadrinhos](fase-6-v0.2.0.md) | publicada em 26/12/2026 |
 
 ### Fase 0 — Base
 
