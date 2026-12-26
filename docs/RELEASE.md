@@ -67,6 +67,11 @@ O commit selecionado precisa pertencer ao histórico da main. Com `publicar=true
 
 ## 5. Enviar a tag após o merge
 
+O PR da versão precisa trazer:
+
+- em `app/build.gradle.kts`, o novo `versionName` e um `versionCode` maior que o da versão anterior (sem isso, o Android não atualiza o app);
+- em [CHANGELOG.md](../CHANGELOG.md), a seção com o título exato `## v` seguido do `versionName`, acima das anteriores. Ela vira o texto da Release.
+
 Confira o CI e o merge do PR na `main`. No diretório de trabalho da `main`, atualize a branch e confira o commit que vai receber a tag.
 
 ```sh
@@ -74,16 +79,23 @@ git switch main && git pull --ff-only origin main &&
   git log -1 --oneline origin/main
 ```
 
-Para a primeira versão, confirme que o commit contém `versionName = "0.1.0"` em `app/build.gradle.kts` e a seção `## v0.1.0` em [CHANGELOG.md](../CHANGELOG.md). Envie somente a tag dessa versão.
+Leia a versão desse commit e confira as notas. O comando deve mostrar o título da versão que você vai publicar.
 
 ```sh
-git tag v0.1.0 origin/main && git push origin v0.1.0
+VERSAO=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionName = "\(.*\)".*/\1/p')
+git show origin/main:CHANGELOG.md | grep -Fx "## v$VERSAO"
 ```
 
-O workflow exige que o commit da tag pertença ao histórico da `main`. Nas próximas versões, atualize o código e o nome da versão, as notas e a tag correspondente.
+Se o título apareceu e está certo, envie somente a tag dessa versão, no mesmo Terminal.
+
+```sh
+git tag "v${VERSAO:?}" origin/main && git push origin "v${VERSAO:?}"
+```
+
+O workflow exige que o commit da tag pertença ao histórico da `main`.
 
 ## 6. Validar a publicação
 
-1. Acompanhe **Actions → Release** e confira as notas e o arquivo `TankoReader-v0.1.0.apk` em **Releases**.
-2. Instale pelo [download direto ou Obtainium](../README.md#instalar) no celular e no tablet. Se precisar desinstalar a versão de teste, você perderá o progresso e as preferências locais.
-3. Abra um PDF nos dois aparelhos. Após validar a primeira versão, feche manualmente a [issue #22](https://github.com/Xtiago87/tanko-reader/issues/22).
+1. Acompanhe **Actions → Release** e confira as notas e o arquivo `TankoReader-vX.Y.Z.apk`, com o número da versão, em **Releases**.
+2. Instale pelo [download direto ou Obtainium](../README.md#instalar) no celular e no tablet, por cima da versão oficial anterior, e confira se a biblioteca e o progresso continuam. Se precisar desinstalar a versão de teste, você perderá o progresso e as preferências locais.
+3. Nos dois aparelhos, confira a versão em **Configurações → Sobre** e abra um PDF e um quadrinho. Se houver uma issue da versão, feche-a manualmente.
