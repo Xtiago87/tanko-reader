@@ -2,10 +2,13 @@ package dev.tiago.tankoreader.render
 
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -13,8 +16,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -83,6 +88,39 @@ class SystemPdfPageRendererTest {
             assertTrue(openFailure(bad) is PageRendererException.Corrupted)
             assertEquals(100, doc.renderPage(1, 100, 141).width)
             assertGoodFileOpens()
+        }
+    }
+
+    /** Covers are generated while the reader opens chapters: a bad file must not spoil the others. */
+    @Test
+    fun goodAndBadFilesCanBeOpenedAtTheSameTime() = runBlocking {
+        val good = SyntheticPdf.create(File(context.cacheDir, "parallel-good.pdf"), pages = 1)
+        val bad = File(context.cacheDir, "parallel-bad.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        val failures = List(12) { index ->
+            async(Dispatchers.Default) { openFailure(if (index % 2 == 0) bad else good) }
+        }.awaitAll()
+        failures.forEachIndexed { index, failure ->
+            if (index % 2 == 0) assertTrue(failure is PageRendererException.Corrupted) else assertNull(failure)
+        }
+    }
+
+    /** On Android 8 PDFs are checked in another process, which also runs TankoReaderApp.onCreate. */
+    @Test
+    fun checkingAPdfKeepsTheTemporaryPagesOfAnOpenComic() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-comic.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        delay(500) // This process also deletes leftovers when it starts.
+        val page = File(context.cacheDir, "comics/open-comic/page").apply {
+            parentFile!!.mkdirs()
+            writeText("page")
+        }
+        try {
+            openFailure(bad) // Ends the current check process, so the next file starts a new one.
+            assertGoodFileOpens()
+            delay(1_000)
+            assertTrue(page.exists())
+        } finally {
+            page.parentFile!!.deleteRecursively()
         }
     }
 

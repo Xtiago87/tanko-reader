@@ -27,6 +27,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Android 8.0 and 8.1 only: tries each PDF in a disposable process (#93). -->
+        <provider
+            android:name=".render.pdf.PdfCheckProvider"
+            android:authorities="${applicationId}.pdfcheck"
+            android:exported="false"
+            android:process=":pdfcheck" />
     </application>
 
 </manifest>

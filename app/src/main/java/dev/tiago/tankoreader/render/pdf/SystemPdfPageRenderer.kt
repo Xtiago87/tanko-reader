@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tiago.tankoreader.render.PageRegion
@@ -39,6 +40,7 @@ class SystemPdfPageRenderer @Inject constructor(
             withContext(dispatcher) {
                 val fd = context.openForReading(uri)
                 val renderer = try {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) PdfCheckProvider.check(context, fd)
                     PdfRenderer(fd)
                 } catch (e: SecurityException) {
                     fd.close()
