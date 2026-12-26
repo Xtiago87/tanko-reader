@@ -1,20 +1,33 @@
 package dev.tiago.tankoreader.render
 
+import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.DeadObjectException
+import android.os.ParcelFileDescriptor
+import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tiago.tankoreader.TankoReaderApp
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -52,6 +65,169 @@ class SystemPdfPageRendererTest {
             fail("Expected PageRendererException.Corrupted")
         } catch (e: PageRendererException.Corrupted) {
             // expected
+        }
+    }
+
+    /** Issue #93: on Android 8, one bad PDF made the system engine refuse every PDF opened after it. */
+    @Test
+    fun goodFileOpensAfterACorruptedOne() = runBlocking {
+        val bad = File(context.cacheDir, "corrupted-first.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        repeat(2) {
+            assertTrue(openFailure(bad) is PageRendererException.Corrupted)
+            assertGoodFileOpens()
+        }
+    }
+
+    @Test
+    fun goodFileOpensAfterAPasswordProtectedOne() = runBlocking {
+        val locked = SyntheticPdf.createPasswordProtected(File(context.cacheDir, "locked-first.pdf"))
+        repeat(2) {
+            assertTrue(openFailure(locked) is PageRendererException.PasswordProtected)
+            assertGoodFileOpens()
+        }
+    }
+
+    /** The reader keeps a chapter open while covers and the next chapter are opened. */
+    @Test
+    fun openDocumentStillRendersAfterAnotherFileFails() = runBlocking {
+        val file = SyntheticPdf.create(File(context.cacheDir, "open-first.pdf"), pages = 2)
+        val bad = File(context.cacheDir, "corrupted-second.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            assertTrue(openFailure(bad) is PageRendererException.Corrupted)
+            assertEquals(100, doc.renderPage(1, 100, 141).width)
+            assertGoodFileOpens()
+        }
+    }
+
+    /** Covers are generated while the reader opens chapters: a bad file must not spoil the others. */
+    @Test
+    fun goodAndBadFilesCanBeOpenedAtTheSameTime() = runBlocking {
+        val good = SyntheticPdf.create(File(context.cacheDir, "parallel-good.pdf"), pages = 1)
+        val bad = File(context.cacheDir, "parallel-bad.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        val failures = List(12) { index ->
+            async(Dispatchers.Default) { openFailure(if (index % 2 == 0) bad else good) }
+        }.awaitAll()
+        failures.forEachIndexed { index, failure ->
+            if (index % 2 == 0) assertTrue(failure is PageRendererException.Corrupted) else assertNull(failure)
+        }
+    }
+
+    /** Without a valid answer nobody knows if the file is good: it must not reach the engine of the app. */
+    @Test
+    fun aCheckWithoutAValidAnswerKeepsTheFileAwayFromTheEngine() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-unchecked.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        for (check in listOf("noanswer", "unknownanswer")) {
+            assertUnreadable(check, openFailure(bad, rendererCheckedBy(check)))
+            assertGoodFileOpens()
+        }
+    }
+
+    /** Here nobody else gets rid of the process a bad file spoiled: it must not judge the next file. */
+    @Test
+    fun aSpoiledCheckProcessDoesNotRefuseTheNextFile() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-spoils.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        // The process may still have to end itself because of the file of another test.
+        val answer = (1..3).firstNotNullOf { askTheCheck(bad).getOrNull() }
+        assertTrue("The file must be refused", answer.getInt("result") > 0)
+        assertGoodFileOpens()
+    }
+
+    @Test
+    fun goodFileOpensAfterThreeBadOnesInARow() = runBlocking {
+        val bad = File(context.cacheDir, "corrupted-row.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        repeat(3) {
+            val failure = openFailure(bad)
+            assertTrue("$failure", failure is PageRendererException.Corrupted)
+        }
+        assertGoodFileOpens()
+    }
+
+    /** An Error that escaped the check would hold it for minutes on Android 8.1, behind a crash dialog. */
+    @Test
+    fun theCheckEndsItsOwnProcessOnAnUnexpectedFailure() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        assertGoodFileOpens() // The process is not a spoiled one, which would end anyway.
+        val failure = askTheCheck(null).exceptionOrNull()
+        assertTrue("$failure", failure is DeadObjectException)
+        assertGoodFileOpens()
+    }
+
+    /** Calls PdfCheckProvider as the app does, without its retries. */
+    private fun askTheCheck(file: File?): Result<Bundle?> {
+        val uri = Uri.parse("content://${context.packageName}.pdfcheck")
+        val fd = file?.let { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+        return fd.use {
+            context.contentResolver.acquireUnstableContentProviderClient(uri)!!.use { check ->
+                runCatching { check.call("check", null, Bundle().apply { putParcelable("file", fd) }) }
+            }
+        }
+    }
+
+    /** A check that fails says nothing about the file: a good one is not reported as corrupted or locked. */
+    @Test
+    fun aGoodFileIsNotBlamedWhenTheCheckFails() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val good = SyntheticPdf.create(File(context.cacheDir, "good-unchecked.pdf"), pages = 1)
+        for (check in listOf("dies", "refuses", "missing")) {
+            assertUnreadable(check, openFailure(good, rendererCheckedBy(check)))
+            assertEquals(check, 0, openDescriptors(good))
+        }
+        assertNull(openFailure(good))
+    }
+
+    @Test
+    fun runningOutOfMemoryInTheCheckIsReportedAsOutOfMemory() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val good = SyntheticPdf.create(File(context.cacheDir, "good-no-memory.pdf"), pages = 1)
+        val failure = openFailure(good, rendererCheckedBy("outofmemory"))
+        assertTrue("$failure", failure is PageRendererException.OutOfMemory)
+        assertEquals(0, openDescriptors(good))
+    }
+
+    /** A renderer whose PDFs are checked by one of [dev.tiago.tankoreader.testing.FailingPdfChecks]. */
+    private fun rendererCheckedBy(name: String) = SystemPdfPageRenderer(
+        object : ContextWrapper(context) {
+            override fun getPackageName() = name
+        },
+    )
+
+    private fun assertUnreadable(check: String, failure: Throwable?) =
+        assertTrue("$check: $failure", failure is PageRendererException.Unreadable)
+
+    private fun openDescriptors(file: File) = File("/proc/self/fd").listFiles().orEmpty()
+        .count { runCatching { Os.readlink(it.path) }.getOrNull() == file.canonicalPath }
+
+    /** On Android 8 PDFs are checked in another process, which also runs TankoReaderApp.onCreate. */
+    @Test
+    fun checkingAPdfKeepsTheTemporaryPagesOfAnOpenComic() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val bad = File(context.cacheDir, "corrupted-comic.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        // This process also deletes leftovers when it starts: wait for it to finish.
+        (context.applicationContext as TankoReaderApp).scope.coroutineContext.job.children.toList().joinAll()
+        val page = File(context.cacheDir, "comics/open-comic/page").apply {
+            parentFile!!.mkdirs()
+            writeText("page")
+        }
+        try {
+            openFailure(bad) // Ends the current check process, so the next file starts a new one.
+            assertGoodFileOpens()
+            delay(1_000) // Nothing signals a deletion that must not happen: give it time to show up.
+            assertTrue(page.exists())
+        } finally {
+            page.parentFile!!.deleteRecursively()
+        }
+    }
+
+    private suspend fun openFailure(file: File, renderer: PageRenderer = this.renderer): Throwable? =
+        runCatching { renderer.open(Uri.fromFile(file)).close() }.exceptionOrNull()
+
+    private suspend fun assertGoodFileOpens() {
+        val file = SyntheticPdf.create(File(context.cacheDir, "good-after-bad.pdf"), pages = 2)
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            assertEquals(2, doc.pageCount)
+            assertEquals(100, doc.renderPage(0, 100, 141).width)
         }
     }
 

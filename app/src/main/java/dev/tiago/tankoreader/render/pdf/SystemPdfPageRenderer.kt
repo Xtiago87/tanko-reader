@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tiago.tankoreader.render.PageRegion
@@ -39,19 +40,16 @@ class SystemPdfPageRenderer @Inject constructor(
             withContext(dispatcher) {
                 val fd = context.openForReading(uri)
                 val renderer = try {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) PdfCheckProvider.check(context, fd)
                     PdfRenderer(fd)
-                } catch (e: SecurityException) {
+                } catch (e: Throwable) {
                     fd.close()
-                    throw PageRendererException.PasswordProtected(e)
-                } catch (e: IOException) {
-                    fd.close()
-                    throw PageRendererException.Corrupted(e)
-                } catch (e: IllegalArgumentException) {
-                    fd.close()
-                    throw PageRendererException.Corrupted(e)
-                } catch (e: OutOfMemoryError) {
-                    fd.close()
-                    throw PageRendererException.OutOfMemory(e)
+                    throw when (e) {
+                        is SecurityException -> PageRendererException.PasswordProtected(e)
+                        is IOException, is IllegalArgumentException -> PageRendererException.Corrupted(e)
+                        is OutOfMemoryError -> PageRendererException.OutOfMemory(e)
+                        else -> e
+                    }
                 }
                 SystemPdfDocument(renderer, fd, dispatcher).also { created = it }
             }
