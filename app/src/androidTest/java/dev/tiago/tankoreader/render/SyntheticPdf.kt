@@ -15,7 +15,8 @@ object SyntheticPdf {
     const val PAGE_WIDTH = 595 // A5-ish portrait in points
     const val PAGE_HEIGHT = 842
 
-    fun create(file: File, pages: Int, seed: Int = 7): File {
+    /** [shapes]: small circles in each of the 6 panels; what makes a page slow to render. */
+    fun create(file: File, pages: Int, seed: Int = 7, shapes: Int = 25): File {
         val random = Random(seed)
         val document = PdfDocument()
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
@@ -43,7 +44,7 @@ object SyntheticPdf {
                         x += 6f
                     }
                     // Shapes.
-                    repeat(25) {
+                    repeat(shapes) {
                         fill.color = Color.rgb(random.nextInt(0, 120), random.nextInt(0, 120), random.nextInt(0, 120))
                         canvas.drawCircle(
                             left + random.nextFloat() * panelW,

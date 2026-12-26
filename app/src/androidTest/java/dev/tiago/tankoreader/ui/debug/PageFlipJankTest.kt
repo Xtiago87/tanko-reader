@@ -42,7 +42,7 @@ import java.util.Locale
  * Flips 50 pages in a row on the debug reader (real Choreographer frames, not the Compose test
  * clock) and measures dropped frames with FrameMetrics. Uses a synthetic PDF, never user content.
  *
- * Run: ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.tiago.tankoreader.ui.debug.PageFlipJankTest
+ * Run: ./gradlew connectedInstrumentedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.tiago.tankoreader.ui.debug.PageFlipJankTest
  * Numbers are logged under the tag "PageFlipJank" and sent as instrumentation status.
  */
 @RunWith(AndroidJUnit4::class)
@@ -52,34 +52,54 @@ class PageFlipJankTest {
     private val context = instrumentation.targetContext
 
     /**
-     * Runs a control pass first (same pager and flips, flat colored pages, no PDF) and then the
-     * real pass with the debug reader. The difference is the engine's cost; the rest is the device
-     * (emulators drop frames even when idle). Both reports go to logcat and instrumentation status.
+     * Each round flips the same pages twice: a control pass (same pager and flips, flat colored
+     * pages, no PDF) and the debug reader. The difference is the engine's cost; the rest is the device
+     * (emulators drop frames even when idle). The two passes take turns, so both get the same device.
      */
     @Test
     fun flip50PagesAndMeasureDroppedFrames() {
-        var baselinePager: PagerState? = null
-        val baseline = measureFlips(
-            label = "baseline",
+        val pdf = SyntheticPdf.create(File(context.cacheDir, "jank-test.pdf"), pages = FLIPS + 5, shapes = SHAPES)
+        val rounds = (1..ROUNDS).map { round -> flipFlatPages(round) to flipPdfPages(round, pdf) }
+
+        // Preload window is 1 behind + current + 2 ahead: never more than 4 bitmaps in memory.
+        val maxCachedPages = rounds.maxOf { (_, report) -> report.maxCachedPages }
+        assertTrue("cache grew to $maxCachedPages pages", maxCachedPages <= 4)
+        assertExtra("freezes of the main thread per flip", MAX_EXTRA_FREEZES, rounds.map { (flat, report) -> (report.freezes - flat.freezes) / FLIPS.toDouble() })
+        assertExtra("points of dropped frames", MAX_EXTRA_DROPPED_POINTS, rounds.map { (flat, report) -> report.droppedPercent - flat.droppedPercent })
+    }
+
+    /** The median round, so a moment when the computer is busy does not count. */
+    private fun assertExtra(what: String, limit: Double, extras: List<Double>) {
+        val shown = extras.map { "%.1f".format(Locale.US, it) }
+        assertTrue("the engine cost $shown $what more than flat pages, limit $limit", extras.sorted()[ROUNDS / 2] < limit)
+    }
+
+    private fun flipFlatPages(round: Int): JankReport {
+        var pager: PagerState? = null
+        val report = measureFlips(
+            label = "baseline $round",
             content = {
                 val state = rememberPagerState { FLIPS + 5 }
-                LaunchedEffect(state) { baselinePager = state }
+                LaunchedEffect(state) { pager = state }
                 HorizontalPager(state = state, beyondViewportPageCount = 0, modifier = Modifier.fillMaxSize()) { page ->
                     Box(Modifier.fillMaxSize().background(if (page % 2 == 0) Color.DarkGray else Color.Gray))
                 }
             },
             afterContentSet = {},
-            pager = { baselinePager },
+            pager = { pager },
             ready = { true },
             cachedPages = { 0 },
             metrics = { RenderMetrics() },
         )
+        assertEquals(FLIPS, pager?.currentPage)
+        return report
+    }
 
-        val pdf = SyntheticPdf.create(File(context.cacheDir, "jank-test.pdf"), pages = FLIPS + 5)
+    private fun flipPdfPages(round: Int, pdf: File): JankReport {
         val viewModel = RendererDebugViewModel(SystemPdfPageRenderer(context), context)
         var pager: PagerState? = null
         val report = measureFlips(
-            label = "pdfrenderer",
+            label = "pdfrenderer $round",
             content = {
                 TankoReaderTheme {
                     RendererDebugScreen(onBack = {}, viewModel = viewModel, onPagerState = { pager = it })
@@ -91,16 +111,8 @@ class PageFlipJankTest {
             cachedPages = { viewModel.pages.value.size },
             metrics = { viewModel.metrics.value },
         )
-
-        assertEquals(FLIPS, baselinePager?.currentPage)
         assertEquals(FLIPS, pager?.currentPage)
-        // Preload window is 1 behind + current + 2 ahead: never more than 4 bitmaps in memory.
-        assertTrue("cache grew to ${report.maxCachedPages} pages", report.maxCachedPages <= 4)
-        val extra = report.droppedPercent - baseline.droppedPercent
-        assertTrue(
-            "engine dropped ${"%.1f".format(Locale.US, extra)} pp more frames than the baseline: $report / $baseline",
-            extra < MAX_EXTRA_DROPPED_POINTS,
-        )
+        return report
     }
 
     private fun measureFlips(
@@ -130,9 +142,13 @@ class PageFlipJankTest {
                 val deadline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     frameMetrics.getMetric(FrameMetrics.DEADLINE)
                 } else {
-                    DEFAULT_FRAME_NS
+                    FRAME_NS
                 }
-                frames += FrameSample(frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION), deadline)
+                frames += FrameSample(
+                    totalNs = frameMetrics.getMetric(FrameMetrics.TOTAL_DURATION),
+                    deadlineNs = deadline,
+                    mainThreadNs = MAIN_THREAD_PHASES.sumOf { frameMetrics.getMetric(it) },
+                )
             }
             scenario.onActivity { it.window.addOnFrameMetricsAvailableListener(listener, Handler(metricsThread.looper)) }
 
@@ -172,13 +188,14 @@ class PageFlipJankTest {
         }
     }
 
-    private data class FrameSample(val totalNs: Long, val deadlineNs: Long)
+    private data class FrameSample(val totalNs: Long, val deadlineNs: Long, val mainThreadNs: Long)
 
     private data class JankReport(
         val label: String,
         val frames: Int,
         val dropped: Int,
         val droppedPercent: Double,
+        val freezes: Int,
         val p50Ms: Double,
         val p90Ms: Double,
         val p99Ms: Double,
@@ -190,9 +207,9 @@ class PageFlipJankTest {
     ) {
         override fun toString() = String.format(
             Locale.US,
-            "[%s] flips=%d frames=%d dropped=%d (%.1f%%) frameP50=%.1fms P90=%.1fms P99=%.1fms " +
+            "[%s] flips=%d frames=%d dropped=%d (%.1f%%) freezes=%d frameP50=%.1fms P90=%.1fms P99=%.1fms " +
                 "elapsed=%dms renderAvg=%.1fms renderMax=%.1fms renders=%d maxCachedPages=%d",
-            label, FLIPS, frames, dropped, droppedPercent, p50Ms, p90Ms, p99Ms,
+            label, FLIPS, frames, dropped, droppedPercent, freezes, p50Ms, p90Ms, p99Ms,
             elapsedMs, renderAvgMs, renderMaxMs, renders, maxCachedPages,
         )
 
@@ -207,6 +224,7 @@ class PageFlipJankTest {
                     frames = samples.size,
                     dropped = dropped,
                     droppedPercent = if (samples.isEmpty()) 0.0 else dropped * 100.0 / samples.size,
+                    freezes = samples.count { it.mainThreadNs > FREEZE_NS },
                     p50Ms = pct(0.50),
                     p90Ms = pct(0.90),
                     p99Ms = pct(0.99),
@@ -222,9 +240,34 @@ class PageFlipJankTest {
 
     private companion object {
         const val TAG = "PageFlipJank"
-        const val FLIPS = 50
-        const val DEFAULT_FRAME_NS = 16_666_667L
-        // Loose bound over the control pass: emulators are noisy. The real numbers go to the PR.
-        const val MAX_EXTRA_DROPPED_POINTS = 15.0
+        const val ROUNDS = 5
+        const val FLIPS = 10
+
+        /** Some 200 ms to render a page: a light one hides a render on the main thread. */
+        const val SHAPES = 1_500
+        const val FRAME_NS = 16_666_667L
+
+        /** From the moment a frame was due until the main thread had it ready. */
+        val MAIN_THREAD_PHASES = intArrayOf(
+            FrameMetrics.UNKNOWN_DELAY_DURATION,
+            FrameMetrics.INPUT_HANDLING_DURATION,
+            FrameMetrics.ANIMATION_DURATION,
+            FrameMetrics.LAYOUT_MEASURE_DURATION,
+            FrameMetrics.DRAW_DURATION,
+        )
+        const val FREEZE_NS = 100_000_000L
+
+        // Measured in #91 on both emulators (phone / tablet), as the median of the rounds:
+        //                                   freezes per flip     points of dropped frames
+        //   computer idle                   0 / 0                1.6 / 17.2
+        //   3 to 5 of its 11 cores busy     0 / -0.1             up to 27.5 / 4.1
+        //   pages rendered on the main thread   1 / 1            42.4 / 26.6
+        const val MAX_EXTRA_FREEZES = 0.5
+
+        /**
+         * For a loss on every frame, too short to be a freeze. Above what a busy computer costs. On the
+         * tablet emulator the GPU alone drops most frames, so there only the freezes tell.
+         */
+        const val MAX_EXTRA_DROPPED_POINTS = 40.0
     }
 }
