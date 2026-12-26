@@ -19,22 +19,25 @@ data class Continuations(
     val documents: Map<String, Document>,
     /** The row each series found in **another** folder continues. */
     val movedSeries: Map<String, Folder>,
+    /** Series whose folder now has only another one's files: what is there is a new series. */
+    val replacedSeries: Set<Long>,
 )
 
 /**
  * Recognizes files and series that changed name or place between two scans (issues #66 and #83). A
  * SAF URI usually contains the path, so a rename looks like one file removed and another added.
+ * The roots given together count as one library. The rules, in this order:
  *
- * Two files are the same when size and fingerprint are equal; there is no guess by name, date or
- * size alone. Everything here compares files that lost their place with files that have no row yet,
- * so a copy never takes anything from an original that is still there. The roots given together
- * count as one library from the start, or a copy in one root would hide the original moved to
- * another. In this order:
- *
- * 1. **Series moved to another folder** (findMovedSeries): its files follow it.
- * 2. **Same folder.** Identical copies that cannot be told apart are paired in natural order
- *    (decided by Tiago for issue #66).
- * 3. **One file moved to another folder**, only when its content is in one single place.
+ * 1. Two files are the same when size and fingerprint are equal, never by name, date or size alone,
+ *    and only what lost its place is given to what has no row yet.
+ * 2. A content that showed up in one more folder than it should goes on nowhere: one of them is a
+ *    copy, and nothing tells which.
+ * 3. **Series in another folder:** most of its files are there and make up most of that folder,
+ *    counting only contents that were in one single series and are in one single folder, its own
+ *    included. Its files follow it.
+ * 4. **Same folder**, unless more of it left or came from others than stayed: identical copies are
+ *    paired in natural order (decided by Tiago for issue #66).
+ * 5. **One file in another folder:** its content was in one single file and is in one single file.
  *
  * Whatever is in doubt starts over: progress lost is better than progress given to the wrong file.
  * That includes a move inside two roots of which one contains the other: it shows up twice.
@@ -58,7 +61,8 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
     private val files = found.flatMap { series -> series.files.map { Placed(series, it) } }
     private val existingByUri = existing.associateBy { it.documentUri }
     private val foldersById = existingFolders.associateBy { it.id }
-    private val sizeOfSeries = existing.groupingBy { it.folderId }.eachCount()
+    private val filesNow = found.associate { it.uri to it.files.size }
+    private val rowsBySeries = existing.groupBy { it.folderId }
     private val seriesNow = found.groupBy { LooseSeries.physicalUri(it.uri) }
     private val seriesBefore = existingFolders.filter { it.kind == FolderKind.SERIES }.groupBy { LooseSeries.physicalUri(it.documentUri) }
     private val removed: List<Document>
@@ -83,16 +87,33 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         return (added + changed).filter { it.file.entry.sizeBytes in sizes }.map { FileToRead(it.uri, it.file.entry.sizeBytes) }
     }
 
-    fun match(fingerprints: Map<String, String?>): Continuations = Matching(fingerprints).run()
+    /**
+     * [sameFolderOnly]: some root was not listed whole. What is missing there may be the original of a
+     * copy found here, so nothing goes from one folder to another in this scan.
+     */
+    fun match(fingerprints: Map<String, String?>, sameFolderOnly: Boolean = false): Continuations =
+        Matching(fingerprints, sameFolderOnly).run()
 
-    private inner class Matching(private val fingerprints: Map<String, String?>) {
+    private inner class Matching(private val fingerprints: Map<String, String?>, private val sameFolderOnly: Boolean) {
         private val documents = HashMap<String, Document>()
-        private val movedSeries = HashMap<String, Folder>()
-        private val movedIds = HashSet<Long>()
+        private var movedSeries = emptyMap<String, Folder>()
+
+        /** Where each moved series is now, by its id. */
+        private var newPlaces = emptyMap<Long, String>()
 
         /** Files without a row and rows without a file; both shrink as they are paired. */
         private val open = LinkedHashSet<Placed>()
         private val vacant = LinkedHashSet<Vacant>()
+
+        private val filesByContent by lazy { files.groupBy { it.content() } }
+        private val rowsByContent by lazy { existing.groupBy { it.content() } }
+
+        /** Sizes of files whose content nobody knows: any content of that size may be there too. */
+        private val unknownSizes by lazy {
+            filesByContent[null].orEmpty().map { it.file.entry.sizeBytes }.toSet() + rowsByContent[null].orEmpty().map { it.sizeBytes }
+        }
+
+        private val shared by lazy { countShared() }
 
         fun run(): Continuations {
             val displaced = displaced()
@@ -103,21 +124,16 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             for (document in removed) addVacant(document, placeUri = null)
             // Some providers keep the URI of a file moved to another folder: it belongs where it is now.
             for (placed in displaced) addVacant(existingByUri.getValue(placed.uri), placed.series.uri)
-            if (vacant.isNotEmpty() && open.isNotEmpty()) {
-                movedSeries += findMovedSeries().entries.associate { (folder, series) -> series.uri to folder }
-                movedSeries.values.mapTo(movedIds) { it.id }
+            if (vacant.isEmpty() || open.isEmpty()) return Continuations(documents, movedSeries, emptySet())
+
+            if (!sameFolderOnly) {
+                movedSeries = findMovedSeries()
+                newPlaces = movedSeries.entries.associate { (uri, folder) -> folder.id to uri }
                 releaseFilesOfMovedSeries()
-                val everyVacant = vacant.toList()
-                followMovedSeries()
-                pairInTheSameFolder()
-                pairSingleFiles(everyVacant)
             }
-            // A file left over keeps the row of its own name if nobody took it and its series did not leave.
-            val claimed = documents.values.mapTo(HashSet()) { it.id }
-            for (placed in open) {
-                existingByUri[placed.uri]?.takeIf { it.id !in claimed && it.folderId !in movedIds }?.let { documents[placed.uri] = it }
-            }
-            return Continuations(documents, movedSeries)
+            pairInTheirSeries()
+            if (!sameFolderOnly) pairSingleFiles()
+            return Continuations(documents, movedSeries, replacedSeries())
         }
 
         private fun addVacant(document: Document, placeUri: String?) {
@@ -145,7 +161,7 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
          */
         private fun releaseFilesOfMovedSeries() {
             for (placed in files) {
-                val row = documents[placed.uri]?.takeIf { it.folderId in movedIds } ?: continue
+                val row = documents[placed.uri]?.takeIf { it.folderId in newPlaces } ?: continue
                 if (movedSeries[placed.series.uri]?.id == row.folderId) continue
                 documents -= placed.uri
                 open += placed
@@ -153,29 +169,38 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             }
         }
 
-        private fun followMovedSeries() {
-            val rows = vacant.groupBy { it.folder.id }
-            val places = open.groupBy { it.series.uri }
-            for ((uri, folder) in movedSeries) pair(rows[folder.id].orEmpty(), places[uri].orEmpty())
+        /**
+         * Each row looks for its file where its series is now: the new folder of one that moved, the
+         * same one otherwise. A series and the "Avulsos" of the same folder count as one. A content
+         * that also showed up in a folder that did not lose it is left out (rule 2).
+         */
+        private fun pairInTheirSeries() {
+            fun place(row: Vacant) = newPlaces[row.folder.id] ?: LooseSeries.physicalUri(row.placeUri)
+            fun place(placed: Placed) = placed.series.uri.takeIf { it in movedSeries } ?: LooseSeries.physicalUri(placed.series.uri)
+
+            val lost = vacant.groupingBy { it.content to place(it) }.eachCount()
+            val arrivals = open.groupingBy { it.content() to place(it) }.eachCount()
+                .filter { (key, count) -> count > (lost[key] ?: 0) }.keys
+                .groupBy({ it.first }, { it.second })
+            val openByPlace = open.groupBy { place(it) }
+            vacant.groupBy { place(it) }.forEach { (place, rows) ->
+                val sameSeries = !mayBeAnotherSeries(place)
+                val trusted = rows.filter { row ->
+                    (sameSeries || row.folder.id in newPlaces) && arrivals[row.content].orEmpty().all { it == place }
+                }
+                pair(trusted, openByPlace[place].orEmpty())
+            }
         }
 
         /**
-         * A series and the "Avulsos" of the same folder count as one. A content that also showed up in
-         * a folder that did not lose it is left out: the file may have gone there, and this be a copy.
+         * More of the folder is known to have left it, or to have come from others, than to have stayed.
+         * A file that both series have would take the other's row.
          */
-        private fun pairInTheSameFolder() {
-            fun key(content: Content?, uri: String) = content to LooseSeries.physicalUri(uri)
-            val lost = vacant.groupingBy { key(it.content, it.placeUri) }.eachCount()
-            val arrivals = open.groupingBy { key(it.content(), it.series.uri) }.eachCount()
-                .filter { (key, count) -> count > (lost[key] ?: 0) }.keys
-                .groupBy({ it.first }, { it.second })
-
-            val openByFolder = open.filter { it.series.uri !in movedSeries }.groupBy { LooseSeries.physicalUri(it.series.uri) }
-            vacant.filter { it.folder.id !in movedIds }
-                .groupBy { LooseSeries.physicalUri(it.placeUri) }
-                .forEach { (uri, rows) ->
-                    pair(rows.filter { row -> arrivals[row.content].orEmpty().all { it == uri } }, openByFolder[uri].orEmpty())
-                }
+        private fun mayBeAnotherSeries(place: String): Boolean {
+            val stayed = shared.filter { it.isInItsOwnFolder && LooseSeries.physicalUri(it.uri) == place }.sumOf { it.count }
+            val others = shared.filter { !it.isInItsOwnFolder }
+            return others.filter { LooseSeries.physicalUri(it.folder.documentUri) == place }.sumOf { it.count } > stayed ||
+                others.filter { LooseSeries.physicalUri(it.uri) == place }.sumOf { it.count } > stayed
         }
 
         /**
@@ -196,36 +221,33 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             open -= place
         }
 
-        /**
-         * A series went to another folder when most of its files are there and make up most of that
-         * folder, no other pair of folders in any root says the same, its old folder is no longer its
-         * place and the new one was nobody's. A place may pass from one moved series to another
-         * (Arco 1 -> Arco 2 while Arco 2 -> Arco 3). Every file counts, also one that seems to have
-         * stayed because the next series has the same one.
-         */
-        private fun findMovedSeries(): Map<Folder, FoundSeries> {
-            val losing = vacant.mapTo(HashSet()) { it.folder.id }
-            val gaining = open.associate { it.series.uri to it.series }
-            val filesByContent = files.filter { it.series.uri in gaining }.groupBy { it.content() }
-            // How many files each old folder (id) and each new one (URI) have in common.
-            val shared = HashMap<Pair<Long, String>, Int>()
-            existing.filter { it.folderId in losing && it.content() != null }.groupBy { it.content() to it.folderId }.forEach { (key, copies) ->
-                val (content, folderId) = key
-                filesByContent[content].orEmpty().groupBy { it.series.uri }.forEach { (uri, there) ->
-                    shared.merge(folderId to uri, minOf(copies.size, there.size), Int::plus)
-                }
-            }
-            val candidates = shared.filter { (pair, count) ->
-                val (folderId, uri) = pair
-                LooseSeries.physicalUri(foldersById.getValue(folderId).documentUri) != LooseSeries.physicalUri(uri) &&
-                    count * 2 > sizeOfSeries.getValue(folderId) && count * 2 > gaining.getValue(uri).files.size
-            }.keys
-            val possible = withFreePlaces(candidates)
-            val byFolder = possible.groupingBy { it.first }.eachCount()
-            val byUri = possible.groupingBy { it.second }.eachCount()
-            return withFreePlaces(possible.filter { byFolder[it.first] == 1 && byUri[it.second] == 1 })
-                .associate { foldersById.getValue(it.first) to gaining.getValue(it.second) }
+        /** How much of a series is now in one folder: [count] files of contents that were and are nowhere else. */
+        private inner class Shared(val folder: Folder, val uri: String, val count: Int) {
+            val isMostOfTheSeries = count * 2 > rowsBySeries.getValue(folder.id).size
+            val isMostOfTheFolder = count * 2 > filesNow.getValue(uri)
+            val isInItsOwnFolder = LooseSeries.physicalUri(folder.documentUri) == LooseSeries.physicalUri(uri)
         }
+
+        private fun countShared(): List<Shared> {
+            val counts = HashMap<Pair<Long, String>, Int>()
+            for ((content, rows) in rowsByContent) {
+                if (content == null || content.sizeBytes in unknownSizes) continue
+                val there = filesByContent[content].orEmpty()
+                val from = rows.mapTo(HashSet()) { it.folderId }.singleOrNull() ?: continue
+                val to = there.mapTo(HashSet()) { it.series.uri }.singleOrNull() ?: continue
+                counts.merge(from to to, minOf(rows.size, there.size), Int::plus)
+            }
+            return counts.map { (pair, count) -> Shared(foldersById.getValue(pair.first), pair.second, count) }
+        }
+
+        /**
+         * Rule 3, by the new URI; also, the old folder is no longer the place of the series and the new
+         * one was nobody's. A place may pass from one moved series to another (Arco 1 -> Arco 2 while
+         * Arco 2 -> Arco 3). Most of a series is in one folder at most, so there are no rivals.
+         */
+        private fun findMovedSeries(): Map<String, Folder> =
+            withFreePlaces(shared.filter { !it.isInItsOwnFolder && it.isMostOfTheSeries && it.isMostOfTheFolder }.map { it.folder.id to it.uri })
+                .associate { (folderId, uri) -> uri to foldersById.getValue(folderId) }
 
         /** Drops the moves (old folder id to new URI) from or to the place of a series that did not move, until nothing changes. */
         private fun withFreePlaces(candidates: Collection<Pair<Long, String>>): Collection<Pair<Long, String>> {
@@ -242,19 +264,26 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             }
         }
 
+        /** Rule 5. */
+        private fun pairSingleFiles() {
+            for (row in vacant.toList()) {
+                val place = filesByContent[row.content]?.singleOrNull()?.takeIf { it in open } ?: continue
+                if (rowsByContent.getValue(row.content).size == 1 && row.content.sizeBytes !in unknownSizes) keep(row, place)
+            }
+        }
+
         /**
-         * One row lost and one file with its content, in all the roots: with a second one, the file
-         * could be a copy of that one. Nor can a file of the same size and unknown content be ruled out.
+         * The folder of a series that did not move, with none of its files and with some that were in
+         * another one: maybe that one moved here. Its settings and the rest of it are not given away.
          */
-        private fun pairSingleFiles(everyVacant: List<Vacant>) {
-            val lost = everyVacant.groupBy { it.content }
-            val now = files.groupBy { it.content() }
-            val unknownSizes = now[null].orEmpty().mapTo(HashSet()) { it.file.entry.sizeBytes }
-            removed.filter { it.content() == null }.mapTo(unknownSizes) { it.sizeBytes }
-            for ((content, rows) in lost) {
-                val row = rows.singleOrNull()?.takeIf { it in vacant } ?: continue
-                val place = now[content]?.singleOrNull()?.takeIf { it in open } ?: continue
-                if (content.sizeBytes !in unknownSizes) keep(row, place)
+        private fun replacedSeries(): Set<Long> {
+            val seriesByUri = foldersById.values.filter { it.id !in newPlaces }.associateBy { it.documentUri }
+            return found.mapNotNullTo(HashSet()) { series ->
+                val before = seriesByUri[series.uri]?.takeIf { it.id in rowsBySeries && series.uri !in movedSeries } ?: return@mapNotNullTo null
+                val files = series.files.map { Placed(series, it) }
+                val hasItsOwn = files.any { documents[it.uri]?.folderId == before.id }
+                val hasOthers = files.any { placed -> placed.content()?.let { rowsByContent[it] }.orEmpty().any { it.folderId != before.id } }
+                before.id.takeIf { !hasItsOwn && hasOthers }
             }
         }
 

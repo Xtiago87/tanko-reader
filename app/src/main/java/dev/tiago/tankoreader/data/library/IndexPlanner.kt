@@ -39,6 +39,8 @@ data class IndexPlan(
     val renames: List<DocumentRename> = emptyList(),
     /** Series that went to another folder: their reading settings follow them (issue #83). */
     val seriesMoves: List<SeriesMove> = emptyList(),
+    /** Folders where another series took the place of the one that was there: the settings under these URIs are not of the new one. */
+    val replacedSeriesUris: List<String> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = folderWrites.isEmpty() && documentWrites.isEmpty() &&
@@ -54,6 +56,7 @@ data class IndexPlan(
             removedDocumentUris = plans.flatMap { it.removedDocumentUris },
             renames = plans.flatMap { it.renames },
             seriesMoves = plans.flatMap { it.seriesMoves },
+            replacedSeriesUris = plans.flatMap { it.replacedSeriesUris },
         )
     }
 }
@@ -96,7 +99,8 @@ class IndexPlanner(
     ): IndexPlan {
         val movedFolderIds = kept.movedSeries.values.mapTo(HashSet()) { it.id }
         // The folder left behind by a moved series is not its row any more, even if another one took its name.
-        val foldersByUri = existingFolders.filter { it.id !in movedFolderIds }.associateBy { it.documentUri } + kept.movedSeries
+        val foldersByUri = existingFolders.filter { it.id !in movedFolderIds && it.id !in kept.replacedSeries }.associateBy { it.documentUri } +
+            kept.movedSeries
         val seriesMoves = mutableListOf<SeriesMove>()
         val renames = mutableListOf<DocumentRename>()
         val folderWrites = mutableListOf<PlannedFolder>()
@@ -164,6 +168,7 @@ class IndexPlanner(
             removedDocumentUris = removedDocuments.map { it.documentUri },
             renames = renames,
             seriesMoves = seriesMoves,
+            replacedSeriesUris = existingFolders.filter { it.id in kept.replacedSeries }.map { it.documentUri },
         )
     }
 }

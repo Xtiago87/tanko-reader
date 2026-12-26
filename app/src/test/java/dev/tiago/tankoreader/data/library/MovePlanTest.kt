@@ -72,6 +72,11 @@ class MovePlanTest {
             old?.takeIf { it.documentUri != write.row.documentUri }?.let { it.name to write.row.documentUri.removePrefix("uri/") }
         }.toMap()
 
+        /** Folders that had a series and now have another one, new. */
+        val startedOver = plan.folderWrites.filter { it.row.id == 0L }.mapNotNull { write ->
+            oldFolders.find { it.kind == FolderKind.SERIES && it.documentUri == write.row.documentUri }?.name
+        }.toSet()
+
         val lostProgress = plan.removedDocumentUris.map { it.removePrefix("uri/") }.toSet()
     }
 
@@ -161,14 +166,6 @@ class MovePlanTest {
         }
     }
 
-    /** B lost one file and is still there: it is not a rival of A for C. */
-    @Test
-    fun `renamed series goes on beside an identical one that lost a file`() {
-        val result = Rescan(mapOf("A" to chapters(4), "B" to chapters(4)), mapOf("B" to chapters(4).only(1, 2, 3), "C" to chapters(4)))
-
-        assertEquals(mapOf("A" to "C"), result.series)
-    }
-
     @Test
     fun `series that swap names swap back their identity`() {
         val result = Rescan(
@@ -223,12 +220,69 @@ class MovePlanTest {
         assertEquals(emptyMap<String, String>(), result.files)
     }
 
+    /** C may as well be a copy of B, with A deleted. */
     @Test
-    fun `renamed series goes on beside an identical one that stays`() {
+    fun `series renamed while an identical one stays starts over`() {
         val result = Rescan(mapOf("A" to chapters(3), "B" to chapters(3)), mapOf("B" to chapters(3), "C" to chapters(3)))
 
-        assertEquals(mapOf("A" to "C"), result.series)
-        assertEquals(setOf("A/1.pdf", "A/2.pdf", "A/3.pdf"), result.files.keys)
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(emptyMap<String, String>(), result.files)
+    }
+
+    /** Codex, PR #107: neither left its folder, which still has most of it. */
+    @Test
+    fun `identical series with a file renamed in each stay where they are`() {
+        for (count in listOf(1, 2, 5)) {
+            val after = chapters(count) - "1.pdf" + ("first.pdf" to chapters(count).getValue("1.pdf"))
+            val result = Rescan(mapOf("A" to chapters(count), "B" to chapters(count)), mapOf("A" to after, "B" to after))
+
+            assertEquals(emptyMap<String, String>(), result.series)
+            assertEquals(mapOf("A/1.pdf" to "A/first.pdf", "B/1.pdf" to "B/first.pdf"), result.files)
+        }
+    }
+
+    /** Codex, PR #107: the original may be any of the two, also when one of them is in a series that was there. */
+    @Test
+    fun `copied series whose original went into another one goes on nowhere`() {
+        for (count in listOf(1, 3)) {
+            val arc = chapters(5, "arc").mapKeys { "arc ${it.key}" }
+            val result = Rescan(mapOf("S" to chapters(count), "Arc" to arc), mapOf("Backup" to chapters(count), "Arc" to arc + chapters(count)))
+
+            assertEquals(emptyMap<String, String>(), result.series)
+            assertEquals(emptyMap<String, String>(), result.files)
+        }
+    }
+
+    /** One chapter is in two places; the others say which folder is the series. */
+    @Test
+    fun `file of a renamed series that is also elsewhere goes on nowhere`() {
+        val result = Rescan(
+            mapOf("S" to chapters(4), "Arc" to chapters(3, "arc")),
+            mapOf("T" to chapters(4), "Arc" to chapters(3, "arc") + ("x.pdf" to chapters(4).getValue("1.pdf"))),
+        )
+
+        assertEquals(mapOf("S" to "T"), result.series)
+        assertEquals(setOf("S/2.pdf", "S/3.pdf", "S/4.pdf"), result.files.keys)
+    }
+
+    /** Which of the two it is, nobody can tell: the settings of the folder stay with neither. */
+    @Test
+    fun `folder left with files of another series only is a new series`() {
+        val result = Rescan(
+            mapOf("S" to chapters(4), "T" to mapOf("t.pdf" to "t")),
+            mapOf("T" to chapters(4).only(1, 2), "U" to chapters(4).only(3, 4)),
+        )
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(setOf("T"), result.startedOver)
+        assertEquals(4, result.files.size)
+    }
+
+    @Test
+    fun `folder whose files were all replaced by new ones is the same series`() {
+        val result = Rescan(mapOf("S" to chapters(3)), mapOf("S" to chapters(3, "better")))
+
+        assertEquals(emptySet<String>(), result.startedOver)
     }
 
     @Test

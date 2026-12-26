@@ -307,15 +307,15 @@ class RoomLibraryScanner @Inject constructor(
             val rename = renames.getValue(progress.documentUri)
             progressDao.upsert(progress.copy(documentUri = rename.toUri, seriesUri = rename.seriesUri))
         }
-        moveSettings(plan.seriesMoves.associate { it.fromUri to it.toUri })
+        moveSettings(plan.seriesMoves.associate { it.fromUri to it.toUri }, plan.replacedSeriesUris)
         plan.folderIdsToDelete.chunked(SQL_CHUNK).forEach { folderDao.deleteByIds(it) }
     }
 
     /** What an older series may have left under a new URI goes away: the one that arrived keeps its own settings, or none. */
-    private suspend fun moveSettings(uris: Map<String, String>) {
+    private suspend fun moveSettings(uris: Map<String, String>, replaced: List<String>) {
         val settingsDao = db.seriesSettingsDao()
         val moved = uris.keys.chunked(SQL_CHUNK).flatMap { settingsDao.getBySeriesUris(it) }
-        (uris.keys + uris.values).chunked(SQL_CHUNK).forEach { settingsDao.deleteBySeriesUris(it) }
+        (uris.keys + uris.values + replaced).chunked(SQL_CHUNK).forEach { settingsDao.deleteBySeriesUris(it) }
         for (settings in moved) settingsDao.upsert(settings.copy(seriesUri = uris.getValue(settings.seriesUri)))
     }
 
