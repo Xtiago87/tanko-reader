@@ -90,19 +90,13 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 ## 6. Estado atual — 26/12/2026
 
-A v0.1.0 é a versão publicada. A [v0.2.0](diario/fase-6-v0.2.0.md) está na `main` (código até `e905d61`), aguardando ensaio e publicação. O [PR #98](https://github.com/Xtiago87/tanko-reader/pull/98) preparou `versionName=0.2.0`, `versionCode=2` e as notas.
+A [v0.2.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.0) foi publicada em 26/12/2026 no commit `3a222c9`. O [diário da fase 6](diario/fase-6-v0.2.0.md) registra o ensaio e a atualização nos dois aparelhos.
 
-### Próxima mensagem a enviar
+### Próxima ação
 
-```
-Tiago, vamos ensaiar a v0.2.0 sem publicar. Rode na raiz do repositório
-gh workflow run release.yml --ref main -f publicar=false
-Quando terminar, me passe o link da execução para conferirmos o resultado e o commit.
-```
+Iniciar a [v0.2.1](https://github.com/Xtiago87/tanko-reader/milestone/4) pelas issues do milestone.
 
-Depois do ensaio verde, peça ao dono que instale o APK de `TankoReader-release-test` **por cima da v0.1.0, sem desinstalar**, no celular e no tablet. Conferir biblioteca e progresso, abrir PDF, CBR e CB7 reais em cada aparelho. Só após a aprovação do dono, criar a tag `v0.2.0` no commit ensaiado.
-
-[Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) ([#79](https://github.com/Xtiago87/tanko-reader/issues/79) aberta), [v0.2.1](https://github.com/Xtiago87/tanko-reader/milestone/4) e [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5).
+[Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) ([#79](https://github.com/Xtiago87/tanko-reader/issues/79) aberta) e [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5).
 
 ## 7. Decisões de produto já tomadas (resumo)
 Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–11) e `docs/diario/decisoes.md`.

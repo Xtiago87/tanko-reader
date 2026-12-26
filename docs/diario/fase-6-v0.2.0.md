@@ -1,6 +1,6 @@
 # Fase 6 — v0.2.0 · Quadrinhos
 
-**Na main, aguardando ensaio e publicação.** Claude Code (Opus 5.6) implementou e fez o QA em chats separados. Codex revisou as mudanças do app e escreveu o diário.
+**Publicada em 26/12/2026.** Claude Code (Opus 5.6) implementou e fez o QA em chats separados. Codex revisou as mudanças do app e escreveu o diário.
 
 ## O que entrou
 
@@ -15,4 +15,6 @@ Em [#92](https://github.com/Xtiago87/tanko-reader/pull/92), a revisão encontrou
 
 O QA registrou dois casos para a v0.2.1. No [tablet](artefatos/qa/pr-92/tablet-01-biblioteca.png), “Quadrinhos” ficou cortado até com fonte 1,0 ([#90](https://github.com/Xtiago87/tanko-reader/issues/90)). Nos [testes de erro](artefatos/qa/pr-96/), o capítulo ficou marcado como lido mesmo com falha na última página ([#97](https://github.com/Xtiago87/tanko-reader/issues/97)).
 
-O [#98](https://github.com/Xtiago87/tanko-reader/pull/98) preparou a versão 0.2.0 (código 2). Faltam o ensaio com `publicar=false`, o teste do dono por cima da v0.1.0 com CBR e CB7 reais e a tag.
+O [#98](https://github.com/Xtiago87/tanko-reader/pull/98) preparou a versão 0.2.0 (código 2). O [ensaio 51947786315](https://github.com/Xtiago87/tanko-reader/actions/runs/51947786315) passou no commit `3a222c9`, onde foi criada a tag [v0.2.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.0). O APK publicado tem o mesmo conteúdo do ensaiado.
+
+O dono atualizou por cima da v0.1.0 no tablet e no celular. No tablet, usou arquivos CBR reais para conferir biblioteca, progresso, zoom, retomada e renomeação de arquivos. No celular, confirmou que a atualização deu certo, sem detalhar. A validação de CB7 ficou restrita aos testes e ao emulador, sem arquivo real.
