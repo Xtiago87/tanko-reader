@@ -324,8 +324,11 @@ fun ScanLine(modifier: Modifier = Modifier) {
 @Composable
 fun RemoveFolderDialog(root: LibraryRootFolder, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-    val seriesText = pluralStringResource(R.plurals.folders_series_count, root.seriesCount, root.seriesCount)
-    val body = stringResource(R.string.folders_remove_body, root.name, seriesText)
+    val body = if (root.seriesCount == 0) {
+        stringResource(R.string.folders_remove_body_empty, root.name)
+    } else {
+        pluralStringResource(R.plurals.folders_remove_body, root.seriesCount, root.name, root.seriesCount)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

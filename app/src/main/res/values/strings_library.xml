@@ -79,10 +79,11 @@
         <item quantity="many">%1$d de %2$d lidos</item>
         <item quantity="other">%1$d de %2$d lidos</item>
     </plurals>
-    <plurals name="series_read_count_remaining">
-        <item quantity="one">%1$d de %2$d lidos · %3$d restante</item>
-        <item quantity="many">%1$d de %2$d lidos · %3$d restantes</item>
-        <item quantity="other">%1$d de %2$d lidos · %3$d restantes</item>
+    <!-- After series_read_count: "47 de 52 lidos · 5 restantes". Each number has its own agreement. -->
+    <plurals name="series_remaining_count">
+        <item quantity="one">%d restante</item>
+        <item quantity="many">%d restantes</item>
+        <item quantity="other">%d restantes</item>
     </plurals>
     <string name="series_percent">%1$d%%</string>
     <string name="series_chapters_overline">Capítulos</string>
@@ -143,7 +144,13 @@
     <string name="folders_drag_hint_before">Solte para mover %1$s para a %2$dª posição. A aba %1$s passa a vir antes de %3$s.</string>
     <string name="folders_drag_hint_after">Solte para mover %1$s para a %2$dª posição. A aba %1$s passa a vir depois de %3$s.</string>
     <string name="folders_remove_title">Remover %1$s da biblioteca?</string>
-    <string name="folders_remove_body">A seção %1$s e suas %2$s saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</string>
+    <!-- Never used with 0 series (folders_remove_body_empty), so "one" always means 1. -->
+    <plurals name="folders_remove_body">
+        <item quantity="one" tools:ignore="ImpliedQuantity">A seção %1$s e sua série saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</item>
+        <item quantity="many">A seção %1$s e suas %2$d séries saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</item>
+        <item quantity="other">A seção %1$s e suas %2$d séries saem da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</item>
+    </plurals>
+    <string name="folders_remove_body_empty">A seção %1$s sai da biblioteca. O progresso fica guardado: se você adicionar a pasta de novo, ele volta.</string>
     <string name="folders_remove_files_kept">Nenhum arquivo é apagado.</string>
     <string name="folders_remove_files_where">Os arquivos continuam em %1$s.</string>
     <string name="folders_remove_confirm">Remover</string>

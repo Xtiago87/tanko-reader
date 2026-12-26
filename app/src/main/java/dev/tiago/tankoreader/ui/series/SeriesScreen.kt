@@ -401,14 +401,10 @@ private fun WideHero(
                     .padding(top = Spacing.space5)
                     .widthIn(max = 360.dp),
             )
+            val remaining = summary.chapterCount - summary.readCount
             Text(
-                pluralStringResource(
-                    R.plurals.series_read_count_remaining,
-                    summary.chapterCount - summary.readCount,
-                    summary.readCount,
-                    summary.chapterCount,
-                    summary.chapterCount - summary.readCount,
-                ),
+                pluralStringResource(R.plurals.series_read_count, summary.chapterCount, summary.readCount, summary.chapterCount) +
+                    stringResource(R.string.library_separator) + pluralStringResource(R.plurals.series_remaining_count, remaining, remaining),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TankoTextStyles.TABULAR_NUMBERS),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
