@@ -145,6 +145,30 @@ class MovePlanTest {
         assertEquals(emptySet<String>(), result.lostProgress)
     }
 
+    /** Most of each folder is shared, at the same names, so only the folders tell which file is which. */
+    @Test
+    fun `files shared by renumbered series follow each one`() {
+        val shared = chapters(1, "shared") + mapOf("x.pdf" to "extra", "y.pdf" to "extras")
+        val result = Rescan(
+            mapOf("1" to mapOf("a.pdf" to "a", "b.pdf" to "bb", "c.pdf" to "ccc", "d.pdf" to "dddd") + shared, "2" to mapOf("e.pdf" to "eeeee", "f.pdf" to "ffffff", "g.pdf" to "ggggggg", "h.pdf" to "hhhhhhhh") + shared),
+            mapOf("2" to mapOf("a.pdf" to "a", "b.pdf" to "bb", "c.pdf" to "ccc", "d.pdf" to "dddd") + shared, "3" to mapOf("e.pdf" to "eeeee", "f.pdf" to "ffffff", "g.pdf" to "ggggggg", "h.pdf" to "hhhhhhhh") + shared),
+        )
+
+        assertEquals(mapOf("1" to "2", "2" to "3"), result.series)
+        for (name in shared.keys) {
+            assertEquals("2/$name", result.files["1/$name"])
+            assertEquals("3/$name", result.files["2/$name"])
+        }
+    }
+
+    /** B lost one file and is still there: it is not a rival of A for C. */
+    @Test
+    fun `renamed series goes on beside an identical one that lost a file`() {
+        val result = Rescan(mapOf("A" to chapters(4), "B" to chapters(4)), mapOf("B" to chapters(4).only(1, 2, 3), "C" to chapters(4)))
+
+        assertEquals(mapOf("A" to "C"), result.series)
+    }
+
     @Test
     fun `series that swap names swap back their identity`() {
         val result = Rescan(
