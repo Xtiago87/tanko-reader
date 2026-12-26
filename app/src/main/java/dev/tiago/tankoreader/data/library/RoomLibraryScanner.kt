@@ -89,10 +89,17 @@ class RoomLibraryScanner @Inject constructor(
         // A new scan never waits for the background pass: it stops here and resumes afterwards.
         fingerprinting?.cancelAndJoin()
         withContext(Dispatchers.IO) {
-            if (rootId == null) {
-                returnScan.trackFullScan { rootDao.getAll().forEach { scanRoot(it) } }
-            } else {
-                rootDao.getById(rootId)?.let { scanRoot(it) }
+            try {
+                if (rootId == null) {
+                    returnScan.trackFullScan { rootDao.getAll().forEach { scanRoot(it) } }
+                } else {
+                    rootDao.getById(rootId)?.let { scanRoot(it) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // scanRoot handles its own failures: here the database did not even say which roots to scan.
+                Log.e(TAG, "Scan failed before reading any root", e)
             }
         }
         fingerprinting = scope.launch(Dispatchers.IO) { fingerprintNewFiles() }
