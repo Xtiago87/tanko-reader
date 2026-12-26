@@ -68,8 +68,10 @@ private const val CONTROLS_FADE_MS = 150
 @Composable
 fun ReaderScreen(
     documentId: Long,
-    /** Opens another chapter in place of this one (next chapter, "Pular para cap. N"). */
+    /** Opens another chapter in place of this one (next chapter). */
     onOpenChapter: (documentId: Long) -> Unit,
+    /** The same, from "Pular para cap. N" on the error screen, which may still be coming in. */
+    onSkipToChapter: (documentId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ReaderViewModel = hiltViewModel(),
@@ -98,7 +100,7 @@ fun ReaderScreen(
                 ReaderErrorContent(
                     error = current.error,
                     document = current.document,
-                    onOpenNext = onOpenChapter,
+                    onOpenNext = onSkipToChapter,
                     onBack = onBack,
                     modifier = modifier,
                 )

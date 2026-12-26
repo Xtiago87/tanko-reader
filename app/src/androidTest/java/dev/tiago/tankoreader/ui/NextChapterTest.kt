@@ -160,6 +160,58 @@ class NextChapterTest {
         assertEquals("only one chapter", readsOfTheOneAfter, timesRead("Cap 03.pdf"))
     }
 
+    // Issue #97, item 1: "Pular para" while the error screen is still coming in.
+
+    @Test
+    fun skippingWorksAsSoonAsTheButtonAppears() {
+        openTheFirstOfTwoBrokenChapters()
+
+        tapNow(skip("cap. 03"))
+        settle()
+
+        waitForText(skip("cap. 04"))
+        assertFalse(isShown(skip("cap. 03")))
+    }
+
+    @Test
+    fun aDoubleTapSkipsOneChapterOnly() {
+        openTheFirstOfTwoBrokenChapters()
+        val place = tapNow(skip("cap. 03"))
+        // The next chapter is broken too: the second tap lands on its button, in the same place.
+        framesUntil { isShown(skip("cap. 04")) }
+
+        compose.onRoot().performTouchInput { click(place) }
+        settle()
+
+        assertTrue(isShown(skip("cap. 04")))
+        // A later tap is not part of the double tap.
+        click(skip("cap. 04"))
+        waitUntil { !isShown(skip("cap. 04")) }
+        turnTo(1, "Cap 04.pdf")
+    }
+
+    /** Leaves the clock stopped on the first frames of the error screen of Cap 02. Cap 03 is broken too. */
+    private fun openTheFirstOfTwoBrokenChapters() {
+        for (chapter in listOf(1, 4)) add("Mangá/Lâmina do Vento/Cap 02.pdf", "Cap 0$chapter.pdf")
+        for (chapter in 2..3) File(series, "Cap 0$chapter.pdf").writeBytes(ByteArray(2_000) { chapter.toByte() })
+        scan()
+        openSeries()
+        waitForText("Cap 02")
+        settle()
+        compose.mainClock.autoAdvance = false
+        compose.onAllNodesWithText("Cap 02").onFirst().performClick()
+        // More than a double tap after the tap that opened the chapter, less than the 700 ms the screen takes to come in.
+        frames(25)
+        framesUntil { isShown(skip("cap. 03")) }
+    }
+
+    /** Taps [text] without waiting for any animation, and tells where. */
+    private fun tapNow(text: String): Offset {
+        val place = compose.onAllNodesWithText(text).fetchSemanticsNodes().first().boundsInRoot.center
+        compose.onRoot().performTouchInput { click(place) }
+        return place
+    }
+
     private fun add(fixture: String, name: String) {
         val file = Fixtures.copy(fixture, File(series, name))
         // Its own content, so no chapter looks like another one renamed. Not in a comic, which could break.

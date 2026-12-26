@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -29,6 +30,20 @@ import dev.tiago.tankoreader.ui.settings.SettingsRoute
  */
 private fun NavController.navigateFrom(entry: NavBackStackEntry, route: Route) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
+}
+
+/**
+ * "Pular para cap. N": works as soon as the button appears, while the screen is still coming in (the
+ * entry is not resumed yet, #97). Once it navigates [entry] is no longer the current one, so another
+ * tap on the same screen is ignored; one on the next screen, in the same place, by [taps].
+ */
+private fun NavController.skipToChapterFrom(entry: NavBackStackEntry, documentId: Long, taps: DoubleTaps) {
+    if (currentBackStackEntry?.id == entry.id && !taps.inSecondTap) replaceReader(documentId)
+}
+
+/** Another chapter in place of the open one, so Back returns to the series. */
+private fun NavController.replaceReader(documentId: Long) = navigate(Route.Reader(documentId)) {
+    popUpTo<Route.Reader> { inclusive = true }
 }
 
 /** Shows section [rootId] of the library, reusing the library entry already in the back stack. */
@@ -65,10 +80,11 @@ fun TankoNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    val taps = remember { DoubleTaps() }
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier,
+        modifier = modifier.watch(taps),
     ) {
         composable<Route.Onboarding> {
             // OnboardingViewModel already guarantees a single call; navigate unconditionally so the
@@ -124,14 +140,10 @@ fun TankoNavHost(
             val route = entry.toRoute<Route.Reader>()
             ReaderScreen(
                 documentId = route.documentId,
-                // Next chapter / "Pular para cap. N": replaces this reader, so Back returns to the series.
                 onOpenChapter = { id ->
-                    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
-                        navController.navigate(Route.Reader(id)) {
-                            popUpTo<Route.Reader> { inclusive = true }
-                        }
-                    }
+                    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) navController.replaceReader(id)
                 },
+                onSkipToChapter = { id -> navController.skipToChapterFrom(entry, id, taps) },
                 onBack = { navController.popFrom(entry) },
             )
         }
