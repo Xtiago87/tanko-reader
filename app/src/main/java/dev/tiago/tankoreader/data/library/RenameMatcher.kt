@@ -150,7 +150,7 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         private fun displaced(): Set<Placed> {
             var displaced = changed.filter { placed ->
                 val old = existingByUri.getValue(placed.uri)
-                old.content() != null && if (placed.content() == null) placed.file.entry.sizeBytes != old.sizeBytes else placed.content() != old.content()
+                if (placed.content() == null) placed.file.entry.sizeBytes != old.sizeBytes else placed.content() != old.content()
             }
             while (true) {
                 val lost = (removed + displaced.map { existingByUri.getValue(it.uri) }).mapNotNullTo(HashSet()) { it.content() }
@@ -165,14 +165,15 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
          * The folder another series took over may have files with the name and the content of the ones
          * that left (the same credits in every arc): their row goes with its series, or nowhere when
          * nobody knows where that is. Only files that came from another series cast that doubt: a file
-         * that stays never loses its row because others left.
+         * that stays never loses its row because others left, nor one that was only edited.
          */
         private fun releaseFilesInTakenFolders() {
             val taken = found.map { LooseSeries.physicalUri(it.uri) }.filterTo(HashSet()) { cameFromOthers(it) > stayed(it) && !hasHalfOfItsFiles(it) }
             for (placed in files) {
                 val row = documents[placed.uri] ?: continue
                 if (movedSeries[placed.series.uri]?.id == row.folderId) continue
-                if (row.folderId !in newPlaces && LooseSeries.physicalUri(placed.series.uri) !in taken) continue
+                val isDoubtful = LooseSeries.physicalUri(placed.series.uri) in taken && placed.content() == row.content()
+                if (row.folderId !in newPlaces && !isDoubtful) continue
                 documents -= placed.uri
                 open += placed
                 addVacant(row, placeUri = null)

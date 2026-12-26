@@ -210,6 +210,18 @@ class MovePlanTest {
         }
     }
 
+    @Test
+    fun `chapter replaced by a new version goes on when one of another series arrives`() {
+        val result = Rescan(
+            mapOf("S" to mapOf("1.pdf" to "old"), "Other" to chapters(3)),
+            mapOf("S" to mapOf("1.pdf" to "new version", "2.pdf" to chapters(3).getValue("2.pdf")), "Other" to chapters(3).only(1, 3)),
+        )
+
+        assertEquals(emptySet<String>(), result.startedOver)
+        assertEquals(emptySet<String>(), result.lostProgress)
+        assertEquals(mapOf("Other/2.pdf" to "S/2.pdf"), result.files)
+    }
+
     /** Which file goes on, nobody can tell, but the folder still has what only this series had. */
     @Test
     fun `series whose files were renamed and copied elsewhere is the same`() {

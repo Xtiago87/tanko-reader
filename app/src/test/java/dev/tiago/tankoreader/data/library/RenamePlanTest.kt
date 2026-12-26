@@ -151,6 +151,16 @@ class RenamePlanTest {
         assertEquals(mapOf("1.pdf" to "2.pdf", "2.pdf" to "1.pdf"), plan.moves)
     }
 
+    /** The content of the one that had the name is not needed to know that this is another file. */
+    @Test
+    fun `renamed file goes on in the name of one that was never read`() {
+        val folder = folders("S")
+        val documents = listOf(indexed(1, folder[0], Pdf("1.pdf", "first", 10), fingerprint = null), indexed(2, folder[0], Pdf("2.pdf", "second", 20)))
+        val disk = arrayOf(Pdf("1.pdf", "second", 20), Pdf("3.pdf", "first", 10))
+
+        assertEquals(mapOf("2.pdf" to "1.pdf"), plan(folder, documents, listOf(series("S", *disk)), *disk).moves)
+    }
+
     @Test
     fun `file renamed over another one replaces it`() {
         val plan = rescan(listOf(Pdf("1.pdf", "first", 10), Pdf("2.pdf", "second", 20)), Pdf("2.pdf", "first", 10))
