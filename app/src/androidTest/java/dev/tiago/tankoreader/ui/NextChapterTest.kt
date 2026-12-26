@@ -212,6 +212,37 @@ class NextChapterTest {
         return place
     }
 
+    // Issue #97, item 2: the owner decided on 2026-12-26 that reaching the last page finishes the chapter, even if it fails.
+
+    @Test
+    fun aChapterWhoseLastPageFailsCountsAsRead() {
+        openTheChapterWithABrokenLastPage(ReadingMode.PAGED)
+        swipeLeft()
+        assertTheBrokenLastPageCountsAsRead()
+    }
+
+    @Test
+    fun aChapterWhoseLastPageFailsCountsAsReadInVerticalMode() {
+        openTheChapterWithABrokenLastPage(ReadingMode.VERTICAL)
+        repeat(4) { swipeUp() }
+        assertTheBrokenLastPageCountsAsRead()
+    }
+
+    private fun openTheChapterWithABrokenLastPage(mode: ReadingMode) {
+        add("bomba-bytes.cbz", "Cap 01.cbz")
+        scan()
+        runBlocking { app.readingSettings().setMode(documents().single().folderId, mode) }
+        openChapter("Cap 01")
+        assertNull("not read yet", savedPage("Cap 01.cbz"))
+    }
+
+    private fun assertTheBrokenLastPageCountsAsRead() {
+        waitForText(context.getString(R.string.reader_page_error))
+        waitUntil { savedPage("Cap 01.cbz") == 1 }
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForText(context.getString(R.string.series_chapter_read))
+    }
+
     private fun add(fixture: String, name: String) {
         val file = Fixtures.copy(fixture, File(series, name))
         // Its own content, so no chapter looks like another one renamed. Not in a comic, which could break.
