@@ -1,6 +1,6 @@
 # Fase 6 — v0.2.0 · Quadrinhos
 
-**Na main, aguardando ensaio e publicação.** Claude Code (Opus 5.6) implementou as mudanças do app e fez o QA em chats separados. Codex fez a revisão e escreveu o diário.
+**Na main, aguardando ensaio e publicação.** Claude Code (Opus 5.6) implementou e fez o QA em chats separados. Codex revisou as mudanças do app e escreveu o diário.
 
 ## O que entrou
 
@@ -13,6 +13,6 @@
 
 Em [#92](https://github.com/Xtiago87/tanko-reader/pull/92), a revisão encontrou um caso em que falta de espaço parecia corrupção e impedia tentar gerar a capa de novo. Em [#96](https://github.com/Xtiago87/tanko-reader/pull/96), o cálculo de memória ignorava que as janelas antiga e nova do RAR podiam coexistir durante a cópia. Ambos foram corrigidos.
 
-O QA em celular e tablet emulados registrou dois limites sem bloquear os PRs. No [tablet](artefatos/qa/pr-92/tablet-01-biblioteca.png), “Quadrinhos” ficou truncado até com fonte 1,0 ([#92](https://github.com/Xtiago87/tanko-reader/pull/92)). Nos [testes de erro](artefatos/qa/pr-96/), chegar à última página com falha marcou o capítulo como lido ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)).
+O QA registrou dois casos para a v0.2.1. No [tablet](artefatos/qa/pr-92/tablet-01-biblioteca.png), “Quadrinhos” ficou cortado até com fonte 1,0 ([#90](https://github.com/Xtiago87/tanko-reader/issues/90)). Nos [testes de erro](artefatos/qa/pr-96/), o capítulo ficou marcado como lido mesmo com falha na última página ([#97](https://github.com/Xtiago87/tanko-reader/issues/97)).
 
 O [#98](https://github.com/Xtiago87/tanko-reader/pull/98) preparou a versão 0.2.0 (código 2). Faltam o ensaio com `publicar=false`, o teste do dono por cima da v0.1.0 com CBR e CB7 reais e a tag.

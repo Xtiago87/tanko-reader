@@ -112,7 +112,7 @@ Abra o PR com o label `diario`, "Closes #<ISSUE>" e a seção "## Registro" pree
 
 ```
 
-PR de diário não precisa de Revisor.
+PR de diário também passa pelo Revisor.
 
 ### QA visual — roda em PRs que mexem em tela (troque `<N>`)
 

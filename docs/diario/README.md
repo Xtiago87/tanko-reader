@@ -16,7 +16,7 @@ docs/diario/
   README.md          -> linha do tempo do projeto + índice (este arquivo)
   fase-N-<nome>.md   -> página curta por versão
   decisoes.md        -> decisões no formato curto: contexto, opções, escolha, motivo
-  estudo-orca.md     -> o que funcionou, atritos, dicas e números sobre o uso do Orca
+  estudo-orca.md     -> só aprendizados novos sobre o Orca
   artefatos/         -> prints e anexos por fase
 ```
 

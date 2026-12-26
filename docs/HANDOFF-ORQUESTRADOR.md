@@ -19,7 +19,7 @@ Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o qu
 - **Repo (público):** https://github.com/Xtiago87/tanko-reader
 - **Stack:** Kotlin + Jetpack Compose + Material 3 (tema AMOLED próprio), Hilt, Room, DataStore, PdfRenderer do sistema, Commons Compress, XZ for Java e junrar. minSdk 26, targetSdk 37. Pacote `dev.tiago.tankoreader`.
 - **Fonte da verdade:** `AGENTS.md` na raiz (escopo, stack, regras de pastas §4, leitor §5, design §6, qualidade §7, diário §9).
-- **Outros docs:** `docs/PROMPTS-ORCA.md` (prompts por fase), `docs/fase-4-contratos.md` (mapa de donos e decisões de produto 1–10), `docs/design/` (mockups HTML e `design-tokens.md` aprovados), `docs/diario/` (diário do projeto).
+- **Outros docs:** `docs/PROMPTS-ORCA.md` (prompts por fase), `docs/fase-4-contratos.md` (mapa de donos e decisões de produto 1–11), `docs/design/` (mockups HTML e `design-tokens.md` aprovados), `docs/diario/` (diário do projeto).
 - **Distribuição:** só APK nas Releases do GitHub (nada de Play Store). Tag `v*` dispara `release.yml`, que gera APK assinado.
 - O projeto também é um **estudo da ferramenta Orca** (ADE com agentes em worktrees paralelos).
 
@@ -30,7 +30,7 @@ Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados
 | Papel | Plataforma | Como trabalhar |
 |---|---|---|
 | Trabalhador | Claude | Salva prints só quando a tela muda. |
-| Revisor | Codex | Sempre outro agente em sessão separada. O autor nunca revisa o próprio PR. Um “aprovado” da mesma sessão não conta. |
+| Revisor | Codex; Claude quando o autor é o Codex | Outro agente em sessão separada. O autor nunca revisa o próprio PR. |
 | QA visual | Claude | Relatório detalhado, um PR por vez no emulador. |
 | Cronista | Codex | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
 | Tarefas baratas (issues e documentação) | Codex | Respeitar a exclusividade do Cronista no diário. |
@@ -102,7 +102,7 @@ Quando terminar, me passe o link da execução para conferirmos o resultado e o 
 
 Depois do ensaio verde, peça ao dono que instale o APK de `TankoReader-release-test` **por cima da v0.1.0, sem desinstalar**, no celular e no tablet. Conferir biblioteca e progresso, abrir PDF, CBR e CB7 reais em cada aparelho. Só após a aprovação do dono, criar a tag `v0.2.0` no commit ensaiado.
 
-Planejamento nos milestones [v0.2.1](https://github.com/Xtiago87/tanko-reader/milestone/4) e [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5).
+[Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) ([#79](https://github.com/Xtiago87/tanko-reader/issues/79) aberta), [v0.2.1](https://github.com/Xtiago87/tanko-reader/milestone/4) e [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5).
 
 ## 7. Decisões de produto já tomadas (resumo)
-Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–10) e `docs/diario/decisoes.md`.
+Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–11) e `docs/diario/decisoes.md`.
