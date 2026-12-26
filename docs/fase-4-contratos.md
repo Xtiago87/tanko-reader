@@ -84,9 +84,10 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
     - Implementação: `data/library/RenameMatcher.kt`.
 12. **Pastas e arquivos movidos** (issue #83; cópia decidida pelo Tiago em 26/12): vale a mesma prova da decisão 11, tamanho e impressão digital. Só se compara o que **sumiu** com o que **apareceu** na mesma varredura. Na dúvida, começa do zero: é pior dar o progresso ao arquivo errado do que perdê-lo.
     - **Série em outra pasta** (ela ou um agrupador foi renomeado ou movido): mantém o progresso de cada capítulo, o "continuar lendo" e as configurações próprias quando mais da metade dos arquivos dela está na pasta nova, eles são mais da metade dessa pasta e nenhum outro par de pastas diz o mesmo. A pasta antiga não pode ter ficado com a série, nem a nova ser de outra série que continua lá.
-    - **Um arquivo em outra série:** leva só o próprio progresso, e apenas se o conteúdo dele sumiu de um único lugar e está em um único lugar. As configurações da série de destino não mudam.
-    - **Cópia com a original no lugar:** começa do zero, e a original não muda.
-    - **Entre duas pastas raiz:** igual, quando as duas são lidas na mesma varredura (ao abrir o app, ao voltar para ele ou em "Procurar arquivos novos"). Todas as raízes são listadas antes e gravadas juntas. A que não pôde ser lida fica de fora, como está.
+    - **Um arquivo em outra série:** leva só o próprio progresso, e apenas se o conteúdo dele sumiu de um único lugar e está em um único lugar, em todas as raízes. As configurações da série de destino não mudam.
+    - **Cópia com a original no lugar:** começa do zero, e a original não muda. **Cópia e original movida na mesma varredura:** há dois destinos possíveis, e nenhum herda. Vale também para o arquivo renomeado na própria pasta (decisão 11) quando uma cópia dele aparece em outra pasta.
+    - **Entre duas pastas raiz:** igual, quando as duas são lidas na mesma varredura (ao abrir o app, ao voltar para ele ou em "Procurar arquivos novos"). Toda varredura lista todas as raízes antes, compara como uma biblioteca só e grava tudo junto; o pedido de uma raiz só muda qual delas a tela mostra como "lendo". A que não pôde ser lida fica de fora, como está.
+    - **Listagem incompleta** (o provedor avisa que ainda está carregando ou que houve erro): a varredura espera até 5 s por raiz. Se continuar incompleta e faltar algo que a biblioteca tem, a raiz fica como está até a próxima varredura, sem ser marcada como inacessível. Se não faltar nada, só acrescenta o que veio.
     - Implementação: `data/library/RenameMatcher.kt` e `RoomLibraryScanner.scanRoots`.
 
 ## Ordem de merge sugerida
