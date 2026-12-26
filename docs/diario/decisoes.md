@@ -461,3 +461,35 @@ Formato curto: contexto, opções, escolha, motivo, link. As entradas mais novas
 - **Escolha:** (b), em `scripts/verify-apk.sh`, usado pelo Release e por um passo novo do CI dos PRs, que roda no APK de debug com o certificado de debug. Mais o `workflow_dispatch` com `publicar` (padrão `false`), que assina com a chave oficial, confere e só envia o artefato `TankoReader-release-test`.
 - **Motivo:** a expressão ancorada depende do formato do prefixo (Registro do #69). O runner do CI testa no Linux sem expor a chave oficial no PR. O modo de teste tira a tag do ciclo de tentativa e erro.
 - **Link:** [PR #69](https://github.com/Xtiago87/tanko-reader/pull/69), runs [50520908262](https://github.com/Xtiago87/tanko-reader/actions/runs/50520908262) (falha) e [50521978248](https://github.com/Xtiago87/tanko-reader/actions/runs/50521978248) (teste verde).
+
+## D-052 — Licença do projeto
+
+O repositório adota Apache-2.0. Para manter a distribuição compatível, ficam de fora dependências GPL ou com licença incompatível ([#87](https://github.com/Xtiago87/tanko-reader/pull/87)).
+
+## D-053 — CBZ, CB7 e CBT
+
+Apache Commons Compress e XZ for Java leem ZIP, 7z e TAR atrás de `PageRenderer`, preservando o leitor de PDF e suas regras ([#92](https://github.com/Xtiago87/tanko-reader/pull/92)).
+
+## D-054 — CBR somente para leitura
+
+O dono aceitou a licença UnRAR do junrar para abrir RAR. O código do junrar nunca pode ser usado para compactar RAR ([#87](https://github.com/Xtiago87/tanko-reader/pull/87), [#96](https://github.com/Xtiago87/tanko-reader/pull/96)).
+
+## D-055 — Dois PRs para quadrinhos
+
+A [#72](https://github.com/Xtiago87/tanko-reader/issues/72) foi dividida em infraestrutura comum e três formatos ([#92](https://github.com/Xtiago87/tanko-reader/pull/92)), depois CBR ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)), isolando o tratamento específico de RAR.
+
+## D-056 — Progresso após renomear
+
+Na mesma pasta, tamanho e hash parcial já calculado permitem reconhecer o arquivo apesar da mudança de URI. Renomear ou mover pastas ficou para [#83](https://github.com/Xtiago87/tanko-reader/issues/83) ([#82](https://github.com/Xtiago87/tanko-reader/pull/82)).
+
+## D-057 — EPUB na v0.3.0
+
+A v0.2.0 cobre quadrinhos que reutilizam o leitor de páginas. EPUB fica para a v0.3.0 ([#73](https://github.com/Xtiago87/tanko-reader/issues/73), [#87](https://github.com/Xtiago87/tanko-reader/pull/87)).
+
+## D-058 — Splash no Android 17
+
+O dono aceitou o fundo preto no tema claro na primeira abertura após atualizar com o app nos recentes. O sistema usa o tema do manifest e trocá-lo afetaria instalações novas ([#94](https://github.com/Xtiago87/tanko-reader/pull/94)).
+
+## D-059 — Fixtures de CBR
+
+O dono decidiu manter no repositório os CBR criados com o RAR de avaliação. São arquivos sintéticos de teste e ficam fora do APK ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)).
