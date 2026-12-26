@@ -227,6 +227,17 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `chapters with suffixes are listed before the decimal chapter`() {
+        val series = folder("Lâmina do Vento", FolderKind.SERIES)
+        listOf("Cap 11.pdf", "Cap 10.5.pdf", "Cap 10a.cbz", "Cap 10_extra.pdf", "Cap 10.pdf").forEach { doc(series, it) }
+
+        assertEquals(
+            listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11"),
+            index().series(series.id)!!.chapters.map { it.title },
+        )
+    }
+
+    @Test
     fun `series detail lists chapters with state and total pages`() {
         val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
         val arco = folder("Arco 1", FolderKind.SERIES, parent = capitaAurora)

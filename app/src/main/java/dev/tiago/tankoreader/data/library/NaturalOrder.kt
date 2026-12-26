@@ -17,6 +17,9 @@ import java.util.Locale
  * not know whether the name is a file or a folder: a folder whose name ends in ".pdf" (e.g.
  * "Extras.pdf") also loses that ending in its key and sorts as "Extras". Only the order changes;
  * the displayed name stays intact.
+ *
+ * What is attached to a number comes before its decimals (issue #59): Cap 10, Cap 10_extra,
+ * Cap 10a, Cap 10.5, Cap 11. The pages inside a comic do not follow this rule, see [pageKey].
  */
 object NaturalOrder {
 
@@ -30,7 +33,16 @@ object NaturalOrder {
         combiningMarks.replace(Normalizer.normalize(name.trim(), Normalizer.Form.NFD), "")
             .lowercase(Locale.ROOT)
 
-    fun sortKey(name: String): String {
+    /** Key of a file or folder of the library. A change here reaches `sort_key` on the next scan. */
+    fun sortKey(name: String): String = key(name, decimalPoint = AFTER_ANY_SUFFIX)
+
+    /**
+     * Key of a page inside a comic: decimals right after their integer (10, 10.5, 10_extra, 10a).
+     * Progress is saved as a page number, so changing this order would move the reader to another page.
+     */
+    fun pageKey(name: String): String = key(name, decimalPoint = '.')
+
+    private fun key(name: String, decimalPoint: Char): String {
         val normalized = normalize(DocumentFormats.withoutExtension(name.trim()))
         val key = StringBuilder(normalized.length + 8)
         var i = 0
@@ -43,6 +55,10 @@ object NaturalOrder {
                 key.append(digits.length.coerceAtMost(MAX_DIGITS).toString().padStart(2, '0'))
                 key.append(digits)
                 i = end
+                if (i + 1 < normalized.length && normalized[i] == '.' && normalized[i + 1] in '0'..'9') {
+                    key.append(decimalPoint)
+                    i++
+                }
             } else {
                 key.append(c)
                 i++
@@ -52,4 +68,10 @@ object NaturalOrder {
     }
 
     private const val MAX_DIGITS = 99
+
+    /**
+     * Sorts after the letters of every script. Not U+FFFF, which would sort last too: SQLite may
+     * read it back as another character, and every scan would then rewrite the row.
+     */
+    private const val AFTER_ANY_SUFFIX = '\uFFFD'
 }

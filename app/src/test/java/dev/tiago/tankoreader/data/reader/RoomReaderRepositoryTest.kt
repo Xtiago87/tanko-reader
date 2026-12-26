@@ -96,6 +96,22 @@ class RoomReaderRepositoryTest {
     }
 
     @Test
+    fun `next chapter goes through the suffixes before the decimal`() = runTest {
+        store.documents.clear()
+        val names = listOf("Cap 11.pdf", "Cap 10.5.pdf", "Cap 10a.cbz", "Cap 10_extra.pdf", "Cap 10.pdf")
+        names.forEachIndexed { i, name -> store.documents[300L + i] = document(id = 300L + i, name = name) }
+
+        val read = mutableListOf<String>()
+        var chapter = repository.loadDocument(304)
+        while (chapter != null) {
+            read += chapter.chapterTitle
+            chapter = chapter.next?.let { repository.loadDocument(it.documentId) }
+        }
+
+        assertEquals(listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11"), read)
+    }
+
+    @Test
     fun `loose PDFs are a series of their own, saved under the Avulsos URI`() = runTest {
         // Decision 7: "Avulsos" is a folder row "<parent>#avulsos" inside the group "Capitã Aurora".
         val looseUri = LooseSeries.uri("doc://Capitã Aurora")
