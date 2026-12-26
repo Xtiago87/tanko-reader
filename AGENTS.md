@@ -131,8 +131,7 @@ Performance (obrigatório):
 
 ## 9. Documentação do processo (o projeto também é um estudo do Orca)
 
-Tudo o que acontece no projeto é registrado em `docs/diario/` pelo **agente Cronista**: quais agentes rodaram,
-o que geraram, o que foi escolhido e por quê, revisões, problemas e aprendizados sobre o Orca.
+O **Cronista** escreve uma página curta por versão, com links para os PRs, mudanças, agentes, revisão, QA, resultado e limites conhecidos. Registra cada decisão nova em `decisoes.md` e só aprendizados novos em `estudo-orca.md`.
 
 Regras para **todos** os agentes (dão ao Cronista a matéria-prima):
 - Todo PR termina com uma seção `## Registro` contendo:
@@ -142,15 +141,15 @@ Regras para **todos** os agentes (dão ao Cronista a matéria-prima):
   - Artefatos gerados (arquivos, prints, números de benchmark)
   - Alternativas consideradas e por que foram descartadas
   - Problemas encontrados e como resolveu
-- Ao gerar algo visual (mockup, tela, tela de debug), salvar um print em `docs/diario/artefatos/<fase>/`.
+- O QA visual salva prints em `docs/diario/artefatos/qa/pr-N/`. O Trabalhador salva prints em `docs/diario/artefatos/<fase>/` só quando a tela muda.
 - **Só o Cronista edita `docs/diario/`.** Os outros agentes apenas adicionam prints em `artefatos/`.
 
 Estrutura do diário:
 ```
 docs/diario/
   README.md          -> linha do tempo do projeto + índice
-  fase-N-<nome>.md   -> narrativa de cada fase (agentes, artefatos, escolha, revisões, resultado)
+  fase-N-<nome>.md   -> página curta por versão
   decisoes.md        -> decisões no formato curto: contexto, opções, escolha, motivo
-  estudo-orca.md     -> o que funcionou, atritos, dicas e números sobre o uso do Orca
+  estudo-orca.md     -> só aprendizados novos sobre o Orca
   artefatos/         -> prints e anexos por fase
 ```
