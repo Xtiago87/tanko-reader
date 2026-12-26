@@ -61,6 +61,9 @@ class NextChapterTest {
     private var rootId = 0L
     private lateinit var activity: ActivityScenario<MainActivity>
 
+    /** Compose time of the end of the tap that opened a chapter. */
+    private var tappedAt = 0L
+
     @Before
     fun setUp() {
         disk.deleteRecursively()
@@ -173,11 +176,15 @@ class NextChapterTest {
 
     // Issue #97, item 1: "Pular para" while the error screen is still coming in.
 
+    /** The chapter was tapped on the list a moment ago, elsewhere on the screen: not a double tap. */
     @Test
     fun skippingWorksAsSoonAsTheButtonAppears() {
-        openTheFirstOfTwoBrokenChapters()
+        val onTheList = openTheFirstOfTwoBrokenChapters()
+        val openedAt = compose.mainClock.currentTime
 
-        tapNow(skip("cap. 03"))
+        val onTheButton = tapNow(skip("cap. 03"))
+        assertTrue("as quick as a double tap", openedAt - tappedAt < DOUBLE_TAP_MS)
+        assertTrue("elsewhere", (onTheButton - onTheList).getDistance() > 48 * context.resources.displayMetrics.density)
         settle()
 
         waitForText(skip("cap. 04"))
@@ -201,8 +208,42 @@ class NextChapterTest {
         turnTo(1, "Cap 04.pdf")
     }
 
-    /** Leaves the clock stopped on the first frames of the error screen of Cap 02. Cap 03 is broken too. */
-    private fun openTheFirstOfTwoBrokenChapters() {
+    /** The button of the error screen comes in right under the finger that is double tapping the list. */
+    @Test
+    fun aDoubleTapOnTheListDoesNotSkipTheChapterItOpens() {
+        val chapters = (10..40).toList()
+        for (chapter in chapters) File(series, "Cap $chapter.pdf").writeBytes(ByteArray(2_000) { chapter.toByte() })
+        fun shownSkip() = chapters.firstOrNull { isShown(skip("cap. $it")) }
+        scan()
+        openSeries()
+        click("Cap 10")
+        waitForText(skip("cap. 11"))
+        settle()
+        val button = compose.onAllNodesWithText(skip("cap. 11")).fetchSemanticsNodes().first().boundsInRoot.center
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Cap 10")
+        settle()
+        compose.mainClock.autoAdvance = false
+
+        compose.onRoot().performTouchInput { click(button) }
+        tappedAt = compose.mainClock.currentTime
+        framesUntil { shownSkip() != null }
+        val offered = shownSkip()!!
+        assertTrue("as quick as a double tap", compose.mainClock.currentTime - tappedAt < DOUBLE_TAP_MS)
+        compose.onRoot().performTouchInput { click(button) }
+        settle()
+
+        assertEquals("still on the chapter tapped", offered, shownSkip())
+        // A later tap in the same place is a new one.
+        compose.onRoot().performTouchInput { click(button) }
+        waitForText(skip("cap. ${offered + 1}"))
+    }
+
+    /**
+     * Leaves the clock stopped on the first frames of the error screen of Cap 02, just tapped on the
+     * list; tells where. Cap 03 is broken too.
+     */
+    private fun openTheFirstOfTwoBrokenChapters(): Offset {
         for (chapter in listOf(1, 4)) add("Mangá/Lâmina do Vento/Cap 02.pdf", "Cap 0$chapter.pdf")
         for (chapter in 2..3) File(series, "Cap 0$chapter.pdf").writeBytes(ByteArray(2_000) { chapter.toByte() })
         scan()
@@ -210,10 +251,10 @@ class NextChapterTest {
         waitForText("Cap 02")
         settle()
         compose.mainClock.autoAdvance = false
-        compose.onAllNodesWithText("Cap 02").onFirst().performClick()
-        // More than a double tap after the tap that opened the chapter, less than the 700 ms the screen takes to come in.
-        frames(25)
+        val place = tapNow("Cap 02")
+        tappedAt = compose.mainClock.currentTime
         framesUntil { isShown(skip("cap. 03")) }
+        return place
     }
 
     /** Taps [text] without waiting for any animation, and tells where. */
@@ -399,5 +440,6 @@ class NextChapterTest {
     private companion object {
         const val SERIES = "Lua de Sal"
         const val LAST_PAGE = 5
+        const val DOUBLE_TAP_MS = 300L
     }
 }
