@@ -267,6 +267,136 @@ class MoveScanTest {
         assertNothingLeftBehind()
     }
 
+    // A name that something else took
+
+    /** Codex, PR #107: a new first arc, and the others one number up. */
+    @Test
+    fun aNewArcBeforeTheOthersLeavesEachOneItsOwn() = runBlocking<Unit> {
+        val group = File(hq, "Capitã Aurora")
+        for (n in 1..3) move(File(manga, "Lâmina do Vento/Cap 0$n.pdf"), File(group, "Arco 2/Vol $n.pdf"))
+        scan()
+        read("Arco 1", "Vol 1.pdf", page = 1)
+        read("Arco 2", "Vol 1.pdf", page = 4)
+        customize("Arco 2")
+
+        move(File(group, "Arco 2"), File(group, "Arco 3"))
+        move(File(group, "Arco 1"), File(group, "Arco 2"))
+        Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(group, "Arco 1/Vol 1.pdf"))
+        scan()
+
+        val arcs = listOf("Arco 1", "Arco 2", "Arco 3")
+        assertEquals(
+            listOf(ChapterState.Unread, ChapterState.Reading(1, PAGES), ChapterState.Reading(4, PAGES)) to listOf(ReadingSettings(), ReadingSettings(), CUSTOM),
+            arcs.map { states(it)["Vol 1.pdf"] } to arcs.map { settingsOf(it) },
+        )
+        assertNothingLeftBehind()
+    }
+
+    @Test
+    fun aNewChapterBeforeTheOthersLeavesEachOneItsOwn() = runBlocking<Unit> {
+        val series = File(manga, "Lâmina do Vento")
+        read("Lâmina do Vento", "Cap 01.pdf", page = 1)
+        read("Lâmina do Vento", "Cap 02.pdf", page = 4)
+
+        move(File(series, "Cap 03.pdf"), File(series, "Cap 04.pdf"))
+        move(File(series, "Cap 02.pdf"), File(series, "Cap 03.pdf"))
+        move(File(series, "Cap 01.pdf"), File(series, "Cap 02.pdf"))
+        Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(series, "Cap 01.pdf"))
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Unread, ChapterState.Reading(1, PAGES), ChapterState.Reading(4, PAGES)),
+            (1..3).map { states("Lâmina do Vento")["Cap 0$it.pdf"] },
+        )
+        assertNothingLeftBehind()
+    }
+
+    @Test
+    fun aFileMovedAwayTakesItsProgressFromTheOneInItsPlace() = runBlocking<Unit> {
+        val file = File(manga, "Lâmina do Vento/Cap 02.pdf")
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        customize("Lâmina do Vento")
+
+        move(file, File(manga, "Maré de Papel/Extra.pdf"))
+        Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", file)
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Unread, ChapterState.Reading(3, PAGES)),
+            listOf(states("Lâmina do Vento")["Cap 02.pdf"], states("Maré de Papel")["Extra.pdf"]),
+        )
+        assertEquals(listOf(CUSTOM, ReadingSettings()), listOf(settingsOf("Lâmina do Vento"), settingsOf("Maré de Papel")))
+        assertNothingLeftBehind()
+    }
+
+    /** Codex, PR #107: the copy is of another series, which stays. */
+    @Test
+    fun aCopyInTheOldPlaceOfARenamedSeriesTakesNothing() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        customize("Lâmina do Vento")
+
+        move(File(manga, "Lâmina do Vento"), File(manga, "Movida"))
+        File(hq, "Capitã Aurora/Arco 1").copyRecursively(File(manga, "Lâmina do Vento"))
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Movida")["Cap 02.pdf"])
+        assertTrue(states("Lâmina do Vento").values.all { it == ChapterState.Unread })
+        assertEquals("Movida, Lâmina", listOf(CUSTOM, ReadingSettings()), listOf(settingsOf("Movida"), settingsOf("Lâmina do Vento")))
+        assertNothingLeftBehind()
+    }
+
+    @Test
+    fun aSeriesWithEveryFileReplacedByANewVersionIsTheSame() = runBlocking<Unit> {
+        customize("Lâmina do Vento")
+        val id = folder("Lâmina do Vento").id
+        File(manga, "Lâmina do Vento").listFiles()!!.forEach { Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", it) }
+        scan()
+
+        assertEquals(id, folder("Lâmina do Vento").id)
+        assertEquals(CUSTOM, settingsOf("Lâmina do Vento"))
+    }
+
+    /** Codex, PR #107: the same file was in both, and what is there now may be any of the two. */
+    @Test
+    fun aFileThatMayComeFromTwoSeriesStartsOver() = runBlocking<Unit> {
+        val a = File(manga, "A")
+        val b = File(manga, "B")
+        Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(a, "Um.pdf"))
+        Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(b, "Dois.pdf"))
+        for (n in 1..2) Fixtures.copy("Mangá/Lâmina do Vento/Cap 0$n.pdf", File(b, "Cap 0$n.pdf"))
+        scan()
+        read("A", "Um.pdf", page = 1)
+        read("B", "Dois.pdf", page = 4)
+        customize("B")
+
+        assertTrue(b.deleteRecursively())
+        move(a, b)
+        scan()
+
+        assertEquals(ChapterState.Unread to ReadingSettings(), states("B")["Um.pdf"] to settingsOf("B"))
+    }
+
+    /** The same with a file at the same name, and with a copy of the series that left staying in another root. */
+    @Test
+    fun aFileSharedByRenumberedFoldersStartsOverWhenOneOfThemHasACopy() = runBlocking<Unit> {
+        val group = File(hq, "Capitã Aurora")
+        for (n in 1..3) Fixtures.copy("Mangá/Lâmina do Vento/Cap 0$n.pdf", File(group, "Arco 2/Vol $n.pdf"))
+        for (arc in 1..2) Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(group, "Arco $arc/Shared.pdf")).setLastModified(1_000_000_000_000)
+        scan()
+        read("Arco 1", "Shared.pdf", page = 1)
+        read("Arco 2", "Shared.pdf", page = 4)
+        customize("Arco 2")
+
+        move(File(group, "Arco 2"), File(group, "Arco 3"))
+        move(File(group, "Arco 1"), File(group, "Arco 2"))
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Unread, ChapterState.Unread) to listOf(ReadingSettings(), ReadingSettings()),
+            listOf("Arco 2", "Arco 3").let { arcs -> arcs.map { states(it)["Shared.pdf"] } to arcs.map { settingsOf(it) } },
+        )
+    }
+
     // 2. One file to another series
 
     @Test
