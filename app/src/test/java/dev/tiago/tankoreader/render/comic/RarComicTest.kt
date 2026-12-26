@@ -36,6 +36,11 @@ class RarComicTest {
     @get:Rule val timeout: Timeout = Timeout.seconds(60)
 
     private val cache get() = File(folder.root, "cache")
+    private var opened = 0
+
+    /** One for each file, as in the app: the thread of a closed one may still be about to delete its folder. */
+    private fun newCache() = File(cache, "${++opened}")
+
     private val anyDisk = DiskReserve(0) { Long.MAX_VALUE }
     private val limits = ComicLimits(maxDecoderBytes = 96L shl 20)
 
@@ -43,7 +48,7 @@ class RarComicTest {
         checkNotNull(javaClass.classLoader!!.getResourceAsStream(path)) { path }.use { it.readBytes() }
 
     private fun open(bytes: ByteArray, limits: ComicLimits = this.limits, disk: DiskReserve = anyDisk): ComicPages =
-        runBlocking { ComicPages.open(SeekableInMemoryByteChannel(bytes), ArchiveFormat.RAR, cache, disk, limits) }
+        runBlocking { ComicPages.open(SeekableInMemoryByteChannel(bytes), ArchiveFormat.RAR, newCache(), disk, limits) }
 
     private fun ComicPages.page(index: Int): ByteArray = runBlocking {
         prepare(index)
@@ -421,7 +426,7 @@ class RarComicTest {
             override fun read(destination: ByteBuffer): Int = memory.read(destination).also { last = maxOf(last, memory.position()) }
         }
         assertThrows(PageRendererException.Corrupted::class.java) {
-            runBlocking { ComicPages.open(channel, ArchiveFormat.RAR, cache, anyDisk, limits.copy(maxEntries = 1_000)) }
+            runBlocking { ComicPages.open(channel, ArchiveFormat.RAR, newCache(), anyDisk, limits.copy(maxEntries = 1_000)) }
         }
         assertTrue("$last of ${bytes.size}", last < bytes.size / 4)
         assertTrue(!channel.isOpen)
@@ -476,7 +481,7 @@ class RarComicTest {
     fun `cancelling while a solid rar opens does not wait for it, and leaves nothing behind`() = runBlocking {
         for (path in SOLID) {
             val channel = SlowChannel(bytes(path))
-            val opening = async(Dispatchers.IO) { ComicPages.open(channel, ArchiveFormat.RAR, cache, anyDisk, limits) }
+            val opening = async(Dispatchers.IO) { ComicPages.open(channel, ArchiveFormat.RAR, newCache(), anyDisk, limits) }
             assertTrue(channel.reached.await(5, TimeUnit.SECONDS))
             withTimeout(5_000) { opening.cancelAndJoin() }
             channel.go.countDown()
@@ -489,7 +494,7 @@ class RarComicTest {
     @Test
     fun `closing stops the unpacking in the middle of an entry`() = runBlocking {
         val channel = SeekableInMemoryByteChannel(bytes("demorado.cbr"))
-        val pages = ComicPages.open(channel, ArchiveFormat.RAR, cache, anyDisk, limits)
+        val pages = ComicPages.open(channel, ArchiveFormat.RAR, newCache(), anyDisk, limits)
         delay(50)
         assertTrue(channel.isOpen)
         pages.close()
@@ -502,7 +507,7 @@ class RarComicTest {
         for (name in listOf("senha.cbr", "senha-nomes.cbr", "parte1.cbr", "truncado.cbr", "dicionario.cbr", "texto-128mb-rar4.cbr")) {
             val channel = SeekableInMemoryByteChannel(bytes(name))
             assertThrows(name, PageRendererException::class.java) {
-                runBlocking { ComicPages.open(channel, ArchiveFormat.RAR, cache, anyDisk, limits) }
+                runBlocking { ComicPages.open(channel, ArchiveFormat.RAR, newCache(), anyDisk, limits) }
             }
             val deadline = System.nanoTime() + 5_000_000_000
             while (channel.isOpen && System.nanoTime() < deadline) Thread.sleep(5)
