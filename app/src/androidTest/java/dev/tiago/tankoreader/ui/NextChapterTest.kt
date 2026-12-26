@@ -243,6 +243,26 @@ class NextChapterTest {
         waitForText(context.getString(R.string.series_chapter_read))
     }
 
+    // Issue #91: a chapter shorter than the screen, in vertical mode.
+
+    /** The card is on screen from the start: it says what is next, and opens it only once the user scrolls to it. */
+    @Test
+    fun aChapterShorterThanTheScreenWaitsForTheUserInVerticalMode() {
+        for (chapter in 1..2) add("Quadrinhos/Brisa Curta/Cap 0$chapter.pdf", "Cap 0$chapter.pdf")
+        scan()
+        runBlocking { app.readingSettings().setMode(documents().first().folderId, ReadingMode.VERTICAL) }
+        openChapter("Cap 01")
+        val reads = timesRead("Cap 02.pdf")
+        waitForText(card("cap. 02"))
+        repeat(3) { settle() }
+        assertEquals("nobody touched it", reads, timesRead("Cap 02.pdf"))
+
+        repeat(3) { compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.05f, durationMillis = 100) } }
+
+        waitUntil { timesRead("Cap 02.pdf") > reads && !isShown(card("cap. 02")) }
+        waitUntil { savedPage("Cap 01.pdf") == 0 }
+    }
+
     private fun add(fixture: String, name: String) {
         val file = Fixtures.copy(fixture, File(series, name))
         // Its own content, so no chapter looks like another one renamed. Not in a comic, which could break.
