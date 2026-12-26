@@ -280,6 +280,34 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `three volumes and a loose file - the header counts three, the progress all four`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = series("Arco 1", parent = capitaAurora, chapters = 3, prefix = "Vol")
+        val loose = folder("Avulsos", FolderKind.SERIES, parent = capitaAurora, uri = LooseSeries.uri("f/Capitã Aurora"))
+        doc(loose, "Especial.pdf")
+        repeat(3) { read(arco, it, page = 9, at = 10L + it) }
+
+        val volumesRead = index().group(capitaAurora.id)!!
+        assertEquals(3, volumesRead.summary.documentCount)
+        assertEquals(3, volumesRead.summary.readCount)
+        assertEquals(0.75f, volumesRead.summary.fraction)
+        assertEquals(SeriesStatus.READING, volumesRead.summary.status)
+
+        read(loose, 0, page = 9, at = 20)
+
+        val allRead = index().group(capitaAurora.id)!!
+        assertEquals(1, allRead.summary.childCount)
+        assertEquals(3, allRead.summary.documentCount)
+        assertEquals(4, allRead.summary.readCount)
+        assertEquals(1f, allRead.summary.fraction)
+        assertEquals(SeriesStatus.COMPLETED, allRead.summary.status)
+        for (child in allRead.children) {
+            val summary = (child as LibraryItem.Series).summary
+            assertTrue(summary.name, summary.readCount <= summary.chapterCount)
+        }
+    }
+
+    @Test
     fun `series detail lists chapters with state and total pages`() {
         val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
         val arco = folder("Arco 1", FolderKind.SERIES, parent = capitaAurora)

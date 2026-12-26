@@ -108,8 +108,8 @@ internal object LibrarySampleData {
     val capitaAurora = GroupSummary(
         folderId = CAPITA_AURORA_ID,
         name = "Capitã Aurora",
-        childCount = 5,
-        documentCount = 26,
+        childCount = 4,
+        documentCount = 24,
         coverSeriesIds = listOf(212, 213, 214),
         readCount = 10,
         fraction = 10f / 26,
