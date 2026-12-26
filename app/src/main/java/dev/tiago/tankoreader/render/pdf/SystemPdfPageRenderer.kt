@@ -42,18 +42,14 @@ class SystemPdfPageRenderer @Inject constructor(
                 val renderer = try {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) PdfCheckProvider.check(context, fd)
                     PdfRenderer(fd)
-                } catch (e: SecurityException) {
+                } catch (e: Throwable) {
                     fd.close()
-                    throw PageRendererException.PasswordProtected(e)
-                } catch (e: IOException) {
-                    fd.close()
-                    throw PageRendererException.Corrupted(e)
-                } catch (e: IllegalArgumentException) {
-                    fd.close()
-                    throw PageRendererException.Corrupted(e)
-                } catch (e: OutOfMemoryError) {
-                    fd.close()
-                    throw PageRendererException.OutOfMemory(e)
+                    throw when (e) {
+                        is SecurityException -> PageRendererException.PasswordProtected(e)
+                        is IOException, is IllegalArgumentException -> PageRendererException.Corrupted(e)
+                        is OutOfMemoryError -> PageRendererException.OutOfMemory(e)
+                        else -> e
+                    }
                 }
                 SystemPdfDocument(renderer, fd, dispatcher).also { created = it }
             }

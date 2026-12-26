@@ -1,8 +1,10 @@
 package dev.tiago.tankoreader.render
 
+import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
@@ -104,6 +106,40 @@ class SystemPdfPageRendererTest {
         }
     }
 
+    /** A check that fails says nothing about the file: a good one is not reported as corrupted or locked. */
+    @Test
+    fun aGoodFileIsNotBlamedWhenTheCheckFails() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val good = SyntheticPdf.create(File(context.cacheDir, "good-unchecked.pdf"), pages = 1)
+        for (check in listOf("dies", "refuses", "missing")) {
+            assertUnreadable(check, openFailure(good, rendererCheckedBy(check)))
+            assertEquals(check, 0, openDescriptors(good))
+        }
+        assertNull(openFailure(good))
+    }
+
+    @Test
+    fun runningOutOfMemoryInTheCheckIsReportedAsOutOfMemory() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val good = SyntheticPdf.create(File(context.cacheDir, "good-no-memory.pdf"), pages = 1)
+        val failure = openFailure(good, rendererCheckedBy("outofmemory"))
+        assertTrue("$failure", failure is PageRendererException.OutOfMemory)
+        assertEquals(0, openDescriptors(good))
+    }
+
+    /** A renderer whose PDFs are checked by one of [dev.tiago.tankoreader.testing.FailingPdfChecks]. */
+    private fun rendererCheckedBy(name: String) = SystemPdfPageRenderer(
+        object : ContextWrapper(context) {
+            override fun getPackageName() = name
+        },
+    )
+
+    private fun assertUnreadable(check: String, failure: Throwable?) =
+        assertTrue("$check: $failure", failure is PageRendererException.Unreadable)
+
+    private fun openDescriptors(file: File) = File("/proc/self/fd").listFiles().orEmpty()
+        .count { runCatching { Os.readlink(it.path) }.getOrNull() == file.canonicalPath }
+
     /** On Android 8 PDFs are checked in another process, which also runs TankoReaderApp.onCreate. */
     @Test
     fun checkingAPdfKeepsTheTemporaryPagesOfAnOpenComic() = runBlocking {
@@ -124,7 +160,7 @@ class SystemPdfPageRendererTest {
         }
     }
 
-    private suspend fun openFailure(file: File): Throwable? =
+    private suspend fun openFailure(file: File, renderer: PageRenderer = this.renderer): Throwable? =
         runCatching { renderer.open(Uri.fromFile(file)).close() }.exceptionOrNull()
 
     private suspend fun assertGoodFileOpens() {

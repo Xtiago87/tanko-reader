@@ -7,10 +7,12 @@ import android.database.Cursor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
-import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.RemoteException
+import android.util.Log
 import androidx.core.net.toUri
+import dev.tiago.tankoreader.render.PageRendererException
 import java.io.IOException
 
 /**
@@ -39,6 +41,8 @@ class PdfCheckProvider : ContentProvider() {
                 RESULT_PASSWORD
             } catch (_: Exception) {
                 RESULT_CORRUPTED
+            } catch (_: OutOfMemoryError) {
+                RESULT_OUT_OF_MEMORY
             }
         }
         return Bundle().apply {
@@ -59,39 +63,47 @@ class PdfCheckProvider : ContentProvider() {
         var isCheckProcess = false
             private set
 
+        private const val TAG = "PdfCheck"
         private const val KEY_FILE = "file"
         private const val KEY_RESULT = "result"
         private const val KEY_PID = "pid"
         private const val RESULT_OK = 0
         private const val RESULT_PASSWORD = 1
         private const val RESULT_CORRUPTED = 2
+        private const val RESULT_OUT_OF_MEMORY = 3
         private const val MAX_ATTEMPTS = 3
 
         /**
-         * Throws what PdfRenderer would throw for [fd], leaving the engine of this process intact.
+         * Throws what PdfRenderer would throw for [fd], leaving the engine of this process intact, or
+         * [PageRendererException.Unreadable] if the check itself failed: that says nothing about the file.
          * Blocking. One file at a time: a failure spoils the check process for any other file in it.
          */
         @Synchronized
         fun check(context: Context, fd: ParcelFileDescriptor) {
             val uri = "content://${context.packageName}.pdfcheck".toUri()
             repeat(MAX_ATTEMPTS) {
-                // Unstable: the death of the check process must not take the app down with it.
-                val client = context.contentResolver.acquireUnstableContentProviderClient(uri) ?: return@repeat
-                val reply = try {
-                    client.call("check", null, Bundle().apply { putParcelable(KEY_FILE, fd) })
-                } catch (_: DeadObjectException) {
-                    null // Still the process killed below, or this file crashed it: try a new one.
-                } finally {
-                    client.close()
-                } ?: return@repeat
+                val reply = ask(context, uri, fd) ?: return@repeat
 
                 val result = reply.getInt(KEY_RESULT)
                 if (result == RESULT_OK) return
                 Process.killProcess(reply.getInt(KEY_PID))
                 if (result == RESULT_PASSWORD) throw SecurityException("PDF is password protected")
+                if (result == RESULT_OUT_OF_MEMORY) throw OutOfMemoryError("Not enough memory to check the PDF")
                 throw IOException("PDF is corrupted")
             }
-            throw IOException("PDF could not be checked")
+            throw PageRendererException.Unreadable(IOException("PDF could not be checked"))
+        }
+
+        /** Null if the check process did not answer: killed after another file, or crashed by this one. */
+        private fun ask(context: Context, uri: Uri, fd: ParcelFileDescriptor): Bundle? = try {
+            // Unstable: the death of the check process must not take the app down with it.
+            context.contentResolver.acquireUnstableContentProviderClient(uri)?.use {
+                it.call("check", null, Bundle().apply { putParcelable(KEY_FILE, fd) })
+            }
+        } catch (e: RemoteException) {
+            null.also { Log.w(TAG, "PDF check failed", e) }
+        } catch (e: RuntimeException) { // Thrown there and rethrown here by the Binder.
+            null.also { Log.w(TAG, "PDF check failed", e) }
         }
     }
 }

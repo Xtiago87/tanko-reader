@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Stand-ins for PdfCheckProvider that fail in every way it can (SystemPdfPageRendererTest). -->
+    <application>
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FailingPdfChecks$NoAnswer"
+            android:authorities="noanswer.pdfcheck"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FailingPdfChecks$UnknownAnswer"
+            android:authorities="unknownanswer.pdfcheck"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FailingPdfChecks$Dies"
+            android:authorities="dies.pdfcheck"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FailingPdfChecks$Refuses"
+            android:authorities="refuses.pdfcheck"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+        <provider
+            android:name="dev.tiago.tankoreader.testing.FailingPdfChecks$OutOfMemory"
+            android:authorities="outofmemory.pdfcheck"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+    </application>
+</manifest>
