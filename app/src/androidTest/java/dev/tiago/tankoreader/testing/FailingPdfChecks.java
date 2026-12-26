@@ -13,10 +13,10 @@ import android.os.Process;
  */
 public abstract class FailingPdfChecks extends ContentProvider {
 
-    /** The Binder of Android 8 swallows an Error and answers with an empty Bundle. */
+    /** What the Binder of Android 8.0 answers when the check throws an Error. */
     public static class NoAnswer extends FailingPdfChecks {
         @Override public Bundle call(String method, String arg, Bundle extras) {
-            throw new OutOfMemoryError("Test");
+            return new Bundle();
         }
     }
 

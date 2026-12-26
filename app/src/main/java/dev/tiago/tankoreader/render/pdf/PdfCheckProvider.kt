@@ -37,7 +37,17 @@ class PdfCheckProvider : ContentProvider() {
         return true
     }
 
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle = try {
+        check(extras)
+    } catch (e: Throwable) {
+        // Dying is an answer the app understands. An Error that escaped to the Binder would reach the
+        // app as an empty Bundle on 8.0, and on 8.1 hold it for minutes behind a crash dialog.
+        Log.e(TAG, "PDF check failed", e)
+        Process.killProcess(Process.myPid())
+        throw e
+    }
+
+    private fun check(extras: Bundle?): Bundle {
         @Suppress("DEPRECATION") // The typed getParcelable is from Android 13.
         val fd = requireNotNull(extras?.getParcelable<ParcelFileDescriptor>(KEY_FILE))
         val result = fd.use {
@@ -100,8 +110,8 @@ class PdfCheckProvider : ContentProvider() {
         }
 
         /**
-         * [NO_ANSWER] if the check process was still dying after another file, crashed on this one, or
-         * ran out of memory before answering: the Binder then returns an empty Bundle, not an error.
+         * [NO_ANSWER] if the check process was still dying after another file, died on this one, or sent
+         * back a Bundle without a result.
          */
         private fun ask(context: Context, uri: Uri, fd: ParcelFileDescriptor): Int = try {
             // Unstable: the death of the check process must not take the app down with it.

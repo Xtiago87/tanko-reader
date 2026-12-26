@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.DeadObjectException
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -130,6 +131,18 @@ class SystemPdfPageRendererTest {
         val good = SyntheticPdf.create(File(context.cacheDir, "good-no-answer.pdf"), pages = 1)
         assertUnreadable("noanswer", openFailure(good, rendererCheckedBy("noanswer")))
         withTimeout(5_000) { while (checkProcesses().any { it in before }) delay(20) }
+        assertGoodFileOpens()
+    }
+
+    /** An Error that escaped the check would hold it for minutes on Android 8.1, behind a crash dialog. */
+    @Test
+    fun theCheckEndsItsOwnProcessOnAnUnexpectedFailure() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val uri = Uri.parse("content://${context.packageName}.pdfcheck")
+        val failure = context.contentResolver.acquireUnstableContentProviderClient(uri)!!.use { check ->
+            runCatching { check.call("check", null, null) }.exceptionOrNull() // No file in the request.
+        }
+        assertTrue("$failure", failure is DeadObjectException)
         assertGoodFileOpens()
     }
 
