@@ -15,10 +15,10 @@ import dev.tiago.tankoreader.domain.model.SeriesDetail
 import dev.tiago.tankoreader.render.comic.DiskReserve
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import dev.tiago.tankoreader.testing.FolderDocumentsProvider
+import dev.tiago.tankoreader.testing.cancelAndWait
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -96,7 +96,7 @@ class RenameScanTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
+        scope.cancelAndWait()
         db.close()
         disk.deleteRecursively()
         FolderDocumentsProvider.reset()

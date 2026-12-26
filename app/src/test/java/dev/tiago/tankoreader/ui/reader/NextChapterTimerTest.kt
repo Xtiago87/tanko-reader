@@ -15,10 +15,11 @@ class NextChapterTimerTest {
 
     private val onCard = MutableStateFlow(false)
     private val moving = MutableStateFlow(false)
+    private val resumed = MutableStateFlow(true)
     private var opened = 0
 
     private fun TestScope.start() {
-        backgroundScope.launch { openNextWhenSettledOnCard(onCard, moving) { opened++ } }
+        backgroundScope.launch { openNextWhenSettledOnCard(onCard, moving, resumed) { opened++ } }
         runCurrent()
     }
 
@@ -127,6 +128,28 @@ class NextChapterTimerTest {
         assertEquals(0, opened)
 
         advance(1)
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `leaving the app on the card opens nothing until the user comes back, and then once`() = runTest {
+        start()
+        onCard.value = true
+        runCurrent()
+
+        advance(NEXT_CHAPTER_DELAY_MS / 2)
+        resumed.value = false
+        runCurrent()
+        advance(NEXT_CHAPTER_DELAY_MS * 10)
+        assertEquals(0, opened)
+
+        resumed.value = true
+        runCurrent()
+        advance(NEXT_CHAPTER_DELAY_MS - 1)
+        assertEquals(0, opened)
+        advance(1)
+        assertEquals(1, opened)
+        advance(NEXT_CHAPTER_DELAY_MS * 10)
         assertEquals(1, opened)
     }
 }

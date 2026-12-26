@@ -30,6 +30,10 @@ internal fun Context.openForReading(uri: Uri): ParcelFileDescriptor = try {
     throw PageRendererException.Unreadable(e)
 } catch (e: SecurityException) {
     throw PageRendererException.Unreadable(e)
+} catch (e: IllegalArgumentException) {
+    // Before opening a document of a tree, Android checks that it is still in the tree. For a deleted
+    // file the check itself fails: "Failed to determine if … is child of …" (#104).
+    throw PageRendererException.Missing(e)
 }
 
 /** 64 MB at ARGB_8888; far above any screen-sized render, below what crashes a phone. */

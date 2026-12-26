@@ -39,6 +39,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ReaderDocument
@@ -67,8 +68,10 @@ private const val CONTROLS_FADE_MS = 150
 @Composable
 fun ReaderScreen(
     documentId: Long,
-    /** Opens another chapter in place of this one (next chapter, "Pular para cap. N"). */
+    /** Opens another chapter in place of this one (next chapter). */
     onOpenChapter: (documentId: Long) -> Unit,
+    /** The same, from "Pular para cap. N" on the error screen, which may still be coming in. */
+    onSkipToChapter: (documentId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ReaderViewModel = hiltViewModel(),
@@ -97,7 +100,7 @@ fun ReaderScreen(
                 ReaderErrorContent(
                     error = current.error,
                     document = current.document,
-                    onOpenNext = onOpenChapter,
+                    onOpenNext = onSkipToChapter,
                     onBack = onBack,
                     modifier = modifier,
                 )
@@ -379,11 +382,13 @@ private fun PagedReader(
     DisposableEffect(pagerState) { onDispose { latestOnNextCardInUse(false) } }
     // Vertical mode has no pager: the pages it left on screen must not stay pinned.
     DisposableEffect(pagerState) { onDispose { latestOnShownPages(IntRange.EMPTY) } }
-    LaunchedEffect(pagerState, hasNext) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(pagerState, hasNext, lifecycle) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { ChapterNavigation.isNextCard(pagerState.settledPage, state.pageCount, hasNext) },
             // A swipe or the animation of an edge tap: settledPage is still the card while it runs.
             moving = snapshotFlow { pagerState.isScrollInProgress },
+            resumed = lifecycle.resumed(),
             openNext = { latestOpenNext() },
         )
     }

@@ -39,8 +39,13 @@ class FolderDocumentsProvider : DocumentsProvider() {
             partial?.let { cursor.extras = it.extras }
         }
 
-    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
+    /** Asked before any document of a tree is opened. Like Android's own provider, it fails when the file is gone (#104). */
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = try {
+        existing(documentId)
         documentId.startsWith("$parentDocumentId/")
+    } catch (e: FileNotFoundException) {
+        throw IllegalArgumentException("Failed to determine if $documentId is child of $parentDocumentId: $e")
+    }
 
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         opened += documentId
