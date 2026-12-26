@@ -79,20 +79,35 @@ data class SeriesSummary(
     val isNew: Boolean,
     /** Where "Continuar" goes; null when the series is completed. */
     val resume: ResumePoint?,
+    /**
+     * The "Avulsos" series the app makes of loose files, always last (decision 7). A real folder the
+     * user called "Avulsos" is a series like any other: never tell them apart by [name].
+     */
+    val isLoose: Boolean = false,
 )
 
-/** A group card / header (mockup 04: "4 arcos · 23 volumes", stacked covers). */
+/**
+ * A group card / header (mockup 04: "4 arcos · 23 volumes", stacked covers).
+ *
+ * The numbers cover two different sets of files, both at any depth:
+ * - [childCount] and [documentCount]: the subfolders and what is in them, without "Avulsos";
+ * - [readCount], [fraction] and [status]: every file, "Avulsos" included.
+ *
+ * With three volumes and one loose file, all opened, [documentCount] is 3 and [readCount] is 4: never
+ * show them together ("4 de 3"). The progress of a group is shown with [fraction].
+ */
 data class GroupSummary(
     val folderId: Long,
     val name: String,
     /** Direct children (series or nested groups) except "Avulsos": "4 arcos". */
     val childCount: Int,
-    /** PDFs under this group at any depth, except those in "Avulsos": "23 volumes". */
+    /** Files under this group at any depth, except those in "Avulsos": "23 volumes". Not the total of [readCount]. */
     val documentCount: Int,
     /** Series whose covers are stacked on the card, first child first (up to 3). */
     val coverSeriesIds: List<Long>,
-    /** Aggregate of the series inside, at any depth. */
+    /** Files completed or started, those in "Avulsos" included: may be more than [documentCount]. */
     val readCount: Int,
+    /** 0..1 over every file, those in "Avulsos" included. */
     val fraction: Float,
     val status: SeriesStatus,
     val unit: ChapterUnit,

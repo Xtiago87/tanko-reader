@@ -4,12 +4,18 @@ import dev.tiago.tankoreader.data.db.entity.Document
 import dev.tiago.tankoreader.data.db.entity.ReadingProgress
 import dev.tiago.tankoreader.data.library.ChapterUnits
 import dev.tiago.tankoreader.data.library.LooseSeries
+import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.domain.repository.ReaderRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,19 +28,17 @@ import javax.inject.Singleton
 @Singleton
 class RoomReaderRepository internal constructor(
     private val store: ReaderStore,
+    private val compute: CoroutineDispatcher = Dispatchers.Default,
+    private val chapterOrder: Comparator<Document> = compareBy<Document> { it.sortKey }.thenBy { it.name },
     private val now: () -> Long,
 ) : ReaderRepository {
 
-    @Inject constructor(store: ReaderStore) : this(store, System::currentTimeMillis)
+    @Inject constructor(store: ReaderStore) : this(store, now = System::currentTimeMillis)
 
     override suspend fun loadDocument(documentId: Long): ReaderDocument? = store.transaction {
         val document = store.document(documentId) ?: return@transaction null
         val series = store.folder(document.folderId) ?: return@transaction null
-        // Same chapter order and titles as the series screen (#12): natural order (sort_key, then name).
-        val chapters = store.documentsOf(series.id)
-            .sortedWith(compareBy<Document> { it.sortKey }.thenBy { it.name })
-            .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
-        val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
+        val (previous, next) = neighbours(store.documentsOf(series.id), documentId)
         val progress = store.progress(document.documentUri)
 
         ReaderDocument(
@@ -50,6 +54,32 @@ class RoomReaderRepository internal constructor(
             next = next,
             previous = previous,
         )
+    }
+
+    /**
+     * Room reads the series again on any write to its table, such as each fingerprint a scan stores:
+     * only what moves or renames a chapter is sorted, and never on the collector's (main) thread.
+     */
+    override fun observeNeighbours(documentId: Long): Flow<ChapterNeighbours> =
+        store.observeSeriesOf(documentId)
+            .distinctUntilChanged(::sameChapters)
+            .filter { documents -> documents.any { it.id == documentId } }
+            .map { neighbours(it, documentId) }
+            .distinctUntilChanged()
+            .flowOn(compute)
+
+    private fun sameChapters(old: List<Document>, new: List<Document>): Boolean =
+        old.size == new.size && old.indices.all { i ->
+            old[i].id == new[i].id && old[i].sortKey == new[i].sortKey && old[i].name == new[i].name
+        }
+
+    /** Same chapter order and titles as the series screen (#12): natural order (sort_key, then name). */
+    private fun neighbours(documents: List<Document>, documentId: Long): ChapterNeighbours {
+        val chapters = documents
+            .sortedWith(chapterOrder)
+            .map { ChapterRef(documentId = it.id, title = ChapterUnits.title(it.name)) }
+        val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
+        return ChapterNeighbours(previous, next, chapters.mapTo(HashSet()) { it.documentId })
     }
 
     override fun observeInLibrary(documentId: Long): Flow<Boolean> =

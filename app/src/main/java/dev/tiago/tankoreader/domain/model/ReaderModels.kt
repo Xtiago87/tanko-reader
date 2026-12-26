@@ -22,6 +22,16 @@ data class ReaderDocument(
     val previous: ChapterRef?,
 )
 
+/** The chapters around the open one. A scan can change them while it is being read. */
+data class ChapterNeighbours(
+    /** Null on the first chapter. */
+    val previous: ChapterRef?,
+    /** Null on the last chapter. */
+    val next: ChapterRef?,
+    /** The ids of every chapter now in the series: tells one that moved from one that is gone. */
+    val chapters: Set<Long>,
+)
+
 /** Pointer to a neighbouring chapter ("Próximo: cap. 48"). */
 data class ChapterRef(
     val documentId: Long,

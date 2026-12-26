@@ -120,7 +120,7 @@ fun GroupContent(
     val compact = layout == LibraryLayout.COMPACT
     DetailFrame(
         sections = sections,
-        sectionName = ready?.detail?.sectionName,
+        sectionRootId = ready?.detail?.rootId,
         onOpenSection = onOpenSection.takeUnless { compact },
         onOpenSettings = onOpenSettings.takeUnless { compact },
         modifier = modifier,
@@ -173,7 +173,6 @@ private fun GroupBody(
 ) {
     val detail = state.detail
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val looseSeriesName = stringResource(R.string.scanner_loose_series)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
         item(key = "crumbs") { Breadcrumbs(detail) }
         item(key = "stack") { GroupHeader(detail) }
@@ -191,7 +190,7 @@ private fun GroupBody(
                 )
             }
         }
-        items(state.orderedChildren(looseSeriesName), key = { it.folderId }) { child ->
+        items(state.orderedChildren, key = { it.folderId }) { child ->
             ArcRow(child) {
                 when (child) {
                     is LibraryItem.Series -> onOpenSeries(child.folderId)

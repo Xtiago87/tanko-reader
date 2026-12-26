@@ -103,13 +103,13 @@ internal object LibrarySampleData {
     )
     private val arc3 = series(213, "Arco 3 — Sinos de Ferro", 0, 5, ChapterUnit.VOLUME)
     private val arc4 = series(214, "Arco 4 — Tribunal Noturno", 0, 6, ChapterUnit.VOLUME)
-    private val avulsos = series(215, "Avulsos", 0, 2, ChapterUnit.VOLUME)
+    private val avulsos = series(215, "Avulsos", 0, 2, ChapterUnit.VOLUME).copy(isLoose = true)
 
     val capitaAurora = GroupSummary(
         folderId = CAPITA_AURORA_ID,
         name = "Capitã Aurora",
-        childCount = 5,
-        documentCount = 26,
+        childCount = 4,
+        documentCount = 24,
         coverSeriesIds = listOf(212, 213, 214),
         readCount = 10,
         fraction = 10f / 26,
@@ -119,7 +119,7 @@ internal object LibrarySampleData {
 
     val capitaAuroraDetail = GroupDetail(
         summary = capitaAurora,
-        sectionName = "HQ",
+        rootId = hq.rootId,
         breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(CAPITA_AURORA_ID, "Capitã Aurora")),
         children = listOf(arc1, arc2, arc3, arc4, avulsos).map(LibraryItem::Series),
         direction = ReadingDirection.LTR,
@@ -147,6 +147,7 @@ internal object LibrarySampleData {
 
     val laminaDoVentoDetail = SeriesDetail(
         summary = laminaDoVento,
+        rootId = manga.rootId,
         sectionName = "Mangá",
         breadcrumbs = listOf(Breadcrumb(null, "Mangá"), Breadcrumb(LAMINA_DO_VENTO_ID, "Lâmina do Vento")),
         totalPages = 1986,
@@ -177,6 +178,7 @@ internal object LibrarySampleData {
     /** Arc 2 of Capitã Aurora, the series in the detail pane of the HQ section (02b). */
     val arc2Detail = SeriesDetail(
         summary = arc2,
+        rootId = hq.rootId,
         sectionName = "HQ",
         breadcrumbs = listOf(
             Breadcrumb(null, "HQ"),

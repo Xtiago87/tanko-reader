@@ -12,13 +12,22 @@ import dev.tiago.tankoreader.domain.model.ChapterState
 import dev.tiago.tankoreader.domain.progress.ChapterProgressInput
 import dev.tiago.tankoreader.domain.progress.ProgressRecord
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RoomReaderRepositoryTest {
 
     private class FakeStore : ReaderStore {
@@ -38,6 +47,10 @@ class RoomReaderRepositoryTest {
         // Like DocumentDao.getByFolder: no order; the repository sorts.
         override suspend fun documentsOf(folderId: Long) =
             documents.values.filter { it.folderId == folderId }.shuffled(java.util.Random(7))
+        /** Stands for Room, which reads again on any write to the table. */
+        val writes = MutableStateFlow(0)
+        override fun observeSeriesOf(id: Long) =
+            writes.map { documents[id]?.let { documentsOf(it.folderId) }.orEmpty() }
         override suspend fun progress(documentUri: String) = progress[documentUri]
         override suspend fun saveProgress(progress: ReadingProgress) {
             progressWrites++
@@ -93,6 +106,96 @@ class RoomReaderRepositoryTest {
         assertEquals(ChapterRef(104, "Vol 3"), repository.loadDocument(101)!!.next)
         assertEquals(ChapterRef(103, "vol 10.5"), repository.loadDocument(102)!!.next)
         assertNull(repository.loadDocument(103)!!.next)
+    }
+
+    @Test
+    fun `next chapter goes through the suffixes before the decimal`() = runTest {
+        store.documents.clear()
+        val names = listOf("Cap 11.pdf", "Cap 10.5.pdf", "Cap 10a.cbz", "Cap 10_extra.pdf", "Cap 10.pdf")
+        names.forEachIndexed { i, name -> store.documents[300L + i] = document(id = 300L + i, name = name) }
+
+        val read = mutableListOf<String>()
+        var chapter = repository.loadDocument(304)
+        while (chapter != null) {
+            read += chapter.chapterTitle
+            chapter = chapter.next?.let { repository.loadDocument(it.documentId) }
+        }
+
+        assertEquals(listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11"), read)
+    }
+
+    @Test
+    fun `the series is not sorted on the thread that collects its neighbours`() = runTest {
+        val sortedOn = ConcurrentHashMap.newKeySet<Thread>()
+        val repository = RoomReaderRepository(
+            store,
+            chapterOrder = { a, b -> sortedOn += Thread.currentThread(); a.sortKey.compareTo(b.sortKey) },
+        ) { clock }
+
+        val around = repository.observeNeighbours(101).first()
+
+        assertEquals("vol 1" to "vol 10", around.previous?.title to around.next?.title)
+        assertTrue(sortedOn.isNotEmpty())
+        assertFalse(Thread.currentThread() in sortedOn)
+    }
+
+    @Test
+    fun `the series is sorted again only when a name, a key or its files change`() = runTest {
+        var comparisons = 0
+        val repository = RoomReaderRepository(
+            store,
+            compute = UnconfinedTestDispatcher(testScheduler),
+            chapterOrder = { a, b -> comparisons++; a.sortKey.compareTo(b.sortKey) },
+        ) { clock }
+        var next: String? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeNeighbours(101).collect { next = it.next?.title }
+        }
+        fun sorts(change: () -> Unit): Boolean {
+            comparisons = 0
+            change()
+            store.writes.value++
+            return comparisons > 0
+        }
+        fun edit(id: Long, change: Document.() -> Document) {
+            store.documents[id] = store.documents.getValue(id).change()
+        }
+
+        assertFalse(sorts { edit(102) { copy(fingerprint = "abc") } })
+        assertFalse(sorts { edit(100) { copy(pageCount = 9, sizeBytes = 1, lastModified = 5, fingerprintFailed = true) } })
+        assertEquals("vol 10", next)
+
+        assertTrue(sorts { edit(102) { copy(name = "vol 10 fim.pdf") } })
+        assertEquals("vol 10 fim", next)
+        assertTrue(sorts { store.documents[103] = document(id = 103, name = "vol 3.pdf") })
+        assertEquals("vol 3", next)
+        assertTrue(sorts { edit(103) { copy(sortKey = NaturalOrder.sortKey("vol 30.pdf")) } })
+        assertEquals("vol 10 fim", next)
+        assertTrue(sorts { store.documents.remove(102) })
+        assertEquals("vol 3", next)
+    }
+
+    @Test
+    fun `neighbours follow a new order, and only it`() = runTest {
+        val repository = RoomReaderRepository(store, compute = UnconfinedTestDispatcher(testScheduler)) { clock }
+        store.documents.clear()
+        // Stored by v0.2.0: 10.5 before 10_extra and 10a.
+        store.documents[1] = document(id = 1, name = "Cap 10.5.pdf").copy(sortKey = "cap 0210.015")
+        listOf("Cap 10.pdf", "Cap 10_extra.pdf", "Cap 10a.pdf", "Cap 11.pdf")
+            .forEachIndexed { i, name -> store.documents[2L + i] = document(id = 2L + i, name = name) }
+        val seen = mutableListOf<Pair<String?, String?>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeNeighbours(1).collect { seen += it.previous?.title to it.next?.title }
+        }
+
+        store.documents[2] = store.documents.getValue(2).copy(pageCount = 9)
+        store.writes.value++
+        store.documents[1] = document(id = 1, name = "Cap 10.5.pdf")
+        store.writes.value++
+        store.documents.remove(1)
+        store.writes.value++
+
+        assertEquals(listOf("Cap 10" to "Cap 10_extra", "Cap 10a" to "Cap 11"), seen)
     }
 
     @Test

@@ -32,7 +32,7 @@ object PageNames {
         val segments = segments(name)
         // Without the extension, or "10.jpg" would come after "10.5.jpg" (see NaturalOrder).
         return segments.mapIndexed { i, segment ->
-            NaturalOrder.sortKey(if (i == segments.lastIndex) segment.substringBeforeLast('.') else segment)
+            NaturalOrder.pageKey(if (i == segments.lastIndex) segment.substringBeforeLast('.') else segment)
         }
     }
 

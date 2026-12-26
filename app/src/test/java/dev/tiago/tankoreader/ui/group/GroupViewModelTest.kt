@@ -37,12 +37,12 @@ class GroupViewModelTest {
     @Test
     fun `shows the group, keeps the repository order and reverses on toggle`() = runTest {
         val library = FakeLibraryRepository()
-        val children = listOf(Samples.summary(11, "Arco 1"), Samples.summary(12, "Arco 2"), Samples.summary(13, "Avulsos"))
+        val children = listOf(Samples.summary(11, "Arco 1"), Samples.summary(12, "Arco 2"), Samples.summary(13, "Avulsos").copy(isLoose = true))
             .map(LibraryItem::Series)
         library.groups.value = mapOf(
             1L to GroupDetail(
                 summary = GroupSummary(1, "Capitã Aurora", 3, 30, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-                sectionName = "HQ",
+                rootId = 2,
                 breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
@@ -53,13 +53,13 @@ class GroupViewModelTest {
 
         val ready = vm.uiState.value as GroupUiState.Ready
         // "Avulsos" stays where #12 puts it (last, decision 7).
-        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), ready.orderedChildren("Avulsos").map { it.name })
+        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), ready.orderedChildren.map { it.name })
 
         vm.toggleChildOrder()
         val reversed = vm.uiState.value as GroupUiState.Ready
         assertEquals(ChapterOrder.DESCENDING, reversed.childOrder)
         // "Avulsos" stays last in any order (decision 7).
-        assertEquals(listOf("Arco 2", "Arco 1", "Avulsos"), reversed.orderedChildren("Avulsos").map { it.name })
+        assertEquals(listOf("Arco 2", "Arco 1", "Avulsos"), reversed.orderedChildren.map { it.name })
 
         library.groups.value = emptyMap()
         assertEquals(GroupUiState.NotFound, vm.uiState.value)
@@ -71,14 +71,14 @@ class GroupViewModelTest {
         val state = GroupUiState.Ready(
             detail = GroupDetail(
                 summary = GroupSummary(1, "Capitã Aurora", 2, 20, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-                sectionName = "HQ",
+                rootId = 2,
                 breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
             ),
             childOrder = ChapterOrder.DESCENDING,
         )
-        assertEquals(listOf("Arco 2", "Arco 1"), state.orderedChildren("Avulsos").map { it.name })
+        assertEquals(listOf("Arco 2", "Arco 1"), state.orderedChildren.map { it.name })
     }
 
     @Test
@@ -103,7 +103,7 @@ class GroupViewModelTest {
 
     private fun group(seriesIds: List<Long>) = GroupDetail(
         summary = GroupSummary(1, "Capitã Aurora", seriesIds.size, 30, seriesIds, 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-        sectionName = "HQ",
+        rootId = 2,
         breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
         children = seriesIds.map { LibraryItem.Series(Samples.summary(it)) },
         direction = ReadingDirection.LTR,

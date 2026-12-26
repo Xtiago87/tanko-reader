@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tiago.tankoreader.data.prefs.UserPreferencesRepository
 import dev.tiago.tankoreader.di.ApplicationScope
+import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.FitMode
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.model.ReadingDirection
@@ -60,6 +61,12 @@ class ReaderViewModel @Inject constructor(
     private val load = MutableStateFlow<Load>(Load.Loading)
     private val page = MutableStateFlow(0)
 
+    /** The chapters around this one after a scan changed them; null: as they were when it was opened. */
+    private val neighbours = MutableStateFlow<ChapterNeighbours?>(null)
+
+    /** The reader is going to the "Próximo" card or on it: what it says is what opens. */
+    private val nextCardInUse = MutableStateFlow(false)
+
     val loader = ReaderPageLoader(viewModelScope)
 
     private var progress: ProgressSaver? = null
@@ -75,16 +82,17 @@ class ReaderViewModel @Inject constructor(
         .flatMapLatest { current ->
             when (current) {
                 Load.Loading -> flowOf(ReaderUiState.Loading)
-                is Load.Failed -> flowOf(ReaderUiState.Error(current.error, current.document))
+                is Load.Failed -> neighbours.map { ReaderUiState.Error(current.error, current.document?.with(it)) }
                 is Load.Opened -> combine(
                     page,
                     settingsRepository.observeSeriesSettings(current.document.seriesFolderId)
                         .map { it?.effective ?: ReadingSettings() }
                         .distinctUntilChanged(),
                     lockOrientation,
-                ) { currentPage, settings, lock ->
+                    neighbours,
+                ) { currentPage, settings, lock, around ->
                     ReaderUiState.Ready(
-                        document = current.document,
+                        document = current.document.with(around),
                         pageCount = current.pageCount,
                         currentPage = currentPage,
                         settings = settings,
@@ -104,6 +112,12 @@ class ReaderViewModel @Inject constructor(
         if (document == null) {
             load.value = Load.Failed(ReaderError.NOT_FOUND, null)
             return
+        }
+        viewModelScope.launch {
+            readerRepository.observeNeighbours(documentId)
+                // Only a new order waits: a card whose chapter left the series would open an error.
+                .heldWhile(nextCardInUse, canWait = { document.with(neighbours.value).next?.documentId in it.chapters })
+                .collect { neighbours.value = it }
         }
         val rendered = try {
             renderer.open(document.uri.toUri())
@@ -138,6 +152,17 @@ class ReaderViewModel @Inject constructor(
             readerRepository.observeInLibrary(documentId).first { inLibrary -> !inLibrary }
             load.value = Load.Failed(ReaderError.NOT_FOUND, document)
         }
+    }
+
+    private fun ReaderDocument.with(neighbours: ChapterNeighbours?): ReaderDocument =
+        if (neighbours == null) this else copy(next = neighbours.next, previous = neighbours.previous)
+
+    /**
+     * See [nextCardInUse]. A new order that arrives meanwhile waits until the reader leaves the card,
+     * unless the chapter on the card left the series.
+     */
+    fun onNextCardInUse(inUse: Boolean) {
+        nextCardInUse.value = inUse
     }
 
     /**

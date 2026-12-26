@@ -12,6 +12,8 @@ import dev.tiago.tankoreader.domain.model.LibraryItem
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import dev.tiago.tankoreader.domain.model.SeriesStatus
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
+import dev.tiago.tankoreader.ui.group.GroupUiState
+import dev.tiago.tankoreader.ui.series.ChapterOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -224,6 +226,85 @@ class LibraryIndexTest {
         assertEquals(0.25f, group.summary.fraction)
         val tile = index().sectionContent().items.single() as LibraryItem.Group
         assertEquals(1, tile.summary.childCount)
+    }
+
+    @Test
+    fun `groups and series carry the id of their section, not only its name`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = series("Arco 1", parent = capitaAurora)
+
+        for (rootId in listOf(1L, 2L)) {
+            val index = LibraryIndex(RootSnapshot(root.copy(id = rootId), accessible = true, folders, documents, progress))
+            assertEquals(rootId, index.group(capitaAurora.id)!!.rootId)
+            assertEquals(rootId, index.series(arco.id)!!.rootId)
+        }
+    }
+
+    @Test
+    fun `a real folder named Avulsos follows the normal order in both directions`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        for (name in listOf("Arco 1", "Arco 2", "Avulsos")) series(name, parent = capitaAurora)
+
+        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.ASCENDING))
+        assertEquals(listOf("Avulsos", "Arco 2", "Arco 1"), childrenOnScreen(capitaAurora, ChapterOrder.DESCENDING))
+    }
+
+    @Test
+    fun `only the generated Avulsos stays last when a real folder has the same name`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val real = series("Avulsos", parent = capitaAurora)
+        for (name in listOf("Arco 1", "Zênite")) series(name, parent = capitaAurora)
+        val generated = folder("Avulsos", FolderKind.SERIES, parent = capitaAurora, uri = LooseSeries.uri("f/Capitã Aurora"))
+        doc(generated, "Especial.pdf")
+
+        fun ids(order: ChapterOrder) =
+            GroupUiState.Ready(index().group(capitaAurora.id)!!, order).orderedChildren.filter { it.name == "Avulsos" }.map { it.folderId }
+
+        assertEquals(listOf("Arco 1", "Avulsos", "Zênite", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.ASCENDING))
+        assertEquals(listOf("Zênite", "Avulsos", "Arco 1", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.DESCENDING))
+        for (order in ChapterOrder.entries) assertEquals(listOf(real.id, generated.id), ids(order))
+    }
+
+    private fun childrenOnScreen(group: Folder, order: ChapterOrder): List<String> =
+        GroupUiState.Ready(index().group(group.id)!!, order).orderedChildren.map { it.name }
+
+    @Test
+    fun `chapters with suffixes are listed before the decimal chapter`() {
+        val series = folder("Lâmina do Vento", FolderKind.SERIES)
+        listOf("Cap 11.pdf", "Cap 10.5.pdf", "Cap 10a.cbz", "Cap 10_extra.pdf", "Cap 10.pdf").forEach { doc(series, it) }
+
+        assertEquals(
+            listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11"),
+            index().series(series.id)!!.chapters.map { it.title },
+        )
+    }
+
+    @Test
+    fun `three volumes and a loose file - the header counts three, the progress all four`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = series("Arco 1", parent = capitaAurora, chapters = 3, prefix = "Vol")
+        val loose = folder("Avulsos", FolderKind.SERIES, parent = capitaAurora, uri = LooseSeries.uri("f/Capitã Aurora"))
+        doc(loose, "Especial.pdf")
+        repeat(3) { read(arco, it, page = 9, at = 10L + it) }
+
+        val volumesRead = index().group(capitaAurora.id)!!
+        assertEquals(3, volumesRead.summary.documentCount)
+        assertEquals(3, volumesRead.summary.readCount)
+        assertEquals(0.75f, volumesRead.summary.fraction)
+        assertEquals(SeriesStatus.READING, volumesRead.summary.status)
+
+        read(loose, 0, page = 9, at = 20)
+
+        val allRead = index().group(capitaAurora.id)!!
+        assertEquals(1, allRead.summary.childCount)
+        assertEquals(3, allRead.summary.documentCount)
+        assertEquals(4, allRead.summary.readCount)
+        assertEquals(1f, allRead.summary.fraction)
+        assertEquals(SeriesStatus.COMPLETED, allRead.summary.status)
+        for (child in allRead.children) {
+            val summary = (child as LibraryItem.Series).summary
+            assertTrue(summary.name, summary.readCount <= summary.chapterCount)
+        }
     }
 
     @Test

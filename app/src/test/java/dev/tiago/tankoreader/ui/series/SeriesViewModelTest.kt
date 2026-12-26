@@ -41,6 +41,7 @@ class SeriesViewModelTest {
 
     private fun detail(id: Long, chapters: Int = 3) = SeriesDetail(
         summary = Samples.summary(id),
+        rootId = 1,
         sectionName = "Mangá",
         breadcrumbs = listOf(Breadcrumb(null, "Mangá"), Breadcrumb(id, "Series $id")),
         totalPages = null,

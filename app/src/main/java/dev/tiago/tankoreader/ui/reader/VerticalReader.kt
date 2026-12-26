@@ -77,6 +77,8 @@ internal fun VerticalReader(
     onPageChanged: (Int) -> Unit,
     /** Pages laid out on screen: the loader keeps all of them rendered (several short pages can show at once). */
     onVisiblePages: (IntRange) -> Unit,
+    /** The "Próximo" card is moving on screen or about to open the next chapter (true), or not any more (false). */
+    onNextCardInUse: (Boolean) -> Unit,
     /** The zoomed strip stopped (view and pages on screen, for a sharp render) or started moving (null). */
     onStripZoom: (StripView?, List<StripItem>) -> Unit,
     onRetry: (Int) -> Unit,
@@ -101,6 +103,7 @@ internal fun VerticalReader(
     var userScrolled by rememberSaveable { mutableStateOf(false) }
     val latestOnPageChanged by rememberUpdatedState(onPageChanged)
     val latestVisiblePages by rememberUpdatedState(onVisiblePages)
+    val latestOnNextCardInUse by rememberUpdatedState(onNextCardInUse)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
     val latestTap by rememberUpdatedState(onCenterTap)
     val latestStripZoom by rememberUpdatedState(onStripZoom)
@@ -191,6 +194,13 @@ internal fun VerticalReader(
     fun cardRowsShown() = StripPosition.cardRowsShown(slots(), state.pageCount, viewport.height)
     // The card shows its text as soon as it comes in; it opens the next chapter only when reached (above).
     val cardShown by remember(listState, viewport) { derivedStateOf { cardRowsShown() > 0 } }
+    // At rest with only part of the card on screen nothing is about to open: a new order may change it.
+    LaunchedEffect(listState, hasNext, viewport) {
+        snapshotFlow { cardShown && (cardReached || listState.isScrollInProgress || gestureMoving) }
+            .distinctUntilChanged()
+            .collect { latestOnNextCardInUse(it) }
+    }
+    DisposableEffect(Unit) { onDispose { latestOnNextCardInUse(false) } }
     LaunchedEffect(listState, hasNext, viewport) {
         openNextWhenSettledOnCard(
             onCard = snapshotFlow { cardReached },

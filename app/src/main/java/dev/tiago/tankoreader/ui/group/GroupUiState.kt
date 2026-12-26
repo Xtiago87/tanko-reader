@@ -16,17 +16,14 @@ sealed interface GroupUiState {
         val childOrder: ChapterOrder = ChapterOrder.ASCENDING,
     ) : GroupUiState {
         /**
-         * Children in the chosen order. #12 delivers the "Avulsos" series last (decision 7) and it
-         * stays last in any order, so reversing keeps a last series named [looseSeriesName] at the
-         * end. The domain model has no flag for it; a real folder with that name that #12 happened
-         * to sort last also stays last, which is harmless.
+         * Children in the chosen order. The generated "Avulsos" series comes last from #12
+         * (decision 7) and stays last in any order.
          */
-        fun orderedChildren(looseSeriesName: String): List<LibraryItem> {
-            val children = detail.children
-            if (childOrder == ChapterOrder.ASCENDING) return children
-            val last = children.lastOrNull()
-            val keepLast = last is LibraryItem.Series && last.name == looseSeriesName
-            return if (keepLast) children.dropLast(1).asReversed() + last else children.asReversed()
-        }
+        val orderedChildren: List<LibraryItem>
+            get() {
+                if (childOrder == ChapterOrder.ASCENDING) return detail.children
+                val (loose, folders) = detail.children.partition { it is LibraryItem.Series && it.summary.isLoose }
+                return folders.asReversed() + loose
+            }
     }
 }

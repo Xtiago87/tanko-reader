@@ -145,7 +145,7 @@ fun SeriesContent(
     val compact = layout == LibraryLayout.COMPACT
     DetailFrame(
         sections = sections,
-        sectionName = ready?.detail?.sectionName,
+        sectionRootId = ready?.detail?.rootId,
         onOpenSection = onOpenSection.takeUnless { compact },
         onOpenSettings = onOpenSettings.takeUnless { compact },
         modifier = modifier,

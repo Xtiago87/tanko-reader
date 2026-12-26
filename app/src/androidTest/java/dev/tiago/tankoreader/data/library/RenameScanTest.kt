@@ -114,6 +114,28 @@ class RenameScanTest {
         assertFalse(detail().summary.isNew)
     }
 
+    /** Issue #59: an index from an older version is reordered by a scan, once, and keeps its progress. */
+    @Test
+    fun anOldIndexGetsTheNewChapterOrderAndKeepsItsProgress() = runBlocking<Unit> {
+        rename("Cap 01.pdf", "Cap 10.pdf")
+        rename("Cap 02.pdf", "Cap 10a.pdf")
+        rename("Cap 03.pdf", "Cap 10.5.pdf")
+        scan()
+        read("Cap 10.5.pdf", page = 3)
+        // The key v0.2.0 wrote.
+        val decimal = db.documentDao().getByRoot(rootId).single { it.name == "Cap 10.5.pdf" }
+        db.documentDao().upsert(decimal.copy(sortKey = "cap 0210.015"))
+        assertEquals(listOf("Cap 10", "Cap 10.5", "Cap 10a"), detail().chapters.map { it.title })
+
+        scan()
+
+        assertEquals(listOf("Cap 10", "Cap 10a", "Cap 10.5"), detail().chapters.map { it.title })
+        assertEquals(ChapterState.Reading(page = 3, pageCount = PAGES), chapter("Cap 10.5.pdf").state)
+        assertFalse(detail().summary.isNew)
+        // Room gives back the key exactly as written, or every scan would rewrite the row.
+        for (document in db.documentDao().getByRoot(rootId)) assertEquals(NaturalOrder.sortKey(document.name), document.sortKey)
+    }
+
     @Test
     fun renamedFinishedFileStaysRead() = runBlocking<Unit> {
         read("Cap 01.pdf", page = PAGES - 1)
@@ -185,6 +207,27 @@ class RenameScanTest {
 
         val copies = before.filterIsInstance<ChapterState.Reading>()
         assertEquals(copies, listOf(chapter("Cap 1a.pdf").state, chapter("Cap 1b.pdf").state))
+    }
+
+    /** Issue #59: the index of v0.2.0 has another order, and the copies are renamed before the first scan. */
+    @Test
+    fun identicalCopiesRenamedOnAnOldIndexKeepTheirOwnPage() = runBlocking<Unit> {
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 10.5.pdf"))
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 10a.pdf"))
+        scan()
+        read("Cap 10.5.pdf", page = 1)
+        read("Cap 10a.pdf", page = 4)
+        val decimal = db.documentDao().getByRoot(rootId).single { it.name == "Cap 10.5.pdf" }
+        db.documentDao().upsert(decimal.copy(sortKey = "cap 0210.015"))
+
+        rename("Cap 10.5.pdf", "X10.5.pdf")
+        rename("Cap 10a.pdf", "X10a.pdf")
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Reading(1, PAGES), ChapterState.Reading(4, PAGES)),
+            listOf(chapter("X10.5.pdf").state, chapter("X10a.pdf").state),
+        )
     }
 
     @Test

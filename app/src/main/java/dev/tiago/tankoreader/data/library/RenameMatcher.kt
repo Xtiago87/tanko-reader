@@ -68,13 +68,15 @@ class RenameMatcher(private val found: List<FoundFile>, existing: List<Document>
         }
         val vacant = (removed + displaced.map { existingByUri.getValue(it.uri) })
             .filter { it.content() != null }
-            .sortedWith(compareBy<Document> { it.sortKey }.thenBy { it.name })
+            // By name on both sides, never by the stored sort_key: an older version may have written it
+            // with another order, and the copies would swap their progress.
+            .sortedWith(compareBy(NaturalOrder.comparator) { it.name })
             .groupByTo(HashMap()) { it.content()!! }
             .mapValues { ArrayDeque(it.value) }
         val claimed = HashSet<Long>()
         val unmatched = mutableListOf<FoundFile>()
         (added + displaced)
-            .sortedWith(compareBy<FoundFile> { NaturalOrder.sortKey(it.entry.name) }.thenBy { it.entry.name })
+            .sortedWith(compareBy(NaturalOrder.comparator) { it.entry.name })
             .forEach { file ->
                 val row = file.content()?.let { vacant[it]?.removeFirstOrNull() }
                 if (row == null) {

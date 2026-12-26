@@ -109,4 +109,27 @@ class NaturalOrderTest {
         }
         assertEquals(listOf("Cap 10.cbz", "Cap 10.5.cb7", "Cap 11.pdf"), sorted("Cap 11.pdf", "Cap 10.5.cb7", "Cap 10.cbz"))
     }
+
+    /** Decided in issue #59: what is attached to chapter 10 comes before the chapter between 10 and 11. */
+    private val chaptersWithSuffixes = listOf("Cap 10", "Cap 10_extra", "Cap 10a", "Cap 10.5", "Cap 11")
+
+    @Test
+    fun `suffixes of a chapter come before its decimal`() {
+        assertEquals(chaptersWithSuffixes, chaptersWithSuffixes.reversed().sortedWith(NaturalOrder.comparator))
+        for (extension in listOf("pdf", "cbz", "CBR")) {
+            val files = chaptersWithSuffixes.map { "$it.$extension" }
+            assertEquals(files, files.reversed().sortedBy { NaturalOrder.sortKey(it) })
+        }
+    }
+
+    @Test
+    fun `suffixes in any script come before the decimal`() {
+        assertEquals(listOf("第10話", "第10.5話", "第11話"), sorted("第11話", "第10.5話", "第10話"))
+    }
+
+    @Test
+    fun `a dot that is not a decimal point keeps its place`() {
+        assertEquals(listOf("Cap 10.extra", "Cap 10_extra", "Cap 10a"), sorted("Cap 10a", "Cap 10_extra", "Cap 10.extra"))
+        assertEquals(listOf("Vol. 1", "Vol. 2", "Vol. 10"), sorted("Vol. 10", "Vol. 2", "Vol. 1"))
+    }
 }

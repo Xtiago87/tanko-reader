@@ -121,6 +121,7 @@ fun ReaderScreen(
                         onPageChanged = viewModel::onPageChanged,
                         onTargetPage = viewModel.loader::setTargetPage,
                         onShownPages = viewModel.loader::setShownPages,
+                        onNextCardInUse = viewModel::onNextCardInUse,
                         onTransformStarted = viewModel::onTransformStarted,
                         onTransformSettled = viewModel::onTransformSettled,
                         onTransformRestored = viewModel::onTransformRestored,
@@ -151,6 +152,8 @@ class ReaderCallbacks(
     val onTargetPage: (index: Int) -> Unit = {},
     /** Paged mode: the pages the pager draws right now (during an animation, the ones it passes over). */
     val onShownPages: (IntRange) -> Unit = {},
+    /** The reader started going to the "Próximo" card (true) or left it (false). */
+    val onNextCardInUse: (Boolean) -> Unit = {},
     val onTransformStarted: (page: Int) -> Unit = {},
     val onTransformSettled: (page: Int, PageTransform) -> Unit = { _, _ -> },
     val onTransformRestored: (page: Int, PageTransform) -> Unit = { _, _ -> },
@@ -263,6 +266,7 @@ fun ReaderReadyContent(
                     onPageChanged = callbacks.onPageChanged,
                     onStripZoom = callbacks.onStripZoom,
                     onVisiblePages = callbacks.onVisiblePages,
+                    onNextCardInUse = callbacks.onNextCardInUse,
                     onRetry = callbacks.onRetryPage,
                     onCenterTap = onCenterTap,
                     onOpenNext = openNext,
@@ -350,6 +354,7 @@ private fun PagedReader(
     val latestOnPageChanged by rememberUpdatedState(callbacks.onPageChanged)
     val latestOnTargetPage by rememberUpdatedState(callbacks.onTargetPage)
     val latestOnShownPages by rememberUpdatedState(callbacks.onShownPages)
+    val latestOnNextCardInUse by rememberUpdatedState(callbacks.onNextCardInUse)
     val latestOpenNext by rememberUpdatedState(onOpenNext)
 
     LaunchedEffect(pagerState) {
@@ -366,6 +371,12 @@ private fun PagedReader(
             if (drawn.isEmpty()) IntRange.EMPTY else drawn.min()..drawn.max()
         }.distinctUntilChanged().collect { latestOnShownPages(it) }
     }
+    LaunchedEffect(pagerState) {
+        snapshotFlow {
+            pagerState.targetPage == state.pageCount || pagerState.layoutInfo.visiblePagesInfo.any { it.index == state.pageCount }
+        }.distinctUntilChanged().collect { latestOnNextCardInUse(it) }
+    }
+    DisposableEffect(pagerState) { onDispose { latestOnNextCardInUse(false) } }
     // Vertical mode has no pager: the pages it left on screen must not stay pinned.
     DisposableEffect(pagerState) { onDispose { latestOnShownPages(IntRange.EMPTY) } }
     LaunchedEffect(pagerState, hasNext) {

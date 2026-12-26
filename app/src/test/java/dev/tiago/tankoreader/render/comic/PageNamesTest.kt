@@ -37,4 +37,17 @@ class PageNamesTest {
             sorted("Cap 10/2.jpg", "Cap 2/12.jpg", "Cap 10/1.jpg", "Cap 2/1.jpg"),
         )
     }
+
+    /** The chapter order of issue #59 is not for pages: a saved page number must keep pointing at the same image. */
+    @Test
+    fun `pages keep their own order for suffixes and decimals`() {
+        assertEquals(
+            listOf("10.jpg", "10.5.jpg", "10_extra.jpg", "10a.jpg", "11.jpg"),
+            sorted("11.jpg", "10a.jpg", "10_extra.jpg", "10.5.jpg", "10.jpg"),
+        )
+        assertEquals(
+            listOf("Cap 10/1.jpg", "Cap 10.5/1.jpg", "Cap 10_extra/1.jpg", "Cap 10a/1.jpg", "Cap 11/1.jpg"),
+            sorted("Cap 11/1.jpg", "Cap 10a/1.jpg", "Cap 10_extra/1.jpg", "Cap 10.5/1.jpg", "Cap 10/1.jpg"),
+        )
+    }
 }
