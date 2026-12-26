@@ -78,10 +78,16 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
 
 11. **PDF renomeado na mesma pasta** (issue #66; duplicados decididos pelo Tiago em 24/12): mantém página, "lido" e "continuar lendo" quando o tamanho e a impressão digital do conteúdo (`document.fingerprint`) são iguais aos do arquivo que sumiu.
     - **Cópias idênticas** que não dá para distinguir são emparelhadas pela ordem natural dos nomes: a 1ª antiga vira a 1ª nova. O que sobrar é tratado como novo ou apagado.
-    - Renomeado **e** editado, ou movido para outra pasta: é um arquivo novo, e o progresso antigo é descartado como em uma exclusão.
+    - Renomeado **e** editado: é um arquivo novo, e o progresso antigo é descartado como em uma exclusão.
     - Arquivo que não pôde ser lido fica marcado (`document.fingerprint_failed`) e só é tentado de novo quando o tamanho ou a data mudar. Até lá, a renomeação dele não é reconhecida.
     - Limite: dois PDFs de mesmo tamanho **e** mesma data que trocam de nome entre si não são percebidos, porque a varredura não relê arquivos sem mudança aparente.
     - Implementação: `data/library/RenameMatcher.kt`.
+12. **Pastas e arquivos movidos** (issue #83; cópia decidida pelo Tiago em 26/12): vale a mesma prova da decisão 11, tamanho e impressão digital. Só se compara o que **sumiu** com o que **apareceu** na mesma varredura. Na dúvida, começa do zero: é pior dar o progresso ao arquivo errado do que perdê-lo.
+    - **Série em outra pasta** (ela ou um agrupador foi renomeado ou movido): mantém o progresso de cada capítulo, o "continuar lendo" e as configurações próprias quando mais da metade dos arquivos dela está na pasta nova, eles são mais da metade dessa pasta e nenhum outro par de pastas diz o mesmo. A pasta antiga não pode ter ficado com a série, nem a nova ser de outra série que continua lá.
+    - **Um arquivo em outra série:** leva só o próprio progresso, e apenas se o conteúdo dele sumiu de um único lugar e está em um único lugar. As configurações da série de destino não mudam.
+    - **Cópia com a original no lugar:** começa do zero, e a original não muda.
+    - **Entre duas pastas raiz:** igual, quando as duas são lidas na mesma varredura (ao abrir o app, ao voltar para ele ou em "Procurar arquivos novos"). Todas as raízes são listadas antes e gravadas juntas. A que não pôde ser lida fica de fora, como está.
+    - Implementação: `data/library/RenameMatcher.kt` e `RoomLibraryScanner.scanRoots`.
 
 ## Ordem de merge sugerida
 
