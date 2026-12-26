@@ -104,6 +104,19 @@ class RenamePlanTest {
         assertEquals(mapOf("cap 2.pdf" to "vol 2.pdf", "cap 10.pdf" to "vol 10.pdf"), plan.moves)
     }
 
+    /** The first scan after v0.2.0, whose stored keys put 10.5 before 10a (issue #59). */
+    @Test
+    fun `identical files are paired by name, not by the key an older version stored`() {
+        val folder = folders("S")
+        val decimal = indexed(1, folder[0], Pdf("10.5.pdf", "same")).copy(sortKey = "0210.015")
+        val suffix = indexed(2, folder[0], Pdf("10a.pdf", "same")).copy(sortKey = "0210a")
+        val renamed = arrayOf(Pdf("X10.5.pdf", "same"), Pdf("X10a.pdf", "same"))
+
+        val plan = plan(folder, listOf(decimal, suffix), listOf(series("S", *renamed)), *renamed)
+
+        assertEquals(mapOf("10.5.pdf" to "X10.5.pdf", "10a.pdf" to "X10a.pdf"), plan.moves)
+    }
+
     @Test
     fun `identical files left over are new or removed`() {
         val more = rescan(listOf(Pdf("a.pdf", "same")), Pdf("c.pdf", "same"), Pdf("d.pdf", "same"))

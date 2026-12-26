@@ -20,6 +20,9 @@ import java.util.Locale
  *
  * What is attached to a number comes before its decimals (issue #59): Cap 10, Cap 10_extra,
  * Cap 10a, Cap 10.5, Cap 11. The pages inside a comic do not follow this rule, see [pageKey].
+ *
+ * The order holds for Kotlin string comparison (UTF-16). SQLite compares UTF-8 bytes, which differs
+ * for characters outside the BMP: sort in Kotlin, do not rely on `ORDER BY sort_key`.
  */
 object NaturalOrder {
 

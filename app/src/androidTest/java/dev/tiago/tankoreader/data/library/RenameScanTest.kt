@@ -209,6 +209,27 @@ class RenameScanTest {
         assertEquals(copies, listOf(chapter("Cap 1a.pdf").state, chapter("Cap 1b.pdf").state))
     }
 
+    /** Issue #59: the index of v0.2.0 has another order, and the copies are renamed before the first scan. */
+    @Test
+    fun identicalCopiesRenamedOnAnOldIndexKeepTheirOwnPage() = runBlocking<Unit> {
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 10.5.pdf"))
+        File(series, "Cap 01.pdf").copyTo(File(series, "Cap 10a.pdf"))
+        scan()
+        read("Cap 10.5.pdf", page = 1)
+        read("Cap 10a.pdf", page = 4)
+        val decimal = db.documentDao().getByRoot(rootId).single { it.name == "Cap 10.5.pdf" }
+        db.documentDao().upsert(decimal.copy(sortKey = "cap 0210.015"))
+
+        rename("Cap 10.5.pdf", "X10.5.pdf")
+        rename("Cap 10a.pdf", "X10a.pdf")
+        scan()
+
+        assertEquals(
+            listOf(ChapterState.Reading(1, PAGES), ChapterState.Reading(4, PAGES)),
+            listOf(chapter("X10.5.pdf").state, chapter("X10a.pdf").state),
+        )
+    }
+
     @Test
     fun renamedAndEditedFileStartsOver() = runBlocking<Unit> {
         read("Cap 02.pdf", page = 3)
