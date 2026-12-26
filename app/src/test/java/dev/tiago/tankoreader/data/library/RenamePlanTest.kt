@@ -168,7 +168,7 @@ class RenamePlanTest {
     }
 
     @Test
-    fun `file moved to another folder is removed there and new here`() {
+    fun `file moved to another folder keeps its row there`() {
         val folders = folders("S", "T")
         val moved = Pdf("a.pdf", "one")
         val other = Pdf("b.pdf", "other")
@@ -176,9 +176,9 @@ class RenamePlanTest {
 
         val plan = plan(folders, documents, listOf(series("S", other), series("T", moved, other)), moved, other)
 
-        assertTrue(plan.renames.isEmpty())
-        assertEquals(0L, plan.documentWrites.single().row.id)
-        assertEquals(listOf("uri/S/a.pdf"), plan.removedDocumentUris)
+        assertEquals(listOf(DocumentRename(1, "uri/S/a.pdf", "uri/T/a.pdf", "uri/T")), plan.renames)
+        assertEquals(1L, plan.documentWrites.single().row.id)
+        assertTrue(plan.removedDocumentUris.isEmpty())
     }
 
     @Test

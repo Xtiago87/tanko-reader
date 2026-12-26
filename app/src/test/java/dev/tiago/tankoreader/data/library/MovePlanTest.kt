@@ -1,0 +1,264 @@
+package dev.tiago.tankoreader.data.library
+
+import dev.tiago.tankoreader.data.db.entity.Document
+import dev.tiago.tankoreader.data.db.entity.Folder
+import dev.tiago.tankoreader.data.db.entity.FolderKind
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Issue #83: which series and files keep their identity (row, progress, settings) when folders change between scans. */
+class MovePlanTest {
+
+    private val planner = IndexPlanner(
+        folderUri = { key -> if (key.loose) LooseSeries.uri("uri/${key.documentId}") else "uri/${key.documentId}" },
+        documentUri = { id -> "uri/$id" },
+    )
+
+    /**
+     * What a scan does to a library of series, given as folder to file names to content; the content
+     * stands for the bytes (what is after a '#' does not count for the size). A folder with a '/'
+     * is inside a group. Every file is dated by its content, so another content is another version.
+     */
+    private inner class Rescan(
+        before: Map<String, Map<String, String>>,
+        after: Map<String, Map<String, String>>,
+        neverRead: Set<String> = emptySet(),
+        unreadable: Set<String> = emptySet(),
+    ) {
+        private val oldFolders = mutableListOf<Folder>()
+        private val oldFiles = mutableListOf<Document>()
+        private val plan: IndexPlan
+
+        init {
+            for ((path, files) in before) {
+                val group = path.substringBefore('/', "").takeIf { it.isNotEmpty() }
+                val parent = group?.let { name -> oldFolders.find { it.name == name } ?: folder(name, null, FolderKind.GROUP) }
+                val series = folder(path, parent?.id, FolderKind.SERIES)
+                for ((name, content) in files) {
+                    oldFiles += Document(
+                        id = 100L + oldFiles.size, folderId = series.id, documentUri = "uri/$path/$name", name = name,
+                        mimeType = "application/pdf", sortKey = NaturalOrder.sortKey(name), sizeBytes = size(content),
+                        lastModified = content.hashCode().toLong(), pageCount = 30, fingerprint = content.takeIf { "$path/$name" !in neverRead },
+                    )
+                }
+            }
+            val groups = after.keys.groupBy { it.substringBefore('/', "") }
+            val found = groups.flatMap { (group, paths) ->
+                val series = paths.map { path -> series(path, after.getValue(path)) }
+                if (group.isEmpty()) series else listOf(ClassifiedFolder(FolderKey(group), group, 1, FolderKind.GROUP, children = series))
+            }
+            val contents = after.flatMap { (path, files) -> files.map { "uri/$path/${it.key}" to it.value } }.toMap()
+            val read = planner.filesToRead(found, oldFolders, oldFiles)
+                .associate { it.documentUri to contents.getValue(it.documentUri).takeIf { _ -> it.documentUri.removePrefix("uri/") !in unreadable } }
+            plan = planner.plan(1, found, oldFolders, oldFiles, firstScan = false, now = 900, fingerprints = read)
+        }
+
+        private fun folder(name: String, parentId: Long?, kind: FolderKind) =
+            Folder(oldFolders.size + 1L, 1, parentId, "uri/$name", name, kind, NaturalOrder.sortKey(name), 1, 500).also { oldFolders += it }
+
+        private fun series(path: String, files: Map<String, String>) = ClassifiedFolder(
+            FolderKey(path), path, 1, FolderKind.SERIES,
+            documents = files.map { (name, content) -> ScanEntry("$path/$name", name, "application/pdf", size(content), content.hashCode().toLong()) },
+        )
+
+        private fun size(content: String) = content.substringBefore('#').length.toLong()
+
+        /** Files that went on at another place. */
+        val files = plan.renames.associate { it.fromUri.removePrefix("uri/") to it.toUri.removePrefix("uri/") }
+
+        /** Series that went on in another folder: the same row at another URI. */
+        val series: Map<String, String> = plan.folderWrites.mapNotNull { write ->
+            val old = oldFolders.find { it.id == write.row.id && it.kind == FolderKind.SERIES && write.row.kind == FolderKind.SERIES }
+            old?.takeIf { it.documentUri != write.row.documentUri }?.let { it.name to write.row.documentUri.removePrefix("uri/") }
+        }.toMap()
+
+        val lostProgress = plan.removedDocumentUris.map { it.removePrefix("uri/") }.toSet()
+    }
+
+    private fun chapters(count: Int, of: String = "s") = (1..count).associate { "$it.pdf" to "$of$it".padEnd(10 + it, '.') }
+
+    private fun Map<String, String>.only(vararg numbers: Int) = filterKeys { name -> name.removeSuffix(".pdf").toInt() in numbers }
+
+    @Test
+    fun `renamed series goes on with every file`() {
+        val result = Rescan(mapOf("S" to chapters(3)), mapOf("T" to chapters(3)))
+
+        assertEquals(mapOf("S" to "T"), result.series)
+        assertEquals(3, result.files.size)
+        assertEquals(emptySet<String>(), result.lostProgress)
+    }
+
+    @Test
+    fun `series renamed with a chapter less and another more is still the same`() {
+        val result = Rescan(mapOf("S" to chapters(4)), mapOf("T" to chapters(4).only(1, 2, 3) + ("new.pdf" to "new")))
+
+        assertEquals(mapOf("S" to "T"), result.series)
+        assertEquals(setOf("S/4.pdf"), result.lostProgress)
+    }
+
+    @Test
+    fun `series split in halves gives its files but its settings to neither`() {
+        val result = Rescan(mapOf("S" to chapters(4)), mapOf("A" to chapters(4).only(1, 2), "B" to chapters(4).only(3, 4)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(4, result.files.size)
+    }
+
+    @Test
+    fun `most files taken to a new folder do not take the series that stays`() {
+        val result = Rescan(mapOf("S" to chapters(4)), mapOf("S" to chapters(4).only(4), "T" to chapters(4).only(1, 2, 3)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(3, result.files.size)
+    }
+
+    @Test
+    fun `a file alone in a new folder is not its series`() {
+        val result = Rescan(mapOf("S" to chapters(5)), mapOf("T" to chapters(5).only(2)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(mapOf("S/2.pdf" to "T/2.pdf"), result.files)
+    }
+
+    @Test
+    fun `series emptied into one that already existed leaves that one alone`() {
+        val result = Rescan(
+            mapOf("S" to chapters(3), "T" to mapOf("t.pdf" to "t")),
+            mapOf("T" to chapters(3)),
+        )
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(3, result.files.size)
+        assertEquals(setOf("T/t.pdf"), result.lostProgress)
+    }
+
+    @Test
+    fun `renumbered series go on even when file names repeat`() {
+        val result = Rescan(
+            mapOf("1" to chapters(3, "a"), "2" to chapters(3, "b")),
+            mapOf("2" to chapters(3, "a"), "3" to chapters(3, "b")),
+        )
+
+        assertEquals(mapOf("1" to "2", "2" to "3"), result.series)
+        assertEquals("2/1.pdf", result.files["1/1.pdf"])
+        assertEquals("3/1.pdf", result.files["2/1.pdf"])
+        assertEquals(emptySet<String>(), result.lostProgress)
+    }
+
+    @Test
+    fun `series that swap names swap back their identity`() {
+        val result = Rescan(
+            mapOf("A" to chapters(2, "a"), "B" to chapters(2, "b")),
+            mapOf("A" to chapters(2, "b"), "B" to chapters(2, "a")),
+        )
+
+        assertEquals(mapOf("A" to "B", "B" to "A"), result.series)
+        assertEquals(4, result.files.size)
+    }
+
+    @Test
+    fun `series moved into a folder of its old name goes on inside it`() {
+        val result = Rescan(mapOf("S" to chapters(3)), mapOf("S/Season 1" to chapters(3), "S/Season 2" to chapters(2, "other")))
+
+        assertEquals(mapOf("S" to "S/Season 1"), result.series)
+        assertEquals(3, result.files.size)
+    }
+
+    @Test
+    fun `series moved up takes the place of its group`() {
+        val result = Rescan(mapOf("G/S" to chapters(3)), mapOf("G" to chapters(3)))
+
+        assertEquals(mapOf("G/S" to "G"), result.series)
+        assertEquals(3, result.files.size)
+    }
+
+    // Identical content
+
+    @Test
+    fun `identical series renamed together transfer nothing`() {
+        val result = Rescan(mapOf("A" to chapters(3), "B" to chapters(3)), mapOf("C" to chapters(3), "D" to chapters(3)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(emptyMap<String, String>(), result.files)
+        assertEquals(6, result.lostProgress.size)
+    }
+
+    @Test
+    fun `only one of two identical series left under another name transfers nothing`() {
+        val result = Rescan(mapOf("A" to chapters(3), "B" to chapters(3)), mapOf("C" to chapters(3)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(emptyMap<String, String>(), result.files)
+    }
+
+    @Test
+    fun `series found in two new places transfers nothing`() {
+        val result = Rescan(mapOf("A" to chapters(3)), mapOf("B" to chapters(3), "C" to chapters(3)))
+
+        assertEquals(emptyMap<String, String>(), result.series)
+        assertEquals(emptyMap<String, String>(), result.files)
+    }
+
+    @Test
+    fun `renamed series goes on beside an identical one that stays`() {
+        val result = Rescan(mapOf("A" to chapters(3), "B" to chapters(3)), mapOf("B" to chapters(3), "C" to chapters(3)))
+
+        assertEquals(mapOf("A" to "C"), result.series)
+        assertEquals(setOf("A/1.pdf", "A/2.pdf", "A/3.pdf"), result.files.keys)
+    }
+
+    @Test
+    fun `file shared by two renamed series follows each one`() {
+        val credits = mapOf("credits.pdf" to "credits")
+        val result = Rescan(
+            mapOf("A" to chapters(3, "a") + credits, "B" to chapters(3, "b") + credits),
+            mapOf("C" to chapters(3, "a") + credits, "D" to chapters(3, "b") + credits),
+        )
+
+        assertEquals(mapOf("A" to "C", "B" to "D"), result.series)
+        assertEquals("C/credits.pdf", result.files["A/credits.pdf"])
+        assertEquals("D/credits.pdf", result.files["B/credits.pdf"])
+    }
+
+    @Test
+    fun `identical files inside a renamed series are paired in natural order`() {
+        val result = Rescan(
+            mapOf("S" to mapOf("10.pdf" to "same", "2.pdf" to "same")),
+            mapOf("T" to mapOf("vol 10.pdf" to "same", "vol 2.pdf" to "same")),
+        )
+
+        assertEquals(mapOf("S/2.pdf" to "T/vol 2.pdf", "S/10.pdf" to "T/vol 10.pdf"), result.files)
+    }
+
+    @Test
+    fun `file that shows up elsewhere while an identical one stays may be a copy of that one`() {
+        val result = Rescan(
+            mapOf("A" to chapters(2, "a") + ("x.pdf" to "same"), "B" to mapOf("x.pdf" to "same"), "C" to chapters(2, "c")),
+            mapOf("A" to chapters(2, "a"), "B" to mapOf("x.pdf" to "same"), "C" to chapters(2, "c") + ("x.pdf" to "same")),
+        )
+
+        assertEquals(emptyMap<String, String>(), result.files)
+        assertEquals(setOf("A/x.pdf"), result.lostProgress)
+    }
+
+    @Test
+    fun `moved file is not recognized while one of the same size is unknown`() {
+        val before = mapOf("A" to chapters(2, "a") + ("x.pdf" to "one#x"), "B" to chapters(2, "b") + ("y.pdf" to "one#y"))
+        val after = mapOf("A" to chapters(2, "a"), "B" to chapters(2, "b") + ("y.pdf" to "one#y") + ("x.pdf" to "one#x"))
+
+        assertEquals(mapOf("A/x.pdf" to "B/x.pdf"), Rescan(before, after).files)
+        assertEquals(emptyMap<String, String>(), Rescan(before, after, neverRead = setOf("B/y.pdf")).files)
+        assertEquals(emptyMap<String, String>(), Rescan(before, after, unreadable = setOf("B/x.pdf")).files)
+    }
+
+    @Test
+    fun `file moved over another one replaces it`() {
+        val result = Rescan(
+            mapOf("A" to chapters(2, "a") + ("x.pdf" to "moved"), "B" to chapters(2, "b")),
+            mapOf("A" to chapters(2, "a"), "B" to chapters(2, "b") + ("1.pdf" to "moved")),
+        )
+
+        assertEquals(mapOf("A/x.pdf" to "B/1.pdf"), result.files)
+        assertEquals(setOf("B/1.pdf"), result.lostProgress)
+    }
+}

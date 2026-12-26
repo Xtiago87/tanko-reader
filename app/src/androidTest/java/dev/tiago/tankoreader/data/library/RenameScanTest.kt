@@ -246,7 +246,7 @@ class RenameScanTest {
     }
 
     @Test
-    fun fileMovedToAnotherFolderStartsOver() = runBlocking<Unit> {
+    fun fileMovedToAnotherFolderKeepsItsPage() = runBlocking<Unit> {
         read("Cap 02.pdf", page = 3)
 
         val other = File(disk, "Mangá/Outra série").apply { mkdirs() }
@@ -254,8 +254,8 @@ class RenameScanTest {
         scan()
 
         val moved = db.documentDao().getByRoot(rootId).single { it.name == "Cap 02.pdf" }
-        assertEquals(null, db.readingProgressDao().get(moved.documentUri))
-        assertEquals(0, db.readingProgressDao().observeByRoot(rootId).first().size)
+        assertEquals(3, db.readingProgressDao().get(moved.documentUri)?.page)
+        assertEquals(1, db.readingProgressDao().observeByRoot(rootId).first().size)
     }
 
     @Test
