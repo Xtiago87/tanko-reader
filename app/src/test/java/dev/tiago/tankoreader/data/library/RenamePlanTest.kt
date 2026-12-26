@@ -159,12 +159,21 @@ class RenamePlanTest {
         assertEquals(listOf(2L), plan.documentIdsToDelete)
     }
 
+    /** On disk, the same as a new file in the name of one that was renamed (issue #83). */
     @Test
-    fun `edited file keeps its progress even next to a copy of its old content`() {
+    fun `progress goes with the old content when another file has its name`() {
         val plan = rescan(listOf(Pdf("a.pdf", "one", 10)), Pdf("a.pdf", "one, edited", 20), Pdf("backup.pdf", "one", 10))
 
+        assertEquals(mapOf("a.pdf" to "backup.pdf"), plan.moves)
+        assertEquals(mapOf("a.pdf" to 0L, "backup.pdf" to 1L), plan.documentWrites.associate { it.row.name to it.row.id })
+    }
+
+    @Test
+    fun `edited file keeps its progress next to a copy that was already there`() {
+        val plan = rescan(listOf(Pdf("a.pdf", "one", 10), Pdf("backup.pdf", "one", 10)), Pdf("a.pdf", "one, edited", 20), Pdf("backup.pdf", "one", 10))
+
         assertTrue(plan.renames.isEmpty() && plan.removedDocumentUris.isEmpty())
-        assertEquals(mapOf("a.pdf" to 1L, "backup.pdf" to 0L), plan.documentWrites.associate { it.row.name to it.row.id })
+        assertEquals(1L, plan.documentWrites.single().row.id)
     }
 
     @Test

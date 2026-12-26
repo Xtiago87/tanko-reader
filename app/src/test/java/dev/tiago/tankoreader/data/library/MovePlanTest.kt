@@ -193,6 +193,53 @@ class MovePlanTest {
         assertEquals(3, result.files.size)
     }
 
+    // A name that something else took
+
+    @Test
+    fun `new folder before the others leaves each one its own`() {
+        val result = Rescan(
+            mapOf("1" to chapters(3, "a"), "2" to chapters(3, "b")),
+            mapOf("1" to chapters(2, "new"), "2" to chapters(3, "a"), "3" to chapters(3, "b")),
+        )
+
+        assertEquals(mapOf("1" to "2", "2" to "3"), result.series)
+        assertEquals(setOf("1"), result.startedOver)
+        assertEquals(6, result.files.size)
+    }
+
+    /** The copy has other names and sizes, so nobody reads it. */
+    @Test
+    fun `renamed series goes on when a copy of another one took its name`() {
+        val other = mapOf("vol.pdf" to "a volume of another size")
+        val result = Rescan(mapOf("S" to chapters(3), "Other" to other), mapOf("T" to chapters(3), "S" to other, "Other" to other))
+
+        assertEquals(mapOf("S" to "T"), result.series)
+        assertEquals(setOf("S"), result.startedOver)
+    }
+
+    /** The contents that the seeds 852451, 1100942 and 51579 of the first generated test had (Codex, PR #107). */
+    @Test
+    fun `cases found among a million generated ones`() {
+        val seed852451 = Rescan(mapOf("0" to mapOf("f0" to "c1"), "1" to mapOf("f0" to "c101", "f1" to "c1")), mapOf("1" to mapOf("f0" to "c1")))
+        val seed1100942 = Rescan(
+            mapOf("0" to mapOf("f0" to "c0"), "1" to mapOf("f0" to "c101", "f1" to "c0", "f2" to "c102#", "f3" to "c103##")),
+            mapOf("1" to mapOf("f0" to "c0")),
+        )
+        for (result in listOf(seed852451, seed1100942)) {
+            assertEquals(emptyMap<String, String>(), result.files)
+            assertEquals(emptyMap<String, String>(), result.series)
+            assertEquals(setOf("1"), result.startedOver)
+        }
+
+        val stays = mapOf("f0" to "one", "f1" to "more")
+        val seed51579 = Rescan(
+            mapOf("0" to mapOf("f0" to "a", "f1" to "bb"), "1" to stays, "3" to mapOf("f0" to "deleted")),
+            mapOf("3" to mapOf("f0" to "a", "f1" to "bb"), "1" to stays, "0" to mapOf("x18" to "more")),
+        )
+        assertEquals(mapOf("0/f0" to "3/f0", "0/f1" to "3/f1"), seed51579.files)
+        assertEquals(setOf("0", "3"), seed51579.startedOver)
+    }
+
     // Identical content
 
     @Test

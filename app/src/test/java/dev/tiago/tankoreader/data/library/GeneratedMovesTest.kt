@@ -13,17 +13,17 @@ import kotlin.random.Random
  * and folder really came from; the matcher only sees what a scan would show it.
  *
  * What looks the same on disk is accepted as the same: a file copied whose original is then deleted
- * was moved, and identical files of one series stand for each other (issue #66).
- *
- * A **new or copied** file never takes a name used before. There the app keeps the progress with
- * the name, as for an edited file (issue #66), and nothing on disk tells the two apart.
+ * was moved, identical files of one series stand for each other (issue #66), and a new file in the
+ * place of a deleted one is that one edited. In the place of one that is still somewhere, it is not.
  *
  * Every scenario is made from its number, so a failure repeats.
  */
 class GeneratedMovesTest {
 
+    /** A folder with files; [name] is the path from the root, with the group. */
     private class Dir(val root: Int, val name: String, val row: Long?, val copyOf: Long? = null, val files: MutableList<Item> = mutableListOf()) {
-        val uri get() = "root$root/$name"
+        val path get() = "root$root/$name"
+        fun uriOf(file: Item) = "$path/${file.name}"
     }
 
     /** [row]: of the file itself, wherever it went. [copyOf]: the row whose content it was copied from. */
@@ -49,7 +49,10 @@ class GeneratedMovesTest {
                 val source = dirs.randomOrNull(random)?.takeIf { !uniqueContents && random.nextInt(3) == 0 }
                 val files = source?.files?.map { it.name to it.content }
                     ?: List(random.nextInt(1, 5)) { "f$it" to content() }
-                dirs += Dir(random.nextInt(roots), "d$index", id++, files = files.mapTo(mutableListOf()) { (name, content) -> Item(name, content, time(), id++) })
+                val root = random.nextInt(roots)
+                val name = listOf("d$index", "d$index", "d$index", "g0/d$index", "g0/d$index", "g0").random(random)
+                    .takeIf { name -> dirs.none { it.root == root && it.name == name } } ?: "d$index"
+                dirs += Dir(root, name, id++, files = files.mapTo(mutableListOf()) { (name, content) -> Item(name, content, time(), id++) })
             }
             folders = dirs.map { Folder(it.row!!, it.root.toLong(), null, it.uri, it.name, FolderKind.SERIES, it.name, 1) }
             // Now and then a file that nobody could read yet.
@@ -57,7 +60,7 @@ class GeneratedMovesTest {
             rows = dirs.flatMap { dir ->
                 dir.files.map {
                     Document(
-                        it.row!!, dir.row!!, "${dir.uri}/${it.name}", it.name, "application/pdf", it.name, size(it.content), it.modified,
+                        it.row!!, dir.row!!, dir.uriOf(it), it.name, "application/pdf", it.name, size(it.content), it.modified,
                         fingerprint = it.content.takeUnless { unread && random.nextInt(4) == 0 },
                     )
                 }
@@ -73,6 +76,10 @@ class GeneratedMovesTest {
 
         private fun time() = 1000L + next++
 
+        /** Files beside folders are the series "Avulsos" of that folder. */
+        private val Dir.uri: String
+            get() = if (dirs.any { it.root == root && it.name.startsWith("$name/") && it.files.isNotEmpty() }) LooseSeries.uri(path) else path
+
         /** Different contents may have the same size. */
         private fun size(content: String) = 100L + content.removePrefix("c").toInt() % 7
 
@@ -80,11 +87,11 @@ class GeneratedMovesTest {
 
         private fun freshName() = "x${next++}"
 
-        /** A name that is free now; when [reused], maybe one that another file or folder had before this scan. */
-        private fun freeName(taken: Collection<String>, prefix: String, reused: Boolean) =
-            (List(5) { "$prefix$it" } - taken.toSet()).randomOrNull(random)?.takeIf { reused && random.nextBoolean() } ?: freshName()
+        /** A name that is free now, maybe one that another file or folder had before this scan. */
+        private fun freeName(taken: Collection<String>, prefix: String) =
+            (List(5) { "$prefix$it" } - taken.toSet()).randomOrNull(random)?.takeIf { random.nextBoolean() } ?: freshName()
 
-        private fun Dir.freeName(file: Item) = freeName(files.map { it.name }, "f", reused = file.row != null)
+        private fun Dir.freeName() = freeName(files.map { it.name }, "f")
 
         private fun replace(dir: Dir, to: Dir) {
             dirs[dirs.indexOf(dir)] = to
@@ -92,32 +99,36 @@ class GeneratedMovesTest {
 
         private fun Dir.at(root: Int, name: String) = Dir(root, name, row, copyOf, files)
 
-        private fun freeDirName(dir: Dir, root: Int) = freeName(dirs.filter { it.root == root }.map { it.name }, "d", reused = dir.row != null)
+        private fun freeDirName(root: Int): String {
+            val taken = dirs.filter { it.root == root }.map { it.name }
+            val group = if (random.nextInt(3) == 0) "g0/" else ""
+            return group + freeName(taken.map { it.removePrefix(group) }, "d")
+        }
 
         private fun someDirOrNew(): Dir =
-            if (random.nextInt(4) > 0) dirs.random(random) else Dir(random.nextInt(roots), freshName(), null).also { dirs += it }
+            if (random.nextInt(4) > 0) dirs.random(random) else random.nextInt(roots).let { Dir(it, freeDirName(it), null) }.also { dirs += it }
 
         private fun operate() {
             val dir = dirs.filter { it.files.isNotEmpty() }.randomOrNull(random) ?: return
             val file = dir.files.random(random)
             fun log(what: String) { ops += what }
-            when (random.nextInt(13)) {
+            when (random.nextInt(17)) {
                 0, 1 -> {
-                    val to = dir.freeName(file)
+                    val to = dir.freeName()
                     log("rename ${dir.uri}/${file.name} -> $to")
                     dir.files[dir.files.indexOf(file)] = file.named(to)
                 }
                 2, 3 -> {
                     val to = someDirOrNew()
                     if (to === dir) return
-                    val moved = file.named(if (file.row != null && to.files.none { it.name == file.name }) file.name else to.freeName(file))
+                    val moved = file.named(if (to.files.none { it.name == file.name }) file.name else to.freeName())
                     log("move ${dir.uri}/${file.name} -> ${to.uri}/${moved.name}")
                     dir.files -= file
                     to.files += moved
                 }
                 4 -> {
                     val to = someDirOrNew()
-                    val copy = Item(freshName(), file.content, if (random.nextBoolean()) file.modified else time(), null, file.origin)
+                    val copy = Item(to.freeName(), file.content, if (random.nextBoolean()) file.modified else time(), null, file.origin)
                     log("copy ${dir.uri}/${file.name} -> ${to.uri}/${copy.name}")
                     to.files += copy
                 }
@@ -126,32 +137,33 @@ class GeneratedMovesTest {
                     dir.files -= file
                 }
                 6 -> {
-                    val added = Item(freshName(), content(), time(), null)
+                    val added = Item(dir.freeName(), content(), time(), null)
                     log("add ${dir.uri}/${added.name}=${added.content}")
                     dir.files += added
                 }
                 7 -> {
                     val other = dirs.filter { it.files.isNotEmpty() }.random(random)
                     val target = other.files.random(random)
-                    if (target === file || file.row == null || target.row == null) return
+                    if (target === file) return
                     log("swap ${dir.uri}/${file.name} <-> ${other.uri}/${target.name}")
                     val (i, j) = dir.files.indexOf(file) to other.files.indexOf(target)
                     dir.files[i] = target.named(file.name)
                     other.files[j] = file.named(target.name)
                 }
                 8 -> {
-                    val to = dir.at(dir.root, freeDirName(dir, dir.root))
+                    val to = dir.at(dir.root, freeDirName(dir.root))
                     log("rename ${dir.uri} -> ${to.name}")
                     replace(dir, to)
                 }
                 9 -> {
                     val root = random.nextInt(roots)
-                    val to = dir.at(root, freeDirName(dir, root))
+                    val to = dir.at(root, freeDirName(root))
                     log("move ${dir.uri} -> ${to.uri}")
                     replace(dir, to)
                 }
                 10 -> {
-                    val copy = Dir(random.nextInt(roots), freshName(), null, dir.row ?: dir.copyOf)
+                    val root = random.nextInt(roots)
+                    val copy = Dir(root, freeDirName(root), null, dir.row ?: dir.copyOf)
                     dir.files.mapTo(copy.files) { Item(it.name, it.content, it.modified, null, it.origin) }
                     log("copy ${dir.uri} -> ${copy.uri}")
                     dirs += copy
@@ -162,12 +174,39 @@ class GeneratedMovesTest {
                 }
                 12 -> {
                     val other = dirs.random(random)
-                    if (other === dir || dir.row == null || other.row == null) return
+                    if (other === dir) return
                     log("swap ${dir.uri} <-> ${other.uri}")
                     val (a, b) = dir.at(other.root, other.name) to other.at(dir.root, dir.name)
                     val (i, j) = dirs.indexOf(dir) to dirs.indexOf(other)
                     dirs[i] = a
                     dirs[j] = b
+                }
+                13 -> {
+                    log("replace ${dir.uri}/${file.name} by a new version")
+                    dir.files[dir.files.indexOf(file)] = Item(file.name, content(), time(), file.row, file.copyOf)
+                }
+                14 -> {
+                    // A new first chapter, the others one number up.
+                    log("insert ${dir.uri}/f0")
+                    dir.files.replaceAll { if (it.name.startsWith("f")) it.named("f${it.name.drop(1).toInt() + 1}") else it }
+                    dir.files += Item("f0", content(), time(), null)
+                }
+                15 -> {
+                    // A new first folder, the others beside it one number up.
+                    val group = dir.name.substringBeforeLast('/', "").let { if (it.isEmpty()) "d" else "$it/d" }
+                    val names = Regex("${group}(\\d+)")
+                    val shifted = dirs.filter { it.root == dir.root && names.matches(it.name) }
+                    log("insert ${dir.root}/${group}0")
+                    for (one in shifted) replace(one, one.at(one.root, group + (names.matchEntire(one.name)!!.groupValues[1].toInt() + 1)))
+                    dirs += Dir(dir.root, "${group}0", null, files = MutableList(random.nextInt(1, 4)) { Item("f$it", content(), time(), null) })
+                }
+                16 -> {
+                    val group = dir.name.substringBefore('/')
+                    val name = freshName()
+                    log("rename the group root${dir.root}/$group -> $name")
+                    for (one in dirs.filter { it.root == dir.root && (it.name == group || it.name.startsWith("$group/")) }) {
+                        replace(one, one.at(one.root, name + one.name.removePrefix(group)))
+                    }
                 }
             }
         }
@@ -197,21 +236,32 @@ class GeneratedMovesTest {
         private fun Dir.looksLike(folder: Folder): Boolean {
             val whole = rows.filter { it.folderId == folder.id }.associate { it.name to oldContent(it) }
             if (files.associate { it.name to it.content } == whole) return true
-            if (uri != folder.documentUri) return false
-            // No file known to be only of this series, so nothing shows that another one took its place.
-            if (rows.any { it.fingerprint == null } || whole.values.all { content -> rows.any { it.folderId != folder.id && oldContent(it) == content } }) return true
+            if (path != LooseSeries.physicalUri(folder.documentUri)) return false
+            if (rows.any { it.fingerprint == null }) return true
             val left = rows.filter { it.folderId == folder.id }.mapTo(mutableListOf()) { oldContent(it) }
             val shared = files.count { left.remove(it.content) }
             return shared * 2 > files.size && shared * 2 > oldSizes.getValue(folder.id)
+        }
+
+        /**
+         * Issue #66: on disk, a file of this folder that has another name now. Nothing says otherwise when
+         * no other folder lost or gained the content.
+         */
+        private fun isOnlyRenamed(content: String, row: Document, dir: Dir): Boolean {
+            val place = LooseSeries.physicalUri(foldersById.getValue(row.folderId).documentUri)
+            if (dir.path != place || oldContent(row) != content) return false
+            val before = rows.filter { oldContent(it) == content }.groupingBy { LooseSeries.physicalUri(foldersById.getValue(it.folderId).documentUri) }.eachCount()
+            val after = present.flatMap { one -> one.files.filter { it.content == content }.map { one.path } }.groupingBy { it }.eachCount()
+            return before - place == after - place
         }
 
         /** What is wrong with what the matcher answered; null when nothing is. */
         fun problem(): Problem? {
             val now = present
             val found = now.map { dir ->
-                FoundSeries(dir.root.toLong(), dir.uri, dir.files.map { FoundFile("${dir.uri}/${it.name}", ScanEntry(it.name, it.name, "application/pdf", size(it.content), it.modified)) })
+                FoundSeries(dir.root.toLong(), dir.uri, dir.files.map { FoundFile(dir.uriOf(it), ScanEntry(it.name, it.name, "application/pdf", size(it.content), it.modified)) })
             }
-            val contents = now.flatMap { dir -> dir.files.map { "${dir.uri}/${it.name}" to it.content } }.toMap()
+            val contents = now.flatMap { dir -> dir.files.map { dir.uriOf(it) to it.content } }.toMap()
             val matcher = RenameMatcher(found, folders, rows)
             val result = matcher.match(matcher.filesToRead().associate { it.documentUri to contents.getValue(it.documentUri) })
             fun problem(kind: String, detail: String) =
@@ -223,12 +273,12 @@ class GeneratedMovesTest {
             val moved = result.movedSeries.values.map { it.id }.toSet()
             for (dir in now) {
                 for (file in dir.files) {
-                    val uri = "${dir.uri}/${file.name}"
+                    val uri = dir.uriOf(file)
                     val row = result.documents[uri] ?: continue
                     val sameContent = oldContent(row) == file.content
-                    // While some file was never read, one that changed may have been edited and keeps its name's row.
-                    val untouched = row.documentUri == uri && (sameContent || rows.any { it.fingerprint == null })
-                    val right = file.continues(row.id) ||
+                    // By name: the same content, or edited when what was there is nowhere else. While some file was never read, nobody knows.
+                    val untouched = row.documentUri == uri && (sameContent || !isElsewhere(row, uri) || rows.any { it.fingerprint == null })
+                    val right = file.continues(row.id) || isOnlyRenamed(file.content, row, dir) ||
                         (sameContent && (dir.continues(row.folderId) || dir.looksLike(foldersById.getValue(row.folderId))))
                     val kind = when {
                         file.row == null -> "copy took the row of a file that is still there"
@@ -241,15 +291,24 @@ class GeneratedMovesTest {
                 if (arrived != null && !dir.continues(arrived.id) && !dir.looksLike(arrived)) return problem("series of another", "${dir.uri} got ${arrived.documentUri}")
                 if (arrived == null && folders.none { it.documentUri == dir.uri && it.id in result.replacedSeries }) checkSeriesThatStays(dir, moved, now)?.let { return problem("settings of another", it) }
             }
-            if (ops.size == 1 && uniqueContents && rows.all { it.fingerprint != null } && ops[0].substringBefore(' ') in setOf("rename", "move")) {
+            if (ops.size == 1 && uniqueContents && rows.all { it.fingerprint != null } && ops[0].substringBefore(' ') in setOf("rename", "move", "swap", "insert")) {
                 singleMoves++
                 for (dir in now) for (file in dir.files) {
-                    if (result.documents["${dir.uri}/${file.name}"]?.id != file.row) return problem("single move lost", "${dir.uri}/${file.name}")
+                    if (result.documents[dir.uriOf(file)]?.id != file.row) return problem("single ${ops[0].substringBefore(' ')} lost", dir.uriOf(file))
                 }
-                val lostSeries = now.filter { it.row != null && it.uri != oldUris[it.row] && result.movedSeries[it.uri]?.id != it.row }
-                if (lostSeries.isNotEmpty()) return problem("single move lost", "series ${lostSeries.first().uri}")
+                val lostSeries = now.filter { it.row != null && it.path != LooseSeries.physicalUri(oldUris.getValue(it.row)) && result.movedSeries[it.uri]?.id != it.row }
+                if (lostSeries.isNotEmpty()) return problem("single ${ops[0].substringBefore(' ')} lost", "series ${lostSeries.first().uri}")
             }
             return null
+        }
+
+        /** What had the [row] is at another name than [uri], with its content, which that name did not have before. */
+        private fun isElsewhere(row: Document, uri: String) = present.any { dir ->
+            dir.files.any { file ->
+                val now = dir.uriOf(file)
+                file.row == row.id && file.content == oldContent(row) && now != uri &&
+                    rows.none { it.documentUri == now && oldContent(it) == file.content }
+            }
         }
 
         private fun oldContent(row: Document) = contentOfRow.getValue(row.id)
@@ -259,10 +318,12 @@ class GeneratedMovesTest {
             val folder = folders.find { it.documentUri == dir.uri }?.takeIf { it.id !in moved } ?: return null
             if (rows.any { it.fingerprint == null }) return null
             // With a file of its own in its place, on disk it is a series that other files came to; with
-            // only files never seen, one whose files were replaced.
-            val hasItsOwn = dir.files.any { file -> rows.any { it.folderId == folder.id && oldContent(it) == file.content } }
-            val onlyNew = dir.files.none { file -> rows.any { oldContent(it) == file.content } }
-            val wrong = dir.row != null && !dir.continues(folder.id) && !hasItsOwn && !onlyNew && now.any { it.row == folder.id }
+            // nothing of it elsewhere, one whose files were replaced.
+            val hasItsOwn = dir.files.any { file ->
+                rows.any { it.folderId == folder.id && (oldContent(it) == file.content || (it.documentUri == dir.uriOf(file) && !isElsewhere(it, it.documentUri))) }
+            }
+            val isElsewhere = rows.any { it.folderId == folder.id && isElsewhere(it, it.documentUri) }
+            val wrong = dir.row != folder.id && !dir.continues(folder.id) && !hasItsOwn && isElsewhere && now.any { it.row == folder.id }
             return if (wrong) "${dir.uri} kept those of the series ${folder.id}, now somewhere else" else null
         }
 
@@ -286,6 +347,6 @@ class GeneratedMovesTest {
 
     private companion object {
         const val SCENARIOS = 30_000
-        const val EXAMPLES = 2
+        const val EXAMPLES = 4
     }
 }

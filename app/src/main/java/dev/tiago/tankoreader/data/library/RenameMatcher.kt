@@ -30,8 +30,8 @@ data class Continuations(
  *
  * 1. Two files are the same when size and fingerprint are equal, never by name, date or size alone,
  *    and only what lost its place is given to what has no row yet.
- * 2. A content that showed up in one more folder than it should goes on nowhere: one of them is a
- *    copy, and nothing tells which.
+ * 2. A content goes on only when it has one place to come from and one to go to. When two folders
+ *    got it, or two lost it, nothing tells which is which.
  * 3. **Series in another folder:** most of its files are there and make up most of that folder,
  *    counting only contents that were in one single series and are in one single folder, its own
  *    included. Its files follow it.
@@ -42,9 +42,10 @@ data class Continuations(
  * Whatever is in doubt starts over: progress lost is better than progress given to the wrong file.
  * That includes a move inside two roots of which one contains the other: it shows up twice.
  *
- * A name can also be reused (Cap 01 -> Cap 02 while Cap 02 -> Cap 03): a file whose size or date
- * changed gives up its row only when its new content is proven to be another file that lost its
- * place. Otherwise it was just edited or replaced and keeps its progress, as always.
+ * A name can also be reused (a new Cap 01, and the old one is Cap 02 now). Before a file whose size or
+ * date changed counts as edited, its old content is looked for: when it showed up elsewhere, or the new
+ * one is of another file that lost its place, what has the name now inherits nothing from it.
+ * Otherwise it was just edited or replaced and keeps its progress, as always.
  */
 class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<Folder>, private val existing: List<Document>) {
 
@@ -63,7 +64,6 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
     private val foldersById = existingFolders.associateBy { it.id }
     private val filesNow = found.associate { it.uri to it.files.size }
     private val rowsBySeries = existing.groupBy { it.folderId }
-    private val seriesNow = found.groupBy { LooseSeries.physicalUri(it.uri) }
     private val seriesBefore = existingFolders.filter { it.kind == FolderKind.SERIES }.groupBy { LooseSeries.physicalUri(it.documentUri) }
     private val removed: List<Document>
     private val added = files.filter { it.uri !in existingByUri }
@@ -121,6 +121,7 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
                 if (placed !in displaced) existingByUri[placed.uri]?.let { documents[placed.uri] = it }
             }
             open += added + displaced
+            val arrived = open.mapNotNullTo(HashSet()) { it.content() }
             for (document in removed) addVacant(document, placeUri = null)
             // Some providers keep the URI of a file moved to another folder: it belongs where it is now.
             for (placed in displaced) addVacant(existingByUri.getValue(placed.uri), placed.series.uri)
@@ -129,11 +130,11 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             if (!sameFolderOnly) {
                 movedSeries = findMovedSeries()
                 newPlaces = movedSeries.entries.associate { (uri, folder) -> folder.id to uri }
-                releaseFilesOfMovedSeries()
             }
+            releaseFilesInTakenFolders()
             pairInTheirSeries()
             if (!sameFolderOnly) pairSingleFiles()
-            return Continuations(documents, movedSeries, replacedSeries())
+            return Continuations(documents, movedSeries, replacedSeries(arrived))
         }
 
         private fun addVacant(document: Document, placeUri: String?) {
@@ -142,14 +143,19 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         }
 
         /**
-         * Starts from every changed file that is not its own old content, and drops those whose new
-         * content belongs to no file that lost its place, until nothing changes.
+         * The files that took the place of another one. Starts from every changed file that is not its
+         * own old content, and drops, until nothing changes, those that were just edited: the old
+         * content did not show up elsewhere, nor is the new one of a file that lost its place.
          */
         private fun displaced(): Set<Placed> {
-            var displaced = changed.filter { it.content() != null && it.content() != existingByUri.getValue(it.uri).content() }
+            var displaced = changed.filter { placed ->
+                val old = existingByUri.getValue(placed.uri)
+                old.content() != null && if (placed.content() == null) placed.file.entry.sizeBytes != old.sizeBytes else placed.content() != old.content()
+            }
             while (true) {
                 val lost = (removed + displaced.map { existingByUri.getValue(it.uri) }).mapNotNullTo(HashSet()) { it.content() }
-                val next = displaced.filter { it.content() in lost }
+                val arrived = (added + displaced).mapNotNullTo(HashSet()) { it.content() }
+                val next = displaced.filter { it.content() in lost || existingByUri.getValue(it.uri).content() in arrived }
                 if (next.size == displaced.size) return displaced.toSet()
                 displaced = next
             }
@@ -157,12 +163,15 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
 
         /**
          * The folder another series took over may have files with the name and the content of the ones
-         * that left (the same credits in every arc): their row goes with its series.
+         * that left (the same credits in every arc): their row goes with its series, or nowhere when
+         * nobody knows where that is.
          */
-        private fun releaseFilesOfMovedSeries() {
+        private fun releaseFilesInTakenFolders() {
+            val taken = found.map { LooseSeries.physicalUri(it.uri) }.filterTo(HashSet()) { mayBeAnotherSeries(it) && !hasHalfOfItsFiles(it) }
             for (placed in files) {
-                val row = documents[placed.uri]?.takeIf { it.folderId in newPlaces } ?: continue
+                val row = documents[placed.uri] ?: continue
                 if (movedSeries[placed.series.uri]?.id == row.folderId) continue
+                if (row.folderId !in newPlaces && LooseSeries.physicalUri(placed.series.uri) !in taken) continue
                 documents -= placed.uri
                 open += placed
                 addVacant(row, placeUri = null)
@@ -172,21 +181,20 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         /**
          * Each row looks for its file where its series is now: the new folder of one that moved, the
          * same one otherwise. A series and the "Avulsos" of the same folder count as one. A content
-         * that also showed up in a folder that did not lose it is left out (rule 2).
+         * that another folder gained or lost is left out (rule 2).
          */
         private fun pairInTheirSeries() {
             fun place(row: Vacant) = newPlaces[row.folder.id] ?: LooseSeries.physicalUri(row.placeUri)
             fun place(placed: Placed) = placed.series.uri.takeIf { it in movedSeries } ?: LooseSeries.physicalUri(placed.series.uri)
 
             val lost = vacant.groupingBy { it.content to place(it) }.eachCount()
-            val arrivals = open.groupingBy { it.content() to place(it) }.eachCount()
-                .filter { (key, count) -> count > (lost[key] ?: 0) }.keys
-                .groupBy({ it.first }, { it.second })
+            val gained = open.groupingBy { it.content() to place(it) }.eachCount()
+            val unbalanced = (lost.keys + gained.keys).filter { lost[it] != gained[it] }.groupBy({ it.first }, { it.second })
             val openByPlace = open.groupBy { place(it) }
             vacant.groupBy { place(it) }.forEach { (place, rows) ->
                 val sameSeries = !mayBeAnotherSeries(place)
                 val trusted = rows.filter { row ->
-                    (sameSeries || row.folder.id in newPlaces) && arrivals[row.content].orEmpty().all { it == place }
+                    (sameSeries || row.folder.id in newPlaces) && unbalanced[row.content].orEmpty().all { it == place }
                 }
                 pair(trusted, openByPlace[place].orEmpty())
             }
@@ -201,6 +209,12 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
             val others = shared.filter { !it.isInItsOwnFolder }
             return others.filter { LooseSeries.physicalUri(it.folder.documentUri) == place }.sumOf { it.count } > stayed ||
                 others.filter { LooseSeries.physicalUri(it.uri) == place }.sumOf { it.count } > stayed
+        }
+
+        private fun hasHalfOfItsFiles(place: String): Boolean {
+            val before = seriesBefore[place].orEmpty().flatMap { rowsBySeries[it.id].orEmpty() }.groupingBy { it.content() }.eachCount()
+            val now = files.filter { LooseSeries.physicalUri(it.series.uri) == place }.groupingBy { it.content() }.eachCount()
+            return before.entries.sumOf { (content, count) -> if (content == null) count else minOf(count, now[content] ?: 0) } * 2 >= before.values.sum()
         }
 
         /**
@@ -241,24 +255,31 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         }
 
         /**
-         * Rule 3, by the new URI; also, the old folder is no longer the place of the series and the new
-         * one was nobody's. A place may pass from one moved series to another (Arco 1 -> Arco 2 while
-         * Arco 2 -> Arco 3). Most of a series is in one folder at most, so there are no rivals.
+         * Rule 3, by the new URI; also, nothing only this series had is still in the old folder, whatever
+         * else is there now, and the new one was nobody's. A place may pass from one moved series to
+         * another (Arco 1 -> Arco 2 while Arco 2 -> Arco 3). Most of a series is in one folder at most,
+         * so there are no rivals.
          */
         private fun findMovedSeries(): Map<String, Folder> =
-            withFreePlaces(shared.filter { !it.isInItsOwnFolder && it.isMostOfTheSeries && it.isMostOfTheFolder }.map { it.folder.id to it.uri })
-                .associate { (folderId, uri) -> uri to foldersById.getValue(folderId) }
+            withFreePlaces(
+                shared.filter { !it.isInItsOwnFolder && it.isMostOfTheSeries && it.isMostOfTheFolder && !hasLeftSomething(it.folder) }
+                    .map { it.folder.id to it.uri },
+            ).associate { (folderId, uri) -> uri to foldersById.getValue(folderId) }
 
-        /** Drops the moves (old folder id to new URI) from or to the place of a series that did not move, until nothing changes. */
+        private fun hasLeftSomething(folder: Folder): Boolean {
+            val place = LooseSeries.physicalUri(folder.documentUri)
+            return files.any { placed ->
+                LooseSeries.physicalUri(placed.series.uri) == place &&
+                    placed.content()?.let { rowsByContent[it] }.orEmpty().let { rows -> rows.isNotEmpty() && rows.all { it.folderId == folder.id } }
+            }
+        }
+
+        /** Drops the moves (old folder id to new URI) to the place of a series that did not move, until nothing changes. */
         private fun withFreePlaces(candidates: Collection<Pair<Long, String>>): Collection<Pair<Long, String>> {
             var moves = candidates
             while (true) {
                 val left = moves.mapTo(HashSet()) { it.first }
-                val arrived = moves.mapTo(HashSet()) { it.second }
-                val next = moves.filter { (folderId, uri) ->
-                    seriesNow[LooseSeries.physicalUri(foldersById.getValue(folderId).documentUri)].orEmpty().all { it.uri in arrived } &&
-                        seriesBefore[LooseSeries.physicalUri(uri)].orEmpty().all { it.id in left }
-                }
+                val next = moves.filter { (_, uri) -> seriesBefore[LooseSeries.physicalUri(uri)].orEmpty().all { it.id in left } }
                 if (next.size == moves.size) return moves
                 moves = next
             }
@@ -273,17 +294,18 @@ class RenameMatcher(private val found: List<FoundSeries>, existingFolders: List<
         }
 
         /**
-         * The folder of a series that did not move, with none of its files and with some that were in
-         * another one: maybe that one moved here. Its settings and the rest of it are not given away.
+         * The folder of a series that did not move, with none of its files, when some of them are
+         * elsewhere or some that are here were in another one. What is there now is not that series.
          */
-        private fun replacedSeries(): Set<Long> {
+        private fun replacedSeries(arrived: Set<Content>): Set<Long> {
             val seriesByUri = foldersById.values.filter { it.id !in newPlaces }.associateBy { it.documentUri }
             return found.mapNotNullTo(HashSet()) { series ->
                 val before = seriesByUri[series.uri]?.takeIf { it.id in rowsBySeries && series.uri !in movedSeries } ?: return@mapNotNullTo null
                 val files = series.files.map { Placed(series, it) }
                 val hasItsOwn = files.any { documents[it.uri]?.folderId == before.id }
                 val hasOthers = files.any { placed -> placed.content()?.let { rowsByContent[it] }.orEmpty().any { it.folderId != before.id } }
-                before.id.takeIf { !hasItsOwn && hasOthers }
+                val isElsewhere = rowsBySeries.getValue(before.id).any { it.content() in arrived }
+                before.id.takeIf { !hasItsOwn && (hasOthers || isElsewhere) }
             }
         }
 
