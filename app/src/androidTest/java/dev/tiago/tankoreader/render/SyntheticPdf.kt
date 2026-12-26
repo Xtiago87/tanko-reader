@@ -69,4 +69,26 @@ object SyntheticPdf {
         }
         return file
     }
+
+    /** A one-page PDF locked with a password: the keys below match no empty password. */
+    fun createPasswordProtected(file: File): File {
+        val key = "5A".repeat(32)
+        val objects = listOf(
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $PAGE_WIDTH $PAGE_HEIGHT] >>",
+            "<< /Filter /Standard /V 1 /R 2 /P -4 /O <$key> /U <$key> >>",
+        )
+        val pdf = StringBuilder("%PDF-1.4\n")
+        val offsets = objects.mapIndexed { index, body ->
+            pdf.length.also { pdf.append("${index + 1} 0 obj\n$body\nendobj\n") }
+        }
+        val xref = pdf.length
+        pdf.append("xref\n0 ${objects.size + 1}\n0000000000 65535 f \n")
+        offsets.forEach { pdf.append(it.toString().padStart(10, '0')).append(" 00000 n \n") }
+        val id = "00".repeat(16)
+        pdf.append("trailer\n<< /Size ${objects.size + 1} /Root 1 0 R /Encrypt 4 0 R /ID [<$id> <$id>] >>\n")
+        pdf.append("startxref\n$xref\n%%EOF\n")
+        return file.apply { writeText(pdf.toString(), Charsets.US_ASCII) }
+    }
 }

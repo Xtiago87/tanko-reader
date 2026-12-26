@@ -55,6 +55,48 @@ class SystemPdfPageRendererTest {
         }
     }
 
+    /** Issue #93: on Android 8, one bad PDF made the system engine refuse every PDF opened after it. */
+    @Test
+    fun goodFileOpensAfterACorruptedOne() = runBlocking {
+        val bad = File(context.cacheDir, "corrupted-first.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        repeat(2) {
+            assertTrue(openFailure(bad) is PageRendererException.Corrupted)
+            assertGoodFileOpens()
+        }
+    }
+
+    @Test
+    fun goodFileOpensAfterAPasswordProtectedOne() = runBlocking {
+        val locked = SyntheticPdf.createPasswordProtected(File(context.cacheDir, "locked-first.pdf"))
+        repeat(2) {
+            assertTrue(openFailure(locked) is PageRendererException.PasswordProtected)
+            assertGoodFileOpens()
+        }
+    }
+
+    /** The reader keeps a chapter open while covers and the next chapter are opened. */
+    @Test
+    fun openDocumentStillRendersAfterAnotherFileFails() = runBlocking {
+        val file = SyntheticPdf.create(File(context.cacheDir, "open-first.pdf"), pages = 2)
+        val bad = File(context.cacheDir, "corrupted-second.pdf").apply { writeText("%PDF-1.7 this is not a pdf") }
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            assertTrue(openFailure(bad) is PageRendererException.Corrupted)
+            assertEquals(100, doc.renderPage(1, 100, 141).width)
+            assertGoodFileOpens()
+        }
+    }
+
+    private suspend fun openFailure(file: File): Throwable? =
+        runCatching { renderer.open(Uri.fromFile(file)).close() }.exceptionOrNull()
+
+    private suspend fun assertGoodFileOpens() {
+        val file = SyntheticPdf.create(File(context.cacheDir, "good-after-bad.pdf"), pages = 2)
+        renderer.open(Uri.fromFile(file)).use { doc ->
+            assertEquals(2, doc.pageCount)
+            assertEquals(100, doc.renderPage(0, 100, 141).width)
+        }
+    }
+
     @Test
     fun missingFileThrowsUnreadable() = runBlocking {
         try {
