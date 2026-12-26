@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import androidx.core.net.toUri
 import java.io.IOException
 
 /**
@@ -72,7 +73,7 @@ class PdfCheckProvider : ContentProvider() {
          */
         @Synchronized
         fun check(context: Context, fd: ParcelFileDescriptor) {
-            val uri = Uri.parse("content://${context.packageName}.pdfcheck")
+            val uri = "content://${context.packageName}.pdfcheck".toUri()
             repeat(MAX_ATTEMPTS) {
                 // Unstable: the death of the check process must not take the app down with it.
                 val client = context.contentResolver.acquireUnstableContentProviderClient(uri) ?: return@repeat
