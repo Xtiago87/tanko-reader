@@ -36,8 +36,9 @@ class SafDocumentTreeSource @Inject constructor(
             val entries = read(cursor)
             // A cloud provider answers with what it has so far, or with what it kept when it is offline.
             val extras = cursor.extras ?: Bundle.EMPTY
-            val loading = extras.getBoolean(DocumentsContract.EXTRA_LOADING)
-            if (loading || extras.getString(DocumentsContract.EXTRA_ERROR) != null) throw ListingIncompleteException(entries, loading)
+            if (extras.getBoolean(DocumentsContract.EXTRA_LOADING) || extras.getString(DocumentsContract.EXTRA_ERROR) != null) {
+                throw ListingIncompleteException(entries)
+            }
             entries
         }
 

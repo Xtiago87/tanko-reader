@@ -1,13 +1,11 @@
 package dev.tiago.tankoreader.data.library
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class TreeWalkerTest {
 
     private fun dir(id: String) = ScanEntry(id, id.substringAfterLast('/'), ScanEntry.MIME_TYPE_DIR, 0, 1)
@@ -36,44 +34,31 @@ class TreeWalkerTest {
     fun `walks every level with one listing per folder and skips hidden folders`() = runTest {
         val source = FakeSource(tree)
 
-        val root = TreeWalker(source).walk("tree")
+        val walker = TreeWalker(source)
+        val root = walker.walk("tree")
 
+        assertTrue(walker.isComplete)
         assertEquals(listOf("HQ", "HQ/Capitã Aurora", "HQ/Capitã Aurora/Arco 1"), source.listed)
         assertEquals(listOf("oneshot.pdf"), root.files.map { it.name })
         assertEquals("vol 1.pdf", root.folders.single().folders.single().files.single().name)
     }
 
-    /** A folder that ends loading after [answers] tries; never when null. */
-    private class LoadingSource(private val source: FakeSource, private val answers: Int?, private val loading: Boolean = true) : DocumentTreeSource by source {
-        var tries = 0
-        override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> {
-            val all = source.listChildren(treeUri, parentDocumentId)
-            if (parentDocumentId != "HQ" || (answers != null && ++tries > answers)) return all
-            throw ListingIncompleteException(all.take(1), loading)
-        }
-    }
-
     @Test
-    fun `a folder that is loading is asked again until it has everything`() = runTest {
-        val walker = TreeWalker(LoadingSource(FakeSource(tree), answers = 3))
+    fun `an incomplete folder gives what it has and says so`() = runTest {
+        val source = FakeSource(tree)
+        val walker = TreeWalker(object : DocumentTreeSource by source {
+            override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> {
+                val all = source.listChildren(treeUri, parentDocumentId)
+                if (parentDocumentId == "HQ") throw ListingIncompleteException(all.take(1))
+                return all
+            }
+        })
 
-        assertEquals(listOf("oneshot.pdf"), walker.walk("tree").files.map { it.name })
-        assertTrue(walker.isComplete)
-    }
+        val root = walker.walk("tree")
 
-    @Test
-    fun `a folder that never ends loading, or failed, gives what it has and says so`() = runTest {
-        for (loading in listOf(true, false)) {
-            val start = testScheduler.currentTime
-            val walker = TreeWalker(LoadingSource(FakeSource(tree), answers = null, loading))
-
-            val root = walker.walk("tree")
-
-            assertEquals(emptyList<ScanEntry>(), root.files)
-            assertEquals(listOf("Capitã Aurora"), root.folders.map { it.name })
-            assertFalse(walker.isComplete)
-            assertEquals(if (loading) TreeWalker.LOADING_WAIT_MS else 0, testScheduler.currentTime - start)
-        }
+        assertEquals(emptyList<ScanEntry>(), root.files)
+        assertEquals("vol 1.pdf", root.folders.single().folders.single().files.single().name)
+        assertFalse(walker.isComplete)
     }
 
     @Test

@@ -141,11 +141,15 @@ class RoomLibraryScanner @Inject constructor(
     /**
      * Lists every root before writing any of them, and writes them together: a series moved from one
      * root to another is missing in the first and new in the second. A root that cannot be listed is
-     * left out, as it is, so nothing in it counts as gone.
+     * left out, as it is, so nothing in it counts as gone. While any root is not listed whole, nothing
+     * goes from one folder to another ([RenameMatcher.match]).
      */
     private suspend fun scanRoots(roots: List<LibraryRoot>) {
         try {
-            val listed = roots.mapNotNull { list(it) }.filter { it.isComplete || hasEveryIndexedFile(it) }
+            val all = roots.associateWith { list(it) }
+            // One that cannot be opened at all (card removed) does not stop the others for as long as it is out.
+            val sameFolderOnly = all.any { (root, listed) -> if (listed == null) isTreeReadable(root) else !listed.isComplete }
+            val listed = all.values.filterNotNull().filter { it.isComplete || hasEveryIndexedFile(it) }
             // Read before the transaction, which must stay short. Nobody else changes these rows
             // meanwhile: scans run one at a time and the fingerprint pass is stopped.
             val fingerprints = matcher(listed).filesToRead().associate { file ->
@@ -163,7 +167,7 @@ class RoomLibraryScanner @Inject constructor(
             db.withTransaction {
                 // A root may have been removed while the trees were being listed.
                 val current = listed.filter { rootDao.getById(it.root.id) != null }
-                val kept = matcher(current).match(fingerprints)
+                val kept = matcher(current).match(fingerprints, sameFolderOnly)
                 val plans = current.map {
                     it.planner.plan(
                         rootId = it.root.id,
