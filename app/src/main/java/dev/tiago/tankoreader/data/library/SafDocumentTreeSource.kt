@@ -3,6 +3,7 @@ package dev.tiago.tankoreader.data.library
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.core.net.toUri
@@ -31,9 +32,16 @@ class SafDocumentTreeSource @Inject constructor(
     }
 
     override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> =
-        query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri.toUri(), parentDocumentId))
+        query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri.toUri(), parentDocumentId)) { cursor ->
+            val entries = read(cursor)
+            // A cloud provider answers with what it has so far, or with what it kept when it is offline.
+            val extras = cursor.extras ?: Bundle.EMPTY
+            val loading = extras.getBoolean(DocumentsContract.EXTRA_LOADING)
+            if (loading || extras.getString(DocumentsContract.EXTRA_ERROR) != null) throw ListingIncompleteException(entries, loading)
+            entries
+        }
 
-    private fun query(uri: Uri): List<ScanEntry> {
+    private fun query(uri: Uri, read: (Cursor) -> List<ScanEntry> = ::read): List<ScanEntry> {
         val cursor = try {
             context.contentResolver.query(uri, PROJECTION, null, null, null)
         } catch (e: SecurityException) {
@@ -43,7 +51,7 @@ class SafDocumentTreeSource @Inject constructor(
         } catch (e: IllegalStateException) {
             throw TreeUnreadableException("Provider failed for $uri", e)
         } ?: throw TreeUnreadableException("Provider returned no cursor for $uri")
-        return cursor.use(::read)
+        return cursor.use(read)
     }
 
     private fun read(cursor: Cursor): List<ScanEntry> {

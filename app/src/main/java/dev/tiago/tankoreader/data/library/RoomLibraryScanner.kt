@@ -92,10 +92,10 @@ class RoomLibraryScanner @Inject constructor(
         backgroundPass?.cancelAndJoin()
         val finished = withContext(Dispatchers.IO) {
             try {
-                if (rootId == null) {
+                // Always every root: a series that left another root is only recognized in rootId if both
+                // are read together. rootId is the one the screens show as being read.
+                if (rootId == null || rootDao.getById(rootId) != null) {
                     returnScan.trackFullScan { scanRoots(rootDao.getAll()) }
-                } else {
-                    rootDao.getById(rootId)?.let { scanRoots(listOf(it)) }
                 }
                 true
             } catch (e: CancellationException) {
@@ -126,8 +126,15 @@ class RoomLibraryScanner @Inject constructor(
         }
     }
 
-    /** A root whose whole tree was listed. */
-    private class ListedRoot(val root: LibraryRoot, val name: String, val found: List<ClassifiedFolder>, val planner: IndexPlanner) {
+    /** A root whose tree was listed. */
+    private class ListedRoot(
+        val root: LibraryRoot,
+        val name: String,
+        /** See [TreeWalker.isComplete]. */
+        val isComplete: Boolean,
+        val found: List<ClassifiedFolder>,
+        val planner: IndexPlanner,
+    ) {
         val series = planner.series(root.id, found)
     }
 
@@ -138,7 +145,7 @@ class RoomLibraryScanner @Inject constructor(
      */
     private suspend fun scanRoots(roots: List<LibraryRoot>) {
         try {
-            val listed = roots.mapNotNull { list(it) }
+            val listed = roots.mapNotNull { list(it) }.filter { it.isComplete || hasEveryIndexedFile(it) }
             // Read before the transaction, which must stay short. Nobody else changes these rows
             // meanwhile: scans run one at a time and the fingerprint pass is stopped.
             val fingerprints = matcher(listed).filesToRead().associate { file ->
@@ -170,7 +177,10 @@ class RoomLibraryScanner @Inject constructor(
                     )
                 }
                 apply(IndexPlan.merge(plans))
-                current.forEach { rootDao.markScanned(it.root.id, displayName = it.name, scannedAt = now) }
+                for (it in current) {
+                    // What a new root is still loading belongs to its first scan: it will not be "NOVO".
+                    if (it.isComplete || it.root.lastScanAt != null) rootDao.markScanned(it.root.id, displayName = it.name, scannedAt = now)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -180,14 +190,26 @@ class RoomLibraryScanner @Inject constructor(
         }
     }
 
-    /** Null when the root could not be read whole. */
+    /**
+     * An incomplete listing can only add files. When something of the library is missing in it, nobody
+     * can tell if it is gone, and the root waits for another scan, as it is.
+     */
+    private suspend fun hasEveryIndexedFile(listed: ListedRoot): Boolean {
+        val found = listed.series.flatMapTo(HashSet()) { series -> series.files.map { it.uri } }
+        return documentDao.getByRoot(listed.root.id).all { it.documentUri in found }
+            .also { if (!it) Log.w(TAG, "Root ${listed.root.id} was not listed whole, keeping its library as is") }
+    }
+
+    /** Null when the root could not be read. */
     private suspend fun list(root: LibraryRoot): ListedRoot? = try {
-        val tree = TreeWalker(source).walk(root.treeUri)
+        val walker = TreeWalker(source)
+        val tree = walker.walk(root.treeUri)
         access.markReadable(root.id)
         val treeUri = root.treeUri.toUri()
         ListedRoot(
             root = root,
             name = tree.name,
+            isComplete = walker.isComplete,
             found = FolderClassifier(context.getString(R.string.scanner_loose_series)).classifyRoot(tree),
             planner = IndexPlanner(
                 folderUri = { key ->

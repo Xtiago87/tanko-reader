@@ -1,7 +1,10 @@
 package dev.tiago.tankoreader.data.library
 
 import android.database.sqlite.SQLiteDiskIOException
+import android.os.Bundle
+import android.provider.DocumentsContract
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.data.db.TankoDatabase
@@ -63,6 +66,7 @@ class MoveScanTest {
     private lateinit var scope: CoroutineScope
     private lateinit var db: TankoDatabase
     private lateinit var scanner: RoomLibraryScanner
+    private lateinit var access: RootAccess
     private lateinit var library: RoomLibraryRepository
     private lateinit var reader: RoomReaderRepository
     private lateinit var settings: RoomReadingSettingsRepository
@@ -100,11 +104,8 @@ class MoveScanTest {
         Fixtures.copy("HQ", hq)
         openApp()
         runBlocking {
-            for ((position, name) in listOf("Mangá", "HQ").withIndex()) {
-                db.libraryRootDao().insert(
-                    LibraryRoot(treeUri = FolderDocumentsProvider.treeUri(context, name).toString(), displayName = name, position = position),
-                )
-            }
+            addRoot("Mangá")
+            addRoot("HQ")
             scan()
         }
     }
@@ -120,7 +121,7 @@ class MoveScanTest {
     private fun openApp() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         db = Room.databaseBuilder(context, TankoDatabase::class.java, DB).build()
-        val access = RootAccess(context)
+        access = RootAccess(context)
         scanner = RoomLibraryScanner(
             context, scope, db, db.libraryRootDao(), db.folderDao(), db.documentDao(), FailingProgressDao(db.readingProgressDao()),
             FailingSource(SafDocumentTreeSource(context)), access, SafDocumentFingerprinter(context),
@@ -247,6 +248,25 @@ class MoveScanTest {
         assertEquals(ReadingSettings(), settingsOf("Maré de Papel"))
     }
 
+    /** The same file in both, at the same name: its place does not say whose it is, the rest of the folder does. */
+    @Test
+    fun aFileSharedByRenumberedFoldersFollowsEachOne() = runBlocking<Unit> {
+        val group = File(hq, "Capitã Aurora")
+        for (n in 1..3) Fixtures.copy("Mangá/Lâmina do Vento/Cap 0$n.pdf", File(group, "Arco 2/Vol $n.pdf"))
+        for (arc in 1..2) Fixtures.copy("HQ/Capitã Aurora/Especial.pdf", File(group, "Arco $arc/Shared.pdf")).setLastModified(1_000_000_000_000)
+        scan()
+        read("Arco 1", "Shared.pdf", page = 1)
+        read("Arco 2", "Shared.pdf", page = 4)
+
+        move(File(group, "Arco 2"), File(group, "Arco 3"))
+        move(File(group, "Arco 1"), File(group, "Arco 2"))
+        scan()
+
+        assertEquals(ChapterState.Reading(1, PAGES), states("Arco 2")["Shared.pdf"])
+        assertEquals(ChapterState.Reading(4, PAGES), states("Arco 3")["Shared.pdf"])
+        assertNothingLeftBehind()
+    }
+
     // 2. One file to another series
 
     @Test
@@ -354,7 +374,130 @@ class MoveScanTest {
         assertNothingLeftBehind()
     }
 
+    /** The old root has nothing left to show. */
+    @Test
+    fun theLastSeriesOfARootKeepsEverythingInAnother() = runBlocking<Unit> {
+        assertTrue(File(manga, "Maré de Papel").deleteRecursively())
+        scan()
+        assertMovesBetweenRoots(manga, "Lâmina do Vento", hq, "Cap 02.pdf")
+    }
+
+    @Test
+    fun theLastFileOfARootKeepsItsProgressInAnother() = runBlocking<Unit> {
+        assertTrue(File(manga, "Maré de Papel").deleteRecursively())
+        for (n in listOf(1, 3)) assertTrue(File(manga, "Lâmina do Vento/Cap 0$n.pdf").delete())
+        scan()
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        move(File(manga, "Lâmina do Vento/Cap 02.pdf"), File(hq, "Capitã Aurora/Arco 1/Vol 4.pdf"))
+        scan()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Arco 1")["Vol 4.pdf"])
+    }
+
+    /** Two places could be the series now, so none is, wherever the copy and the original went. */
+    @Test
+    fun seriesCopiedAndMovedAtOnceStartsOverInBothPlaces() = assertCopyAndMoveStartOver("Lâmina do Vento") { root, name -> File(root, name) }
+
+    @Test
+    fun fileCopiedAndMovedAtOnceStartsOverInBothPlaces() = assertCopyAndMoveStartOver("Lâmina do Vento/Cap 02.pdf") { root, name ->
+        root.walk().first { it.isDirectory && it.name in setOf("Maré de Papel", "Arco 1", "Outra") }.resolve("$name.pdf")
+    }
+
+    private fun assertCopyAndMoveStartOver(original: String, place: (root: File, name: String) -> File) = runBlocking<Unit> {
+        val webtoon = File(disk, "Webtoon")
+        Fixtures.copy("Quadrinhos/Farol de Sal/Cap 01.cbr", File(webtoon, "Outra/Cap 01.cbr"))
+        addRoot("Webtoon")
+        scan()
+        for ((copyTo, moveTo) in listOf(manga to hq, hq to manga, hq to webtoon, webtoon to hq)) {
+            read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+            val from = File(manga, original)
+            val copy = place(copyTo, "Cópia")
+            val moved = place(moveTo, "Movida")
+            from.copyRecursively(copy)
+            move(from, moved)
+            scan()
+            assertEquals("copied to ${copyTo.name}, moved to ${moveTo.name}", emptyList<Any>(), progress())
+
+            // As before, for the next pair.
+            move(moved, from)
+            assertTrue(copy.deleteRecursively())
+            scan()
+        }
+    }
+
+    /** The added root is only the one the screens show as being read: the series that went there comes from another. */
+    @Test
+    fun seriesMovedToARootJustAddedKeepsEverything() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        customize("Lâmina do Vento")
+        val before = detail("Lâmina do Vento")
+        move(File(manga, "Lâmina do Vento"), File(disk, "Nova/Lâmina do Vento"))
+
+        val added = addRoot("Nova")
+        scan(added)
+
+        assertEquals(before.chapters, detail("Lâmina do Vento").chapters)
+        assertEquals(added, detail("Lâmina do Vento").rootId)
+        assertEquals(CUSTOM, settingsOf("Lâmina do Vento"))
+        assertFalse(detail("Lâmina do Vento").summary.isNew)
+    }
+
     // Folders that cannot be read, failures and restarts
+
+    /** What the provider left out is not gone: nothing goes to the copy, and the root is not marked as lost. */
+    @Test
+    fun aFolderStillLoadingOrWithAnErrorLosesNothing() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        customize("Lâmina do Vento")
+        val before = detail("Lâmina do Vento")
+        File(manga, "Lâmina do Vento").copyRecursively(File(hq, "Cópia"))
+
+        val incomplete = listOf(
+            "test:Mangá" to setOf("Lâmina do Vento"),
+            "test:Mangá/Lâmina do Vento" to setOf("Cap 02.pdf"),
+        )
+        for ((folder, missing) in incomplete) {
+            for (extras in listOf(LOADING, ERROR)) {
+                FolderDocumentsProvider.partial[folder] = FolderDocumentsProvider.Companion.Partial(missing, extras)
+                scan()
+                assertEquals("$folder $extras", before, detail("Lâmina do Vento"))
+                assertEquals(CUSTOM, settingsOf("Lâmina do Vento"))
+                assertTrue(states("Cópia").values.all { it == ChapterState.Unread })
+                assertEquals(emptySet<Long>(), access.unreadable.value)
+            }
+            FolderDocumentsProvider.partial.clear()
+        }
+    }
+
+    @Test
+    fun aFolderThatEndsLoadingIsReadInTheSameScan() = runBlocking<Unit> {
+        read("Lâmina do Vento", "Cap 02.pdf", page = 3)
+        move(File(manga, "Lâmina do Vento"), File(manga, "Vento"))
+        FolderDocumentsProvider.partial["test:Mangá"] = FolderDocumentsProvider.Companion.Partial(setOf("Vento"), LOADING)
+        scanner.requestScan(null)
+        delay(700)
+        FolderDocumentsProvider.partial.clear()
+        waitUntilQuiet()
+
+        assertEquals(ChapterState.Reading(3, PAGES), states("Vento")["Cap 02.pdf"])
+    }
+
+    /** A provider that never stops saying it is loading still shows what it has. */
+    @Test
+    fun aNewRootThatNeverEndsLoadingShowsWhatItHas() = runBlocking<Unit> {
+        Fixtures.copy("Mangá/Lâmina do Vento", File(disk, "Nuvem/A"))
+        Fixtures.copy("Mangá/Lâmina do Vento", File(disk, "Nuvem/B"))
+        FolderDocumentsProvider.partial["test:Nuvem"] = FolderDocumentsProvider.Companion.Partial(setOf("B"), LOADING)
+        val added = addRoot("Nuvem")
+        scan(added)
+        assertEquals(listOf("A"), db.folderDao().getByRoot(added).map { it.name })
+
+        FolderDocumentsProvider.partial["test:Nuvem"] = FolderDocumentsProvider.Companion.Partial(emptySet(), LOADING)
+        scan()
+        assertEquals(setOf("A", "B"), db.folderDao().getByRoot(added).map { it.name }.toSet())
+        assertFalse("found while the first listing went on", detail("B").summary.isNew)
+        assertEquals(emptySet<Long>(), access.unreadable.value)
+    }
 
     /** The series did not leave the root that could not be read, whatever the other root shows. */
     @Test
@@ -458,6 +601,33 @@ class MoveScanTest {
         assertNothingLeftBehind()
     }
 
+    /** The folder and its settings change in one transaction: whoever watches sees both or neither. */
+    @Test
+    fun theOpenChapterNeverSeesTheDefaultSettingsWhileItsFolderChanges() = runBlocking<Unit> {
+        customize("Lâmina do Vento")
+        val folder = folder("Lâmina do Vento")
+        val shown = CopyOnWriteArrayList<ReadingSettings?>()
+        val watching = scope.launch { settings.observeSeriesSettings(folder.id).collect { shown += it?.effective } }
+        waitUntil { shown.isNotEmpty() }
+
+        var uri = folder.documentUri
+        repeat(200) { n ->
+            val next = "${folder.documentUri}$n"
+            db.withTransaction {
+                db.folderDao().upsert(folder.copy(documentUri = next))
+                val saved = db.seriesSettingsDao().getBySeriesUris(listOf(uri)).single()
+                db.seriesSettingsDao().delete(uri)
+                db.seriesSettingsDao().upsert(saved.copy(seriesUri = next))
+            }
+            uri = next
+            delay(3)
+        }
+        delay(200)
+        watching.cancelAndJoin()
+
+        assertEquals(setOf<ReadingSettings?>(CUSTOM), shown.toSet())
+    }
+
     @Test
     fun deletedSeriesLosesItsProgress() = runBlocking<Unit> {
         read("Lâmina do Vento", "Cap 02.pdf", page = 3)
@@ -482,13 +652,25 @@ class MoveScanTest {
         assertEquals(3, FolderDocumentsProvider.opened.size)
     }
 
-    private suspend fun scan() {
-        scanner.requestScan(null)
-        // The queue and the background pass that follows a scan are done.
+    private suspend fun addRoot(name: String): Long = db.libraryRootDao().insert(
+        LibraryRoot(
+            treeUri = FolderDocumentsProvider.treeUri(context, name).toString(),
+            displayName = name,
+            position = (db.libraryRootDao().maxPosition() ?: -1) + 1,
+        ),
+    )
+
+    private suspend fun scan(rootId: Long? = null) {
+        scanner.requestScan(rootId)
+        waitUntilQuiet()
+    }
+
+    /** The queue and the background pass that follows a scan are done. */
+    private suspend fun waitUntilQuiet() {
         waitUntil { scanner.state.value == ScanState.Idle && scope.coroutineContext.job.children.none() }
     }
 
-    private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(10_000) {
+    private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(20_000) {
         while (!condition()) delay(10)
     }
 
@@ -544,6 +726,8 @@ class MoveScanTest {
         const val DB = "move-scan-test.db"
         const val PAGES = 6
         const val LOOSE = "Avulsos"
+        val LOADING = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, true) }
+        val ERROR = Bundle().apply { putString(DocumentsContract.EXTRA_ERROR, "No connection") }
         val CUSTOM = ReadingSettings(direction = ReadingDirection.RTL, mode = ReadingMode.VERTICAL, fit = FitMode.WIDTH)
     }
 }
