@@ -79,6 +79,11 @@ data class SeriesSummary(
     val isNew: Boolean,
     /** Where "Continuar" goes; null when the series is completed. */
     val resume: ResumePoint?,
+    /**
+     * The "Avulsos" series the app makes of loose files, always last (decision 7). A real folder the
+     * user called "Avulsos" is a series like any other: never tell them apart by [name].
+     */
+    val isLoose: Boolean = false,
 )
 
 /** A group card / header (mockup 04: "4 arcos · 23 volumes", stacked covers). */

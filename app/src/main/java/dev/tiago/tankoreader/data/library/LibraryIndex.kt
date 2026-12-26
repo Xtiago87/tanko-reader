@@ -184,6 +184,7 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
                 unit = ChapterUnits.detect(documents.map { it.name }),
                 isNew = isNew,
                 resume = result.resume,
+                isLoose = LooseSeries.isLoose(folder.documentUri),
             ),
             lastReadAt = lastReadAt,
             fileNames = documents.map { it.name },

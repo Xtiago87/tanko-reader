@@ -103,7 +103,7 @@ internal object LibrarySampleData {
     )
     private val arc3 = series(213, "Arco 3 — Sinos de Ferro", 0, 5, ChapterUnit.VOLUME)
     private val arc4 = series(214, "Arco 4 — Tribunal Noturno", 0, 6, ChapterUnit.VOLUME)
-    private val avulsos = series(215, "Avulsos", 0, 2, ChapterUnit.VOLUME)
+    private val avulsos = series(215, "Avulsos", 0, 2, ChapterUnit.VOLUME).copy(isLoose = true)
 
     val capitaAurora = GroupSummary(
         folderId = CAPITA_AURORA_ID,

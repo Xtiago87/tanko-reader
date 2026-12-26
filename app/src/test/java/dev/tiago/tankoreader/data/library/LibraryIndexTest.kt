@@ -12,6 +12,8 @@ import dev.tiago.tankoreader.domain.model.LibraryItem
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import dev.tiago.tankoreader.domain.model.SeriesStatus
 import dev.tiago.tankoreader.domain.progress.SeriesProgress
+import dev.tiago.tankoreader.ui.group.GroupUiState
+import dev.tiago.tankoreader.ui.series.ChapterOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -237,6 +239,34 @@ class LibraryIndexTest {
             assertEquals(rootId, index.series(arco.id)!!.rootId)
         }
     }
+
+    @Test
+    fun `a real folder named Avulsos follows the normal order in both directions`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        for (name in listOf("Arco 1", "Arco 2", "Avulsos")) series(name, parent = capitaAurora)
+
+        assertEquals(listOf("Arco 1", "Arco 2", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.ASCENDING))
+        assertEquals(listOf("Avulsos", "Arco 2", "Arco 1"), childrenOnScreen(capitaAurora, ChapterOrder.DESCENDING))
+    }
+
+    @Test
+    fun `only the generated Avulsos stays last when a real folder has the same name`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val real = series("Avulsos", parent = capitaAurora)
+        for (name in listOf("Arco 1", "Zênite")) series(name, parent = capitaAurora)
+        val generated = folder("Avulsos", FolderKind.SERIES, parent = capitaAurora, uri = LooseSeries.uri("f/Capitã Aurora"))
+        doc(generated, "Especial.pdf")
+
+        fun ids(order: ChapterOrder) =
+            GroupUiState.Ready(index().group(capitaAurora.id)!!, order).orderedChildren.filter { it.name == "Avulsos" }.map { it.folderId }
+
+        assertEquals(listOf("Arco 1", "Avulsos", "Zênite", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.ASCENDING))
+        assertEquals(listOf("Zênite", "Avulsos", "Arco 1", "Avulsos"), childrenOnScreen(capitaAurora, ChapterOrder.DESCENDING))
+        for (order in ChapterOrder.entries) assertEquals(listOf(real.id, generated.id), ids(order))
+    }
+
+    private fun childrenOnScreen(group: Folder, order: ChapterOrder): List<String> =
+        GroupUiState.Ready(index().group(group.id)!!, order).orderedChildren.map { it.name }
 
     @Test
     fun `chapters with suffixes are listed before the decimal chapter`() {
