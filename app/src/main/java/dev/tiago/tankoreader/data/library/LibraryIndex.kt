@@ -85,7 +85,7 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
         val folder = foldersById[folderId]?.takeIf { it.kind == FolderKind.GROUP } ?: return null
         return GroupDetail(
             summary = groupInfo(folder).summary,
-            sectionName = root.displayName,
+            rootId = root.id,
             breadcrumbs = breadcrumbs(folder),
             children = childrenByParent[folder.id].orEmpty().map(::item),
             direction = root.defaultDirection,
@@ -108,6 +108,7 @@ class LibraryIndex(private val snapshot: RootSnapshot) {
         val pageCounts = chapters.map { it.pageCount }
         return SeriesDetail(
             summary = seriesInfo(folder).summary,
+            rootId = root.id,
             sectionName = root.displayName,
             breadcrumbs = breadcrumbs(folder),
             totalPages = if (pageCounts.any { it == null }) null else pageCounts.sumOf { it ?: 0 },

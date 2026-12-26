@@ -227,6 +227,18 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `groups and series carry the id of their section, not only its name`() {
+        val capitaAurora = folder("Capitã Aurora", FolderKind.GROUP)
+        val arco = series("Arco 1", parent = capitaAurora)
+
+        for (rootId in listOf(1L, 2L)) {
+            val index = LibraryIndex(RootSnapshot(root.copy(id = rootId), accessible = true, folders, documents, progress))
+            assertEquals(rootId, index.group(capitaAurora.id)!!.rootId)
+            assertEquals(rootId, index.series(arco.id)!!.rootId)
+        }
+    }
+
+    @Test
     fun `chapters with suffixes are listed before the decimal chapter`() {
         val series = folder("Lâmina do Vento", FolderKind.SERIES)
         listOf("Cap 11.pdf", "Cap 10.5.pdf", "Cap 10a.cbz", "Cap 10_extra.pdf", "Cap 10.pdf").forEach { doc(series, it) }

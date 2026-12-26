@@ -119,7 +119,7 @@ internal object LibrarySampleData {
 
     val capitaAuroraDetail = GroupDetail(
         summary = capitaAurora,
-        sectionName = "HQ",
+        rootId = hq.rootId,
         breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(CAPITA_AURORA_ID, "Capitã Aurora")),
         children = listOf(arc1, arc2, arc3, arc4, avulsos).map(LibraryItem::Series),
         direction = ReadingDirection.LTR,
@@ -147,6 +147,7 @@ internal object LibrarySampleData {
 
     val laminaDoVentoDetail = SeriesDetail(
         summary = laminaDoVento,
+        rootId = manga.rootId,
         sectionName = "Mangá",
         breadcrumbs = listOf(Breadcrumb(null, "Mangá"), Breadcrumb(LAMINA_DO_VENTO_ID, "Lâmina do Vento")),
         totalPages = 1986,
@@ -177,6 +178,7 @@ internal object LibrarySampleData {
     /** Arc 2 of Capitã Aurora, the series in the detail pane of the HQ section (02b). */
     val arc2Detail = SeriesDetail(
         summary = arc2,
+        rootId = hq.rootId,
         sectionName = "HQ",
         breadcrumbs = listOf(
             Breadcrumb(null, "HQ"),

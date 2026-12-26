@@ -26,13 +26,12 @@ import dev.tiago.tankoreader.ui.theme.Spacing
  * keeps the navigation rail with the section of the folder active, as "Pastas da biblioteca"
  * does with "Ajustes" (mockup 13a): a sub-screen with back, the parent still marked in the rail.
  * Without [onOpenSection] / [onOpenSettings] the rail is left out. Compact never shows it.
- *
- * The models carry the section name, not its id, so the active rail item is matched by name.
  */
 @Composable
 fun DetailFrame(
     sections: List<LibrarySection>,
-    sectionName: String?,
+    /** Root of the folder on screen; null while it loads or when it is gone. */
+    sectionRootId: Long?,
     onOpenSection: ((rootId: Long) -> Unit)?,
     onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -43,7 +42,7 @@ fun DetailFrame(
             selected = RailDestination.LIBRARY,
             onOpenSettings = onOpenSettings,
             sections = sections,
-            selectedSectionId = sections.firstOrNull { it.name == sectionName }?.rootId,
+            selectedSectionId = sectionRootId,
             onOpenSection = onOpenSection,
             modifier = modifier,
         ) { content() }

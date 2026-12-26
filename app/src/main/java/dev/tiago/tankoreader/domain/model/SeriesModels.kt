@@ -36,6 +36,8 @@ data class Chapter(
  */
 data class SeriesDetail(
     val summary: SeriesSummary,
+    /** Section (root) the series is in. Two sections may have the same name. */
+    val rootId: Long,
     val sectionName: String,
     /** Section first, the series itself last. */
     val breadcrumbs: List<Breadcrumb>,
@@ -47,7 +49,8 @@ data class SeriesDetail(
 /** Group screen (mockup 04). */
 data class GroupDetail(
     val summary: GroupSummary,
-    val sectionName: String,
+    /** Section (root) the group is in. Two sections may have the same name. */
+    val rootId: Long,
     /** Section first, the group itself last. */
     val breadcrumbs: List<Breadcrumb>,
     /** Natural order. */

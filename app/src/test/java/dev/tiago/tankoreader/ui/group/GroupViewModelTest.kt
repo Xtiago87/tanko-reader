@@ -42,7 +42,7 @@ class GroupViewModelTest {
         library.groups.value = mapOf(
             1L to GroupDetail(
                 summary = GroupSummary(1, "Capitã Aurora", 3, 30, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-                sectionName = "HQ",
+                rootId = 2,
                 breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
@@ -71,7 +71,7 @@ class GroupViewModelTest {
         val state = GroupUiState.Ready(
             detail = GroupDetail(
                 summary = GroupSummary(1, "Capitã Aurora", 2, 20, listOf(11, 12), 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-                sectionName = "HQ",
+                rootId = 2,
                 breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
                 children = children,
                 direction = ReadingDirection.LTR,
@@ -103,7 +103,7 @@ class GroupViewModelTest {
 
     private fun group(seriesIds: List<Long>) = GroupDetail(
         summary = GroupSummary(1, "Capitã Aurora", seriesIds.size, 30, seriesIds, 0, 0f, SeriesStatus.NOT_STARTED, ChapterUnit.VOLUME),
-        sectionName = "HQ",
+        rootId = 2,
         breadcrumbs = listOf(Breadcrumb(null, "HQ"), Breadcrumb(1, "Capitã Aurora")),
         children = seriesIds.map { LibraryItem.Series(Samples.summary(it)) },
         direction = ReadingDirection.LTR,
