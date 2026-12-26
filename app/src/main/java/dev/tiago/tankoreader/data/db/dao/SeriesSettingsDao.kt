@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.data.db.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
@@ -53,6 +54,18 @@ interface SeriesSettingsDao {
     @Query("DELETE FROM series_settings WHERE series_uri = :seriesUri")
     suspend fun delete(seriesUri: String)
 
+    /**
+     * The settings of the series [folderId] with the defaults of its section. One query, because a
+     * scan may move the folder and its settings to another URI: read apart, there would be a moment
+     * with the old URI and no settings. Null when the series is gone.
+     */
+    @Query(
+        "SELECT r.display_name AS section_name, r.default_direction, s.direction, s.reading_mode, s.fit_mode " +
+            "FROM folder f JOIN library_root r ON r.id = f.root_id " +
+            "LEFT JOIN series_settings s ON s.series_uri = f.document_uri WHERE f.id = :folderId",
+    )
+    fun observeByFolder(folderId: Long): Flow<SettingsInSection?>
+
     // Moved series (#83)
 
     @Query("SELECT * FROM series_settings WHERE series_uri IN (:seriesUris)")
@@ -61,3 +74,12 @@ interface SeriesSettingsDao {
     @Query("DELETE FROM series_settings WHERE series_uri IN (:seriesUris)")
     suspend fun deleteBySeriesUris(seriesUris: List<String>)
 }
+
+/** The overrides of a series (null = follow the section) and the section it is in. */
+data class SettingsInSection(
+    @ColumnInfo(name = "section_name") val sectionName: String,
+    @ColumnInfo(name = "default_direction") val defaultDirection: ReadingDirection,
+    val direction: ReadingDirection?,
+    @ColumnInfo(name = "reading_mode") val readingMode: ReadingMode?,
+    @ColumnInfo(name = "fit_mode") val fitMode: FitMode?,
+)

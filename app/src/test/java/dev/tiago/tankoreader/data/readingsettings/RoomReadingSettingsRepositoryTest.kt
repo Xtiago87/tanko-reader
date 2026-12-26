@@ -4,6 +4,7 @@ import dev.tiago.tankoreader.data.db.dao.FolderDao
 import dev.tiago.tankoreader.data.db.dao.LibraryRootDao
 import dev.tiago.tankoreader.data.db.dao.RootSeriesCount
 import dev.tiago.tankoreader.data.db.dao.SeriesSettingsDao
+import dev.tiago.tankoreader.data.db.dao.SettingsInSection
 import dev.tiago.tankoreader.data.db.entity.Folder
 import dev.tiago.tankoreader.data.db.entity.FolderKind
 import dev.tiago.tankoreader.data.db.entity.LibraryRoot
@@ -15,6 +16,7 @@ import dev.tiago.tankoreader.domain.model.ReadingSettings
 import dev.tiago.tankoreader.domain.model.SeriesSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
@@ -28,7 +30,7 @@ class RoomReadingSettingsRepositoryTest {
 
     private val roots = FakeLibraryRootDao()
     private val folders = FakeFolderDao()
-    private val settings = FakeSeriesSettingsDao()
+    private val settings = FakeSeriesSettingsDao(folders, roots)
     private val repository = RoomReadingSettingsRepository(folders, roots, settings)
 
     private fun addSeries(direction: ReadingDirection = ReadingDirection.RTL) {
@@ -179,7 +181,7 @@ private class FakeFolderDao : FolderDao {
     override suspend fun releaseUris(ids: List<Long>) = ids.forEach { id -> rows.value[id]?.let { put(it.copy(documentUri = "moving:$id")) } }
 }
 
-private class FakeSeriesSettingsDao : SeriesSettingsDao {
+private class FakeSeriesSettingsDao(private val folders: FakeFolderDao, private val roots: FakeLibraryRootDao) : SeriesSettingsDao {
     private val state = MutableStateFlow<Map<String, SeriesSettings>>(emptyMap())
     val rows: Map<String, SeriesSettings> get() = state.value
 
@@ -199,6 +201,12 @@ private class FakeSeriesSettingsDao : SeriesSettingsDao {
     override suspend fun updateFit(seriesUri: String, fit: FitMode?) = edit(seriesUri) { it.copy(fitMode = fit) }
     override suspend fun delete(seriesUri: String) {
         state.value = state.value - seriesUri
+    }
+    override fun observeByFolder(folderId: Long): Flow<SettingsInSection?> = combine(folders.rows, roots.rows, state) { folders, roots, settings ->
+        val folder = folders[folderId] ?: return@combine null
+        val root = roots[folder.rootId] ?: return@combine null
+        val own = settings[folder.documentUri]
+        SettingsInSection(root.displayName, root.defaultDirection, own?.direction, own?.readingMode, own?.fitMode)
     }
     override suspend fun getBySeriesUris(seriesUris: List<String>): List<SeriesSettings> = seriesUris.mapNotNull { state.value[it] }
     override suspend fun deleteBySeriesUris(seriesUris: List<String>) {
