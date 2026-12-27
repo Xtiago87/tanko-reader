@@ -6,6 +6,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ScanQueueTest {
@@ -148,5 +151,25 @@ class ScanQueueTest {
         recorder.finishCurrent(this)
         assertEquals(listOf(1L, 1L, null), recorder.started)
         recorder.finishCurrent(this)
+    }
+
+    @Test
+    fun `waiting for the queue includes a request that did not start yet`() = runTest {
+        val recorder = Recorder()
+        val queue = ScanQueue(this, recorder::scan)
+        assertFalse(queue.isBusy)
+
+        queue.request(null)
+        assertEquals(ScanState.Idle, queue.state.value)
+        assertTrue(queue.isBusy)
+        val waiting = launch { queue.awaitIdle() }
+        runCurrent()
+        queue.request(null)
+        recorder.finishCurrent(this)
+        assertTrue(waiting.isActive)
+        recorder.finishCurrent(this)
+
+        assertTrue(waiting.isCompleted)
+        assertFalse(queue.isBusy)
     }
 }

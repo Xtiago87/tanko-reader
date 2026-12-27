@@ -148,6 +148,27 @@ class ReturnToAppTest {
         waitUntil { savedPage("Cap 2.pdf") == 2 }
     }
 
+    /** Issue #108: tapped right after the return, when its scan is still waiting for the interval. */
+    @Test
+    fun chapterRenumberedInTheBackgroundOpensItsOwnFileOnReturn() {
+        openLibrary()
+        seriesInList("Série 01").performClick()
+        waitForText("Cap 02")
+
+        inBackground {
+            assertTrue(File(root, "Série 01/Cap 02.pdf").renameTo(File(root, "Série 01/Cap 03.pdf")))
+            addChapter("Série 01", "Cap 02.pdf", fixture = "HQ/Capitã Aurora/Especial.pdf") // 4 pages
+        }
+        compose.onNodeWithText("Cap 02").performClick()
+        waitUntil { "Cap 03.pdf" in documentNames() }
+        Thread.sleep(1_000) // the first page is on screen
+        nextPage()
+
+        waitUntil { savedPage("Cap 03.pdf") == 1 }
+        assertEquals(6, runBlocking { documents().single { it.name == "Cap 03.pdf" }.pageCount })
+        assertEquals(null, savedPage("Cap 02.pdf"))
+    }
+
     private fun openLibrary() {
         activity = ActivityScenario.launch(MainActivity::class.java)
         app.scanner().requestScan(null)
@@ -194,10 +215,10 @@ class ReturnToAppTest {
         app.scanner().state.first { it is ScanState.Idle }
     }
 
-    private fun documentNames(): List<String> = runBlocking {
-        val dao = app.database().libraryRootDao()
-        dao.getAll().flatMap { app.database().documentDao().getByRoot(it.id) }.map { it.name }
-    }
+    private fun documentNames(): List<String> = runBlocking { documents().map { it.name } }
+
+    private suspend fun documents() =
+        app.database().libraryRootDao().getAll().flatMap { app.database().documentDao().getByRoot(it.id) }
 
     private fun savedPage(fileName: String): Int? = runBlocking {
         val db = app.database()
@@ -208,9 +229,9 @@ class ReturnToAppTest {
     private var salt = 0
 
     /** A page set of tools/fixtures; each copy has its own content, so none looks like a renamed file. */
-    private fun addChapter(series: String, name: String) {
+    private fun addChapter(series: String, name: String, fixture: String = "Mangá/Lâmina do Vento/Cap 01.pdf") {
         val file = File(root, "$series/$name").apply { parentFile!!.mkdirs() }
-        instrumentation.context.assets.open("Mangá/Lâmina do Vento/Cap 01.pdf").use { input ->
+        instrumentation.context.assets.open(fixture).use { input ->
             file.outputStream().use { input.copyTo(it) }
         }
         file.appendText("%${salt++}\n")

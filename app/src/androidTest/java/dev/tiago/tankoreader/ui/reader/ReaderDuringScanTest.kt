@@ -18,6 +18,7 @@ import dev.tiago.tankoreader.data.library.RoomLibraryScanner
 import dev.tiago.tankoreader.data.library.RootAccess
 import dev.tiago.tankoreader.data.library.SafDocumentFingerprinter
 import dev.tiago.tankoreader.data.library.SafDocumentTreeSource
+import dev.tiago.tankoreader.data.reader.ChapterLoader
 import dev.tiago.tankoreader.data.reader.RoomReaderRepository
 import dev.tiago.tankoreader.data.reader.RoomReaderStore
 import dev.tiago.tankoreader.data.readingsettings.RoomReadingSettingsRepository
@@ -42,6 +43,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -144,6 +146,129 @@ class ReaderDuringScanTest {
         assertEquals(mapOf("Arco 3/Vol 1.pdf" to PageOf(1, 4)), progress())
     }
 
+    @Test
+    fun anUnchangedChapterOpensAndSavesDuringTheScan() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        add(FOUR_PAGES, "Cap 02.pdf")
+        scan()
+        rename("Cap 01.pdf", "Cap 03.pdf")
+
+        holdScan()
+        val reader = open(document("Cap 02.pdf").id)
+        assertEquals(4, reader.ready().pageCount)
+        turnTo(reader, 2)
+        waitUntil { progress().isNotEmpty() }
+
+        assertTrue(scanner.state.value is ScanState.Scanning)
+        assertEquals(mapOf("Cap 02.pdf" to PageOf(2, 4)), progress())
+        releaseScan()
+        assertEquals(mapOf("Cap 02.pdf" to PageOf(2, 4)), progress())
+    }
+
+    /** The scan fails, so the old name still leads to another chapter: it can be read, and nothing is saved. */
+    @Test
+    fun aRenumberedChapterIsNotSavedWhileTheScansFail() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        add(FOUR_PAGES, "Cap 02.pdf")
+        scan()
+        val second = document("Cap 02.pdf").id
+        rename("Cap 02.pdf", "Cap 03.pdf")
+        rename("Cap 01.pdf", "Cap 02.pdf")
+        FolderDocumentsProvider.onList = { throw IllegalStateException("Provider failed") }
+
+        val reader = open(second)
+        assertEquals(6, reader.ready().pageCount)
+        turnTo(reader, 5)
+        delay(500)
+        assertEquals(emptyMap<String, PageOf>(), progress())
+
+        // Neither when a scan tells that the file is of another chapter, nor when the reader closes.
+        FolderDocumentsProvider.onList = null
+        scan()
+        assertEquals("Cap 03.pdf", documents().single { it.id == second }.name)
+        close()
+        assertEquals(emptyMap<String, PageOf>(), progress())
+    }
+
+    @Test
+    fun anEditedChapterOpensAndSavesAfterTheScan() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        read("Cap 01.pdf", page = 3)
+        edit("Cap 01.pdf")
+
+        val reader = open(document("Cap 01.pdf").id)
+        assertEquals(3, reader.ready().currentPage)
+        turnTo(reader, 4)
+
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(4, 6)) }
+    }
+
+    /** The pages read before the file is confirmed are not lost. */
+    @Test
+    fun anEditedChapterStartsSavingWhenALaterScanConfirmsIt() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        edit("Cap 01.pdf")
+        FolderDocumentsProvider.onList = { throw IllegalStateException("Provider failed") }
+        val reader = open(document("Cap 01.pdf").id)
+        reader.ready()
+        turnTo(reader, 2)
+        turnTo(reader, 3)
+        delay(500)
+        assertEquals(emptyMap<String, PageOf>(), progress())
+
+        FolderDocumentsProvider.onList = null
+        scan()
+
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(3, 6)) }
+    }
+
+    @Test
+    fun aDeletedChapterShowsTheErrorScreenAfterTheScan() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        add(FOUR_PAGES, "Cap 02.pdf")
+        scan()
+        val first = document("Cap 01.pdf").id
+        assertTrue(File(series, "Cap 01.pdf").delete())
+
+        holdScan()
+        val reader = open(first)
+        assertNull(withTimeoutOrNull(500) { reader.settled() })
+        releaseScan()
+
+        val error = reader.settled() as ReaderUiState.Error
+        assertEquals(ReaderError.NOT_FOUND, error.error)
+        assertEquals("Cap 01.pdf", error.document?.fileName)
+        assertEquals("Cap 02", error.document?.next?.title)
+    }
+
+    @Test
+    fun aFolderThatCannotBeReadShowsTheErrorScreenAndKeepsTheProgress() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        read("Cap 01.pdf", page = 3)
+        // As when the SD card is out.
+        FolderDocumentsProvider.offline = true
+        assertTrue(series.renameTo(File(disk, "fora")))
+
+        scanner.requestScan(null)
+        val error = open(document("Cap 01.pdf").id).settled() as ReaderUiState.Error
+
+        assertEquals("Cap 01.pdf", error.document?.fileName)
+        assertEquals(mapOf("Cap 01.pdf" to PageOf(3, 6)), progress())
+    }
+
+    private suspend fun read(name: String, page: Int) = repository.saveProgress(document(name).id, page, 6)
+
+    private fun edit(name: String) = File(series, name).appendText("% edited\n")
+
+    /** The reader leaves the screen. */
+    private suspend fun close() {
+        withContext(Dispatchers.Main) { screens.clear() }
+        delay(300)
+    }
+
     /** Opens [documentId] with the scan held, reads as soon as it can and lets the scan end. */
     private suspend fun readOnePageDuringTheScan(documentId: Long) {
         holdScan()
@@ -163,6 +288,7 @@ class ReaderDuringScanTest {
                 ReaderViewModel(
                     SavedStateHandle(mapOf("documentId" to documentId)),
                     repository,
+                    ChapterLoader(repository, scanner, SafDocumentTreeSource(context)),
                     RoomReadingSettingsRepository(db.folderDao(), db.libraryRootDao(), db.seriesSettingsDao()),
                     app.preferences(),
                     FormatPageRenderer(context, SystemPdfPageRenderer(context), ComicPageRenderer(context, DiskReserve())),

@@ -17,6 +17,7 @@ class TreeWalkerTest {
     ) : DocumentTreeSource {
         val listed = mutableListOf<String>()
         override fun treeRoot(treeUri: String) = ScanEntry("HQ", "HQ", ScanEntry.MIME_TYPE_DIR, 0, 1)
+        override fun document(documentUri: String): ScanEntry = throw TreeUnreadableException("not used")
         override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> {
             listed += parentDocumentId
             if (parentDocumentId == failOn) throw TreeUnreadableException("gone")

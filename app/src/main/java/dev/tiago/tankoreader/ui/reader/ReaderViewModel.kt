@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tiago.tankoreader.data.prefs.UserPreferencesRepository
+import dev.tiago.tankoreader.data.reader.ChapterLoader
 import dev.tiago.tankoreader.di.ApplicationScope
 import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.FitMode
@@ -44,6 +45,7 @@ import javax.inject.Inject
 class ReaderViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val readerRepository: ReaderRepository,
+    private val chapterLoader: ChapterLoader,
     private val settingsRepository: ReadingSettingsRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val renderer: PageRenderer,
@@ -71,6 +73,9 @@ class ReaderViewModel @Inject constructor(
 
     private var progress: ProgressSaver? = null
     private var tracker: PageTracker? = null
+
+    /** The open file is this chapter's (#108). Until then no page is saved: it could be another one's. */
+    private val fileConfirmed = MutableStateFlow(false)
 
     /** "Travar orientação" (global): applied in every state of the reader, also while loading or on error. */
     val lockOrientation: StateFlow<Boolean> = preferencesRepository.preferences
@@ -108,11 +113,13 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun open() {
-        val document = readerRepository.loadDocument(documentId)
-        if (document == null) {
-            load.value = Load.Failed(ReaderError.NOT_FOUND, null)
+        val chapter = chapterLoader.load(documentId)
+        if (chapter == null || chapter.isGone) {
+            load.value = Load.Failed(ReaderError.NOT_FOUND, chapter?.document)
             return
         }
+        val document = chapter.document
+        fileConfirmed.value = chapter.isConfirmed
         viewModelScope.launch {
             readerRepository.observeNeighbours(documentId)
                 // Only a new order waits: a card whose chapter left the series would open an error.
@@ -136,6 +143,8 @@ class ReaderViewModel @Inject constructor(
         loader.attach(rendered, start)
         page.value = start
         val saver = ProgressSaver(viewModelScope, lastPage = pageCount - 1) { saved ->
+            // The pages turned meanwhile wait in the saver.
+            fileConfirmed.first { it }
             readerRepository.saveProgress(documentId, saved, pageCount)
         }
         val pages = PageTracker(pageCount, start, saver)
@@ -146,6 +155,12 @@ class ReaderViewModel @Inject constructor(
             loader.pages.collect { shown -> if (pages.page in shown) pages.onShown(pages.page) }
         }
         load.value = Load.Opened(document, pageCount)
+        if (!chapter.isConfirmed && chapter.onDisk != null) {
+            viewModelScope.launch {
+                readerRepository.observeFile(documentId).first { it.matches(chapter.onDisk) }
+                fileConfirmed.value = true
+            }
+        }
         // Deleted while open (seen by the scan of coming back to the app, #56): the file is gone, so
         // the pages not rendered yet may be too.
         viewModelScope.launch {
@@ -242,7 +257,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        progress?.flush(applicationScope)
+        if (fileConfirmed.value) progress?.flush(applicationScope)
         loader.close()
     }
 

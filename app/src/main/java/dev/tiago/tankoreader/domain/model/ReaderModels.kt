@@ -20,7 +20,21 @@ data class ReaderDocument(
     val next: ChapterRef?,
     /** Previous chapter in natural order; null on the first one. */
     val previous: ChapterRef?,
-)
+    /** Last modified of the file when it was scanned; 0 when the provider does not say. */
+    val lastModified: Long = 0,
+) {
+    /** The file this chapter is, as the last scan saw it. */
+    val file: FileVersion get() = FileVersion(uri, sizeBytes, lastModified)
+}
+
+/** What is known of a file without reading it. Size and date are 0 when the provider does not say. */
+data class FileVersion(val uri: String, val sizeBytes: Long, val lastModified: Long) {
+    /** What one of the two does not know is not a difference. */
+    fun matches(other: FileVersion): Boolean =
+        uri == other.uri && same(sizeBytes, other.sizeBytes) && same(lastModified, other.lastModified)
+
+    private fun same(a: Long, b: Long) = a == b || a <= 0 || b <= 0
+}
 
 /** The chapters around the open one. A scan can change them while it is being read. */
 data class ChapterNeighbours(

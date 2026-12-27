@@ -42,6 +42,8 @@ import org.junit.Test
 import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** From one chapter to the next on the real app, when something is in the way (issues #104 and #97). */
 @RunWith(AndroidJUnit4::class)
@@ -172,6 +174,30 @@ class NextChapterTest {
         waitUntil { timesRead("Cap 02.pdf") > reads && !isShown(card("cap. 02")) }
         settle()
         assertEquals("only one chapter", readsOfTheOneAfter, timesRead("Cap 03.pdf"))
+    }
+
+    // Issue #108: the files are renumbered and the scan has not ended.
+
+    @Test
+    fun theNextChapterRenumberedDuringAScanOpensItsOwnFile() {
+        for (chapter in 1..2) add("Mangá/Lâmina do Vento/Cap 02.pdf", "Cap 0$chapter.pdf")
+        openOnTheLastPage("Cap 01", "Cap 01.pdf")
+        assertTrue(File(series, "Cap 02.pdf").renameTo(File(series, "Cap 03.pdf")))
+        add("HQ/Capitã Aurora/Especial.pdf", "Cap 02.pdf") // 4 pages
+        val scanMayGoOn = CountDownLatch(1)
+        FolderDocumentsProvider.onList = { scanMayGoOn.await(30, TimeUnit.SECONDS) }
+        app.scanner().requestScan(null)
+
+        swipeLeft()
+        waitForText(card("cap. 02"))
+        waitUntil { !isShown(card("cap. 02")) } // the card went on to the chapter, which waits
+        assertTrue(documents().none { it.name == "Cap 03.pdf" })
+        scanMayGoOn.countDown()
+        waitUntil { documents().any { it.name == "Cap 03.pdf" } }
+
+        turnTo(1, "Cap 03.pdf")
+        assertEquals(LAST_PAGE + 1, documents().single { it.name == "Cap 03.pdf" }.pageCount)
+        assertNull(savedPage("Cap 02.pdf"))
     }
 
     // Issue #97, item 1: "Pular para" while the error screen is still coming in.

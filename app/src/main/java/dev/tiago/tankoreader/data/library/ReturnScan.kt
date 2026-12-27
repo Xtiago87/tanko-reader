@@ -26,7 +26,10 @@ class ReturnScan(
 ) {
     /** False until the app is left once: opening it is not a return. */
     private var inBackground = false
-    private var waiting: Job? = null
+    @Volatile private var waiting: Job? = null
+
+    /** The app came back and the scan for it was not asked for yet. */
+    val isDue: Boolean get() = waiting?.isActive == true
 
     private val fullScansStarted = AtomicInteger()
     @Volatile private var lastFullScanEnd: Long? = null

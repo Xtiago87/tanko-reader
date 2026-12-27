@@ -78,6 +78,16 @@ class RoomLibraryScanner @Inject constructor(
     /** See [ScanQueue]: repeated requests still waiting are dropped; one made during a running scan is queued. */
     override fun requestScan(rootId: Long?) = queue.request(rootId)
 
+    override suspend fun awaitPendingScan(): Boolean {
+        // Not left for its time: the reader is waiting. It takes the place of the one due on return.
+        if (returnScan.isDue) requestScan(null)
+        // A reader restored after the process was killed gets here before any library screen.
+        requestStartupScan()
+        if (!queue.isBusy) return false
+        queue.awaitIdle()
+        return true
+    }
+
     override fun onAppBackground() = returnScan.onBackground()
 
     override fun onAppForeground() = returnScan.onForeground()

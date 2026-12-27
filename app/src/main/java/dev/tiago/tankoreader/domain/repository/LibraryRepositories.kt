@@ -79,6 +79,13 @@ interface LibraryScanner {
      */
     fun requestScan(rootId: Long? = null)
 
+    /**
+     * Returns when no scan is running or waiting its turn. One that is only due (the app has just been
+     * opened or come back) starts right away. False when there was none: nothing was waited for. The
+     * scans may have failed; only the library tells what they saw.
+     */
+    suspend fun awaitPendingScan(): Boolean
+
     /** The app left the screen (not a rotation). */
     fun onAppBackground()
 

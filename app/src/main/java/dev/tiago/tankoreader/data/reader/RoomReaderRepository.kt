@@ -6,6 +6,7 @@ import dev.tiago.tankoreader.data.library.ChapterUnits
 import dev.tiago.tankoreader.data.library.LooseSeries
 import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.ChapterRef
+import dev.tiago.tankoreader.domain.model.FileVersion
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.domain.reader.ChapterNavigation
 import dev.tiago.tankoreader.domain.repository.ReaderRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -53,6 +55,7 @@ class RoomReaderRepository internal constructor(
             startPage = startPage(progress),
             next = next,
             previous = previous,
+            lastModified = document.lastModified,
         )
     }
 
@@ -81,6 +84,12 @@ class RoomReaderRepository internal constructor(
         val (previous, next) = ChapterNavigation.neighbours(chapters) { it.documentId == documentId }
         return ChapterNeighbours(previous, next, chapters.mapTo(HashSet()) { it.documentId })
     }
+
+    override fun observeFile(documentId: Long): Flow<FileVersion> =
+        store.observeSeriesOf(documentId)
+            .mapNotNull { documents -> documents.firstOrNull { it.id == documentId } }
+            .map { FileVersion(it.documentUri, it.sizeBytes, it.lastModified) }
+            .distinctUntilChanged()
 
     override fun observeInLibrary(documentId: Long): Flow<Boolean> =
         store.observeDocumentExists(documentId).distinctUntilChanged()
