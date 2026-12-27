@@ -12,10 +12,11 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | 2 — Projeto Android base | #8                       | Concluída (PR #30, diário #31)                                           |
 | 3 — Duelo do motor       | #9, #10, #11             | Concluída: PdfRenderer venceu (PR #32), PDFium fechado (#33), diário #34 |
 | 4 — Features             | #12 a #16                | Concluída: MVP aprovado no QA final (PRs #35 a #49), diário #50          |
-| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 6 registradas                                 |
+| Diário                   | #17 a #21 (uma por fase) | Fases 0 a 8 registradas                                 |
 | Release v0.1.0           | #22                      | Concluída: v0.1.0 publicada (PRs #67 a #69), diário #70                  |
 | Fase 6 / v0.2.0         | —                        | Publicada em 26/12/2026 |
 | Fase 7 / v0.2.1         | —                        | Publicada em 26/12/2026 |
+| Fase 8 / v0.2.2         | —                        | Publicada em 27/12/2026 |
 
 
 ## Fluxo de cada tarefa

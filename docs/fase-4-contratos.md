@@ -93,6 +93,8 @@ Não estavam no AGENTS.md nem no design. Valem para todas as tarefas da Fase 4.
     - **Listagem incompleta** (o provedor avisa que ainda está carregando ou que houve erro, ou uma pasta de uma raiz acessível falhou): a raiz não perde arquivos que faltarem na lista; se faltar algo que a biblioteca tem, ou se uma pasta falhou, fica como está. E, na varredura inteira, nada passa de uma pasta para outra: só vale a decisão 11. O que foi movido entre pastas nessa hora começa do zero, inclusive dois arquivos que trocaram de lugar entre si.
     - Implementação: `data/library/RenameMatcher.kt` e `RoomLibraryScanner.scanRoots`.
 
+13. **Capítulo aberto durante a varredura** ([#108](https://github.com/Xtiago87/tanko-reader/issues/108), 27/12). Se tamanho e data conferem com a biblioteca, o capítulo abre na hora. Caso contrário, o leitor espera até 10 segundos pela varredura e consulta a biblioteca de novo. Se o arquivo estiver disponível, mas ainda sem confirmação, a leitura pode começar. A página só é salva depois da confirmação, para não gravar no capítulo errado. Se o arquivo sumiu e não há varredura prevista, o erro aparece na hora.
+
 ## Ordem de merge sugerida
 
 #12 → #13 → #14 → #15. Se um PR ficar em conflito depois do merge de outro, o dono faz rebase na main.
