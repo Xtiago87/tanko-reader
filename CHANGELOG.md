@@ -1,5 +1,18 @@
 # Novidades do TankoReader
 
+## v0.2.2
+
+Três correções para a leitura ficar mais segura. Instale por cima da versão anterior: sua biblioteca e seu progresso continuam no aparelho.
+
+- **Reorganize os capítulos com mais segurança.** Se você renumera ou move capítulos e logo abre um deles, o app confere se o arquivo mudou antes de guardar a página. Antes, ela podia ir parar em outro capítulo.
+- **Volte sem virar a página.** Um arraste rápido a partir da borda da tela, na faixa que o Android usa para voltar, não vira mais a página. Tocar na borda continua virando.
+- **No Android 8, um PDF com problema não impede mais abrir os outros.** Se um arquivo trava ao abrir, os seguintes podem esperar até um minuto e depois abrem.
+
+É bom saber:
+
+- Depois de renomear ou mover, o capítulo pode levar alguns segundos para abrir, enquanto o app atualiza a biblioteca. Se a atualização não terminar, ele pode mostrar um erro ou abrir sem guardar a página. Nesse caso, toque em "Procurar arquivos novos", nas Configurações, espere terminar e abra o capítulo de novo.
+- Se você acabou de adicionar arquivos, deixe o app aberto por alguns minutos antes de renomear ou mover. Cópias iguais podem recomeçar do zero.
+
 ## v0.2.1
 
 Agora você pode arrumar suas pastas sem perder a página em que parou. Instale por cima da versão anterior: sua biblioteca e seu progresso continuam no aparelho.
