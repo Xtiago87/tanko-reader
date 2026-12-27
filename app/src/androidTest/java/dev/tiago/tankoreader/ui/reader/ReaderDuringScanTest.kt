@@ -363,8 +363,6 @@ class ReaderDuringScanTest {
 
     private suspend fun openWithAFailingQuery(name: String): ReaderViewModel {
         val id = document(name).id
-        // The scan of opening the app is over, so the reader waits for none.
-        scanner.requestStartupScan()
         FolderDocumentsProvider.offline = true
         return open(id).also { it.ready() }
     }
@@ -429,7 +427,9 @@ class ReaderDuringScanTest {
         waitUntilQuiet()
     }
 
+    /** Also takes the place of the scan of opening the app, so later none is due. */
     private suspend fun scan() {
+        scanner.requestStartupScan()
         scanner.requestScan(null)
         waitUntilQuiet()
     }

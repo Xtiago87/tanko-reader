@@ -15,9 +15,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,10 +41,12 @@ class ChapterLoaderTest {
     private val onRequest = ArrayDeque<suspend () -> Unit>()
     private var requests = 0
 
+    private val file = MutableStateFlow(FileVersion("cap 1", 100, 10))
+
     private val repository = object : ReaderRepository {
         override suspend fun loadDocument(documentId: Long) = inLibrary
         override fun observeNeighbours(documentId: Long): Flow<ChapterNeighbours> = emptyFlow()
-        override fun observeFile(documentId: Long): Flow<FileVersion> = emptyFlow()
+        override fun observeFile(documentId: Long): Flow<FileVersion> = file
         override fun observeInLibrary(documentId: Long): Flow<Boolean> = emptyFlow()
         override suspend fun saveProgress(documentId: Long, page: Int, pageCount: Int) = Unit
     }
@@ -67,8 +71,9 @@ class ChapterLoaderTest {
         override fun document(documentUri: String) = disk[documentUri] ?: throw TreeUnreadableException("gone")
     }
 
-    private suspend fun TestScope.load() =
-        ChapterLoader(repository, scanner, source, StandardTestDispatcher(testScheduler)).load(1)
+    private val TestScope.loader get() = ChapterLoader(repository, scanner, source, StandardTestDispatcher(testScheduler))
+
+    private suspend fun TestScope.load() = loader.load(1)
 
     @Test
     fun `an unchanged file opens at once during a scan`() = runTest {
@@ -157,6 +162,43 @@ class ChapterLoaderTest {
         assertNull(chapter.onDisk)
         assertFalse(chapter.isGone || chapter.isConfirmed)
         assertEquals(0, requests)
+    }
+
+    @Test
+    fun `an unchanged file is confirmed as soon as the provider answers`() = runTest {
+        disk.clear()
+        val opened = load()!!
+        launch {
+            delay(5_200)
+            disk["cap 1"] = entry(size = 100, date = 10)
+        }
+
+        val identified = loader.identify(opened)
+        loader.awaitConfirmed(identified)
+
+        assertTrue(identified.isConfirmed)
+        assertEquals("tried after 0.5, 1, 2 and 4 s", 7_500, currentTime)
+        assertEquals(0, requests)
+    }
+
+    @Test
+    fun `another file found late asks for a scan and is confirmed only if it says so`() = runTest {
+        disk.clear()
+        val opened = load()!!
+        disk["cap 1"] = entry(size = 120, date = 20)
+
+        val identified = loader.identify(opened)
+        val confirmed = launch { loader.awaitConfirmed(identified) }
+        runCurrent()
+        assertEquals(1, requests)
+        assertFalse(confirmed.isCompleted)
+
+        file.value = FileVersion("cap 2", 100, 10)
+        runCurrent()
+        assertFalse("the chapter is in another file", confirmed.isCompleted)
+        file.value = FileVersion("cap 1", 120, 20)
+        runCurrent()
+        assertTrue("it was edited", confirmed.isCompleted)
     }
 
     @Test
