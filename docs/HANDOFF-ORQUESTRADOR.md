@@ -32,7 +32,7 @@ Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados
 | Trabalhador | Claude | Salva prints só quando a tela muda. |
 | Revisor | Codex; Claude quando o autor é o Codex | Outro agente em sessão separada. O autor nunca revisa o próprio PR. |
 | Revisor reserva | Antigravity (Gemini 4 Neon no #107) | Assume quando acaba o limite do Codex. |
-| Vigia | não registrado | Lê os registros da suíte instrumentada e avisa se parar no mesmo teste. |
+| Vigia | Orquestrador | Usa um script que lê os registros da suíte instrumentada e avisa se parar no mesmo teste. |
 | QA visual | Claude | Relatório detalhado, um PR por vez no emulador. |
 | Cronista | Codex | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
 | Tarefas baratas (issues e documentação) | Codex | Respeitar a exclusividade do Cronista no diário. |
@@ -65,7 +65,7 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 - Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
 - O servidor adb é compartilhado. Nunca rode `adb kill-server`.
-- Mantenha `caffeinate` durante todo o trabalho, inclusive a revisão, e encerre ao terminar.
+- A pedido do dono, use `caffeinate` durante o trabalho dos agentes quando ele estiver fora. Com ele no computador, não é necessário.
 - Para uma mensagem urgente chegar ao agente em atividade, use `agent send --now`. Sem essa opção, a mensagem fica na fila.
 - Meça desempenho com um único emulador ligado.
 - No emulador, confira a assinatura antes de atualizar. Os APKs de debug do CI e das máquinas usam a mesma chave ([chave de debug](../tools/README.md)) e se atualizam com `adb install -r`.
@@ -95,13 +95,11 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 ## 6. Estado atual — 26/12/2026
 
-A [v0.2.1](diario/fase-7-v0.2.1.md) está em [ensaio](https://github.com/Xtiago87/tanko-reader/actions/runs/52034756927) no commit `374b0fe`. A última versão publicada é a v0.2.0.
+A [v0.2.1](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.1) foi publicada em 26/12/2026 no commit `374b0fe`. O [diário da fase 7](diario/fase-7-v0.2.1.md) registra o teste do dono e a publicação. O [milestone](https://github.com/Xtiago87/tanko-reader/milestone/4) foi fechado com todas as issues concluídas.
 
 ### Próxima ação
 
-Confirmar o sucesso do ensaio antes de pedir ao dono que atualize o celular e o tablet por cima da v0.2.0. Teste do dono, tag e publicação pendentes. Depois de publicar, voltar ao mesmo chat do Cronista para registrar o resultado no mesmo PR.
-
-A próxima versão planejada é a [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5), com [EPUB #73](https://github.com/Xtiago87/tanko-reader/issues/73).
+Planejar a [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5) com o dono antes de implementar a leitura de [EPUB #73](https://github.com/Xtiago87/tanko-reader/issues/73).
 
 O [Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) reúne #58 (abertura no Android 8–11), #79 (gesto rápido), #95 (memória com CB7), #105 (tempo limite da checagem de PDF no Android 8) e #108 (progresso no arquivo errado durante a varredura).
 

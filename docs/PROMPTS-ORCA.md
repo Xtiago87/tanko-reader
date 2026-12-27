@@ -15,7 +15,7 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | Diário                   | #17 a #21 (uma por fase) | Fases 0 a 6 registradas                                 |
 | Release v0.1.0           | #22                      | Concluída: v0.1.0 publicada (PRs #67 a #69), diário #70                  |
 | Fase 6 / v0.2.0         | —                        | Publicada em 26/12/2026 |
-| Fase 7 / v0.2.1         | —                        | Em ensaio em 26/12/2026 |
+| Fase 7 / v0.2.1         | —                        | Publicada em 26/12/2026 |
 
 
 ## Fluxo de cada tarefa
@@ -35,7 +35,7 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 - Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados, um de cada vez. Separe worktrees só para trabalho simultâneo no mesmo PR.
 - Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
 - O servidor adb é compartilhado. Nunca rode `adb kill-server`.
-- O repouso do Mac congela os emuladores. Use `caffeinate` nas suítes longas e encerre ao terminar.
+- O repouso do Mac congela os emuladores. A pedido do dono, use `caffeinate` durante o trabalho dos agentes quando ele estiver fora. Com ele no computador, não é necessário.
 - **Medições de performance só com um emulador ligado**, para um agente não roubar CPU do outro.
 - **PDFs com direitos autorais nunca entram no repo.** Nos testes automáticos, PDF sintético; nos prints, página coberta.
 - **Tudo que um agente publica com o gh da sua conta começa identificando a CLI e o modelo** (comentários em PR e issue, revisões), para a autoria não ficar escondida.

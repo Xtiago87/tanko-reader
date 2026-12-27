@@ -371,8 +371,8 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 
 ## Fase 7 — v0.2.1
 
-- Uma suíte instrumentada travou em um teste enquanto o agente relatava andamento normal. O vigia passou a ler os registros para conferir se os testes avançam.
-- O Mac dormiu das 18:02 às 19:30 e congelou o Revisor. Mantenha `caffeinate` durante todo o trabalho, inclusive a revisão.
+- Uma suíte instrumentada travou em um teste enquanto o orquestrador relatava andamento normal. Ele passou a usar um script que lê os registros para conferir se os testes avançam.
+- O Mac dormiu das 18:02 às 19:30 e congelou o Revisor. A pedido do dono, use `caffeinate` durante o trabalho dos agentes quando ele estiver fora. Com ele no computador, não é necessário.
 - Para chegar a um agente em atividade, mensagem urgente exige `agent send --now`. Sem `--now`, fica na fila.
 - No [#107](https://github.com/Xtiago87/tanko-reader/pull/107), quatro rodadas de revisão expuseram combinações difíceis de prever à mão. Cenários gerados ajudaram a fechar a regra. Não há limite de rodadas. A partir da segunda, confira se os erros diminuem ou se cada correção abre outro.
 - Quando o Codex atingiu o limite, o Antigravity assumiu a revisão final do #107. É o revisor reserva.
