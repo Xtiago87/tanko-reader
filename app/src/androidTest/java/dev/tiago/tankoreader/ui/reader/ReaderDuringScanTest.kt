@@ -1,0 +1,227 @@
+package dev.tiago.tankoreader.ui.reader
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dagger.hilt.android.EntryPointAccessors
+import dev.tiago.tankoreader.data.db.TankoDatabase
+import dev.tiago.tankoreader.data.db.entity.Document
+import dev.tiago.tankoreader.data.db.entity.LibraryRoot
+import dev.tiago.tankoreader.data.db.entity.ReadingProgress
+import dev.tiago.tankoreader.data.library.DiskCoverRepository
+import dev.tiago.tankoreader.data.library.RoomLibraryScanner
+import dev.tiago.tankoreader.data.library.RootAccess
+import dev.tiago.tankoreader.data.library.SafDocumentFingerprinter
+import dev.tiago.tankoreader.data.library.SafDocumentTreeSource
+import dev.tiago.tankoreader.data.reader.RoomReaderRepository
+import dev.tiago.tankoreader.data.reader.RoomReaderStore
+import dev.tiago.tankoreader.data.readingsettings.RoomReadingSettingsRepository
+import dev.tiago.tankoreader.domain.model.ScanState
+import dev.tiago.tankoreader.render.FormatPageRenderer
+import dev.tiago.tankoreader.render.comic.ComicPageRenderer
+import dev.tiago.tankoreader.render.comic.DiskReserve
+import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
+import dev.tiago.tankoreader.testing.Fixtures
+import dev.tiago.tankoreader.testing.FolderDocumentsProvider
+import dev.tiago.tankoreader.testing.TestEntryPoint
+import dev.tiago.tankoreader.testing.cancelAndWait
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.Timeout
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.CountDownLatch
+
+/**
+ * Issue #108: a chapter opened before the scan has seen what changed on disk. The real reader, scanner,
+ * database and page engines. The files have different page counts, which tells whose pages are open.
+ */
+@RunWith(AndroidJUnit4::class)
+class ReaderDuringScanTest {
+
+    @get:Rule
+    val timeout: Timeout = Timeout.seconds(60)
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val app = EntryPointAccessors.fromApplication(context, TestEntryPoint::class.java)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val disk = FolderDocumentsProvider.folder(context)
+    private val series = File(disk, "Mangá/Lua de Sal")
+    private val screens = ViewModelStore()
+
+    private lateinit var db: TankoDatabase
+    private lateinit var scanner: RoomLibraryScanner
+    private lateinit var repository: RoomReaderRepository
+    private var rootId = 0L
+    private var heldScan: CountDownLatch? = null
+
+    @Before
+    fun setUp() {
+        disk.deleteRecursively()
+        FolderDocumentsProvider.reset()
+        db = Room.inMemoryDatabaseBuilder(context, TankoDatabase::class.java).build()
+        scanner = RoomLibraryScanner(
+            context, scope, db, db.libraryRootDao(), db.folderDao(), db.documentDao(), db.readingProgressDao(),
+            SafDocumentTreeSource(context), RootAccess(context), SafDocumentFingerprinter(context),
+            DiskCoverRepository(context, db.documentDao(), SystemPdfPageRenderer(context), DiskReserve()),
+        )
+        repository = RoomReaderRepository(RoomReaderStore(db, db.documentDao(), db.folderDao(), db.libraryRootDao(), db.readingProgressDao()))
+        runBlocking {
+            rootId = db.libraryRootDao().insert(
+                LibraryRoot(treeUri = FolderDocumentsProvider.treeUri(context, "Mangá").toString(), displayName = "Mangá", position = 0),
+            )
+        }
+    }
+
+    @After
+    fun tearDown() {
+        heldScan?.countDown()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { screens.clear() }
+        scope.cancelAndWait()
+        db.close()
+        disk.deleteRecursively()
+        FolderDocumentsProvider.reset()
+    }
+
+    @Test
+    fun aRenumberedPdfSavesItsPageInItsOwnChapter() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        add(FOUR_PAGES, "Cap 02.pdf")
+        scan()
+        val second = document("Cap 02.pdf").id
+
+        rename("Cap 02.pdf", "Cap 03.pdf")
+        rename("Cap 01.pdf", "Cap 02.pdf")
+        readOnePageDuringTheScan(second)
+
+        assertEquals(mapOf("Cap 03.pdf" to PageOf(1, 4)), progress())
+    }
+
+    @Test
+    fun aRenumberedCbrSavesItsPageInItsOwnChapter() = runBlocking {
+        add("Quadrinhos/Farol de Sal/Cap 01.cbr", "Cap 01.cbr")
+        add("Quadrinhos/Farol de Sal/Cap 02.CBR", "Cap 02.cbr")
+        scan()
+        val second = document("Cap 02.cbr").id
+
+        rename("Cap 02.cbr", "Cap 03.cbr")
+        rename("Cap 01.cbr", "Cap 02.cbr")
+        readOnePageDuringTheScan(second)
+
+        assertEquals(mapOf("Cap 03.cbr" to PageOf(1, 6)), progress())
+    }
+
+    @Test
+    fun aChapterOfARenumberedFolderSavesItsPageInItsOwnSeries() = runBlocking {
+        add(SIX_PAGES, "Arco 1/Vol 1.pdf")
+        add(FOUR_PAGES, "Arco 2/Vol 1.pdf")
+        scan()
+        val second = documents().single { "Arco%202" in it.documentUri }.id
+
+        rename("Arco 2", "Arco 3")
+        rename("Arco 1", "Arco 2")
+        readOnePageDuringTheScan(second)
+
+        assertEquals(mapOf("Arco 3/Vol 1.pdf" to PageOf(1, 4)), progress())
+    }
+
+    /** Opens [documentId] with the scan held, reads as soon as it can and lets the scan end. */
+    private suspend fun readOnePageDuringTheScan(documentId: Long) {
+        holdScan()
+        val reader = open(documentId)
+        withTimeoutOrNull(2_000) { reader.ready() }?.let { turnTo(reader, 1) }
+        delay(300) // a page saved in the wrong place is already there
+        releaseScan()
+        reader.ready()
+        turnTo(reader, 1)
+        waitUntil { progress().isNotEmpty() }
+        delay(300)
+    }
+
+    private suspend fun open(documentId: Long): ReaderViewModel = withContext(Dispatchers.Main) {
+        val factory = viewModelFactory {
+            initializer {
+                ReaderViewModel(
+                    SavedStateHandle(mapOf("documentId" to documentId)),
+                    repository,
+                    RoomReadingSettingsRepository(db.folderDao(), db.libraryRootDao(), db.seriesSettingsDao()),
+                    app.preferences(),
+                    FormatPageRenderer(context, SystemPdfPageRenderer(context), ComicPageRenderer(context, DiskReserve())),
+                    scope,
+                )
+            }
+        }
+        ViewModelProvider(screens, factory)["reader $documentId", ReaderViewModel::class.java]
+    }
+
+    private suspend fun ReaderViewModel.ready() = settled() as ReaderUiState.Ready
+
+    /** The pages or the error screen. */
+    private suspend fun ReaderViewModel.settled() = withTimeout(20_000) { uiState.first { it !is ReaderUiState.Loading } }
+
+    private suspend fun turnTo(reader: ReaderViewModel, page: Int) = withContext(Dispatchers.Main) { reader.onPageChanged(page) }
+
+    /** A scan starts and stops before it lists any folder. */
+    private fun holdScan() {
+        val latch = CountDownLatch(1).also { heldScan = it }
+        FolderDocumentsProvider.onList = { latch.await() }
+        scanner.requestScan(null)
+    }
+
+    private suspend fun releaseScan() {
+        heldScan?.countDown()
+        FolderDocumentsProvider.onList = null
+        waitUntilQuiet()
+    }
+
+    private suspend fun scan() {
+        scanner.requestScan(null)
+        waitUntilQuiet()
+    }
+
+    private suspend fun waitUntilQuiet() {
+        delay(50)
+        waitUntil { scanner.state.value == ScanState.Idle && scope.coroutineContext.job.children.none() }
+    }
+
+    private suspend fun waitUntil(condition: suspend () -> Boolean) = withTimeout(20_000) { while (!condition()) delay(10) }
+
+    private fun add(fixture: String, path: String) = Fixtures.copy(fixture, File(series, path))
+
+    private fun rename(from: String, to: String) = assertTrue(File(series, from).renameTo(File(series, to)))
+
+    private suspend fun documents(): List<Document> = db.documentDao().getByRoot(rootId)
+
+    private suspend fun document(name: String) = documents().single { it.name == name }
+
+    private data class PageOf(val page: Int, val pageCount: Int)
+
+    /** By path inside the series folder. */
+    private suspend fun progress(): Map<String, PageOf> = db.readingProgressDao().observeByRoot(rootId).first().associate { it.path() to PageOf(it.page, it.pageCount) }
+
+    private fun ReadingProgress.path() = android.net.Uri.decode(documentUri).substringAfterLast("Lua de Sal/")
+
+    private companion object {
+        const val SIX_PAGES = "Mangá/Lâmina do Vento/Cap 01.pdf"
+        const val FOUR_PAGES = "HQ/Capitã Aurora/Especial.pdf"
+    }
+}

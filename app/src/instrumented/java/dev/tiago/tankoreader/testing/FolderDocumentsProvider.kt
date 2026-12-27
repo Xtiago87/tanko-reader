@@ -34,6 +34,7 @@ class FolderDocumentsProvider : DocumentsProvider() {
 
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
         MatrixCursor(projection ?: COLUMNS).also { cursor ->
+            onList?.invoke()
             val partial = partial[parentDocumentId]
             existing(parentDocumentId).listFiles().orEmpty().filter { partial == null || it.name !in partial.missing }.forEach { add(cursor, it) }
             partial?.let { cursor.extras = it.extras }
@@ -88,6 +89,9 @@ class FolderDocumentsProvider : DocumentsProvider() {
         /** Called with the file name before a file is opened; throws to refuse it. */
         @Volatile var onOpen: ((name: String) -> Unit)? = null
 
+        /** Called before a folder is listed, which only a scan does; may wait, to hold the scan, or throw. */
+        @Volatile var onList: (() -> Unit)? = null
+
         /** Folders cannot be found, as when the SD card is removed. */
         @Volatile var offline = false
 
@@ -101,6 +105,7 @@ class FolderDocumentsProvider : DocumentsProvider() {
             partial.clear()
             opened.clear()
             onOpen = null
+            onList = null
             offline = false
         }
 
