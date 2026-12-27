@@ -484,7 +484,7 @@ Na mesma pasta, tamanho e hash parcial já calculado identificam o arquivo. Past
 
 ## D-057 — EPUB na v0.3.0
 
-Quadrinhos na v0.2.0 e EPUB na v0.3.0 ([#73](https://github.com/Xtiago87/tanko-reader/issues/73), [#87](https://github.com/Xtiago87/tanko-reader/pull/87)). Alternativas: não registradas.
+Quadrinhos na v0.2.0 e EPUB na v0.3.0 ([#73](https://github.com/Xtiago87/tanko-reader/issues/73), [#87](https://github.com/Xtiago87/tanko-reader/pull/87)). Alternativas: não registradas. O EPUB foi congelado pela [D-066](#d-066--epub-congelado).
 
 ## D-058 — Splash no Android 17
 

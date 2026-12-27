@@ -93,5 +93,5 @@ docs/diario/
 - [Fase 6 — v0.2.0 · Quadrinhos](fase-6-v0.2.0.md)
 - [Fase 7 — v0.2.1 · Progresso e biblioteca](fase-7-v0.2.1.md)
 - [Fase 8 — v0.2.2 · Correções no leitor](fase-8-v0.2.2.md)
-- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5), D-052 a D-059 (Fase 6), D-060 a D-064 (Fase 7)
+- [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5), D-052 a D-059 (Fase 6), D-060 a D-064 (Fase 7), D-065 e D-066 (Fase 8)
 - [Estudo do Orca](estudo-orca.md)
