@@ -1,5 +1,6 @@
 package dev.tiago.tankoreader.render
 
+import android.app.ActivityManager
 import android.content.ContextWrapper
 import android.graphics.Color
 import android.net.Uri
@@ -7,10 +8,12 @@ import android.os.Build
 import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.TankoReaderApp
+import dev.tiago.tankoreader.render.pdf.PdfCheckProvider
 import dev.tiago.tankoreader.render.pdf.SystemPdfPageRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -22,8 +25,10 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -185,6 +190,50 @@ class SystemPdfPageRendererTest {
         assertTrue("$failure", failure is PageRendererException.OutOfMemory)
         assertEquals(0, openDescriptors(good))
     }
+
+    /** Issue #105: a file that hung the engine held every PDF opened after it, forever. */
+    @Test
+    fun aFileThatHangsTheCheckIsRefusedAndTheNextOneOpens() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        val hung = async(Dispatchers.Default) {
+            val start = System.nanoTime()
+            val failure = runCatching { renderer.open(Uri.parse("content://slowfiles/endless")).close() }.exceptionOrNull()
+            failure to (System.nanoTime() - start) / 1_000_000
+        }
+        delay(2_000) // Lets the hung file reach the check first.
+        assertTrue("The file must still be in the check", hung.isActive)
+        // Not in this thread: a check cannot be cancelled, and the test must fail instead of hanging.
+        val next = async(Dispatchers.Default) { assertGoodFileOpens() }
+        val finished = withTimeoutOrNull(2 * PdfCheckProvider.TIME_LIMIT_MILLIS) { hung.await().also { next.await() } }
+        // Less than two limits for both files: the hung one was not tried again.
+        while (finished == null && !hung.isCompleted) { // Without this the failure would hang the suite.
+            checkProcess()?.let(Process::killProcess)
+            delay(500)
+        }
+        assertTrue("The check did not end", finished != null)
+        assertUnreadable("hung after ${finished!!.second} ms", finished.first)
+        assertTrue("${finished.second} ms", finished.second >= PdfCheckProvider.TIME_LIMIT_MILLIS)
+    }
+
+    /** The time limit is of one file: it must not end the process after the answer, nor during the next file. */
+    @Test
+    fun theTimeLimitOfAFileDoesNotReachTheNextOne() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.P)
+        assertGoodFileOpens() // Leaves a process that no bad file spoiled.
+        val process = checkProcess()
+        assertNotNull(process)
+        val hung = async(Dispatchers.Default) {
+            delay(PdfCheckProvider.TIME_LIMIT_MILLIS / 4)
+            runCatching { renderer.open(Uri.parse("content://slowfiles/endless")).close() }
+        }
+        delay(PdfCheckProvider.TIME_LIMIT_MILLIS + 5_000) // Past the limit of the first file, before the one of the second.
+        assertEquals(process, checkProcess())
+        assertTrue(hung.await().exceptionOrNull() is PageRendererException.Unreadable)
+    }
+
+    private fun checkProcess(): Int? = context.getSystemService(ActivityManager::class.java).runningAppProcesses
+        .orEmpty()
+        .singleOrNull { it.processName.endsWith(":pdfcheck") }?.pid
 
     /** A renderer whose PDFs are checked by one of [dev.tiago.tankoreader.testing.FailingPdfChecks]. */
     private fun rendererCheckedBy(name: String) = SystemPdfPageRenderer(

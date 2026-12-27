@@ -29,5 +29,11 @@
             android:authorities="outofmemory.pdfcheck"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
+        <!-- A PDF that never finishes opening. -->
+        <provider
+            android:name="dev.tiago.tankoreader.testing.SlowFiles"
+            android:authorities="slowfiles"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
     </application>
 </manifest>
