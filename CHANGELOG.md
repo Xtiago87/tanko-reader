@@ -1,5 +1,20 @@
 # Novidades do TankoReader
 
+## v0.2.1
+
+Agora você pode arrumar suas pastas sem perder a página em que parou. Instale por cima da versão anterior: sua biblioteca e seu progresso continuam no aparelho.
+
+- **Renomeie e mova à vontade.** Mude o nome de pastas e arquivos ou leve uma série para outra pasta da biblioteca. A página em que você parou, os capítulos lidos e os ajustes de leitura da série vão junto.
+- **Siga para o próximo capítulo sem tropeços.** Se o capítulo seguinte foi apagado, o app avisa e deixa você pular para o próximo, em vez de fechar. E, se você sair do app bem na troca de capítulo, ela continua quando você volta.
+- **Encontre os extras no lugar certo.** Capítulos como "Cap 10a" e "Cap 10 extra" aparecem logo depois do "Cap 10", antes do "Cap 10.5".
+- **Leia melhor o menu lateral.** No tablet ou com o celular deitado, nomes como "Quadrinhos" aparecem inteiros.
+
+É bom saber:
+
+- A cópia de uma série começa do zero. Se você guardar duas cópias iguais na biblioteca, a que for renomeada ou movida também recomeça.
+- Depois de renomear muita coisa, a biblioteca pode levar alguns segundos para atualizar. Até lá, ela mostra os nomes antigos.
+- O app precisa identificar cada arquivo antes de você mudar o nome ou a pasta dele. Se você acabou de adicionar arquivos, ou está vindo da v0.1.0, deixe o app aberto por alguns minutos primeiro. O que a v0.2.0 já identificou não precisa dessa espera.
+
 ## v0.2.0
 
 Agora o TankoReader também lê quadrinhos em CBZ, CBR, CB7 e CBT. Instale por cima da v0.1.0: sua biblioteca e seu progresso continuam no aparelho.
