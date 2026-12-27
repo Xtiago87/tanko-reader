@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import dev.tiago.tankoreader.data.prefs.ThemeMode
 
 /** Dynamic color exists only on Android 12+; below that the option is hidden. */
@@ -67,7 +68,7 @@ private fun TankoColorsProvider(dark: Boolean, dynamicAccent: Boolean, content: 
     CompositionLocalProvider(LocalTankoColors provides extras) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = TankoTypography,
+            typography = tankoTypography(LocalLayoutDirection.current),
             shapes = TankoShapes,
             content = content,
         )

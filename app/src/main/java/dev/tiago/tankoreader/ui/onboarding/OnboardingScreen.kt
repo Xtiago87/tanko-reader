@@ -31,13 +31,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +72,7 @@ import dev.tiago.tankoreader.ui.theme.Spacing
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import dev.tiago.tankoreader.ui.theme.TankoTextStyles
 import dev.tiago.tankoreader.ui.theme.TankoTheme
+import dev.tiago.tankoreader.ui.theme.inLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -250,9 +256,12 @@ private fun OnboardingWordmark() {
 /** How folders become the library (08 `.tree`): monospace, names in onSurfaceVariant, roles on the right. */
 @Composable
 private fun FolderTree(modifier: Modifier = Modifier) {
-    val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 20.sp)
+    val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 20.sp).inLayout(LocalLayoutDirection.current)
     val faint = TankoTheme.colors.onSurfaceFaint
     val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+    // Width of the branch "└ " that starts a tree line.
+    val measurer = rememberTextMeasurer()
+    val branch = with(LocalDensity.current) { (measurer.measure("└ M", mono).size.width - measurer.measure("M", mono).size.width).toSp() }
     val lines = listOf(
         buildAnnotatedString { withStyle(strong) { append(stringResource(R.string.onboarding_tree_section)) } } to
             stringResource(R.string.onboarding_tree_section_label),
@@ -266,6 +275,8 @@ private fun FolderTree(modifier: Modifier = Modifier) {
             append(stringResource(R.string.onboarding_tree_group).take(2))
             withStyle(strong) { append(stringResource(R.string.onboarding_tree_group).drop(2)) }
             append(stringResource(R.string.onboarding_tree_group_child))
+            // Wraps with a large font: the next lines stay under the name, past the branch.
+            addStyle(ParagraphStyle(textIndent = TextIndent(restLine = branch)), 0, length)
         } to stringResource(R.string.onboarding_tree_group_label),
     )
     Column(modifier) {

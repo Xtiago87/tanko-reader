@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tiago.tankoreader.R
+import dev.tiago.tankoreader.testing.shownLines
+import dev.tiago.tankoreader.testing.textLayout
 import dev.tiago.tankoreader.ui.folders.LibraryFoldersUiState
 import dev.tiago.tankoreader.ui.folders.RemoveFolderDialog
 import dev.tiago.tankoreader.ui.onboarding.OnboardingScreen
@@ -106,7 +108,28 @@ class LargeFontTest {
             }
         }
         assertNotCut("└ Lâmina do Vento/")
-        assertNotCut("└ Capitã Aurora/ ⟶ Arco 1/")
+        assertNotCut("└ Capitã Aurora/ ⟶ Arco\u00A01/")
+    }
+
+    /** The group line wraps at 2.0: what wraps stays under the folder name, not under the tree branch (#90). */
+    @Test
+    fun onboardingFolderExampleKeepsTheTreeIndentAt2() {
+        compose.setContent {
+            At(phone, 2f) {
+                OnboardingScreen(
+                    folders = LibraryFoldersUiState(loading = false),
+                    onAddFolder = {},
+                    onRemoveFolder = {},
+                    onToggleDirection = {},
+                    onOpenLibrary = {},
+                )
+            }
+        }
+        val line = compose.textLayout(compose.onNodeWithText("└ Capitã Aurora/ ⟶ Arco\u00A01/", useUnmergedTree = true).fetchSemanticsNode())
+        assertTrue("does not wrap", line.lineCount > 1)
+        val name = line.getBoundingBox(2).left
+        for (i in 1 until line.lineCount) assertEquals("line $i", name, line.getBoundingBox(line.getLineStart(i)).left, 2f)
+        assertEquals("Arco\u00A01/", line.shownLines().last())
     }
 
     // Messages that name the formats (#72).

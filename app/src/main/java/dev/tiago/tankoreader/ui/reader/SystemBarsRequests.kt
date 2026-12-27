@@ -24,5 +24,8 @@ internal class SystemBarsRequests {
         return decision()
     }
 
+    /** No reader on screen: the bars belong to the rest of the app again. */
+    val isEmpty: Boolean get() = holders.isEmpty()
+
     private fun decision(): Boolean = holders.values.lastOrNull() ?: true
 }

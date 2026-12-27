@@ -1,14 +1,21 @@
 package dev.tiago.tankoreader.ui.reader
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.tiago.tankoreader.domain.model.ChapterRef
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import dev.tiago.tankoreader.ui.theme.TankoReaderTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +49,26 @@ class ReaderErrorTest {
         show(ReaderError.UNREADABLE)
         compose.onNodeWithText("Não deu para abrir este capítulo").assertIsDisplayed()
         compose.onNodeWithText("Não foi possível ler o arquivo", substring = true).assertIsDisplayed()
+    }
+
+    /** Issue #109: at 2.0 the two title lines filled the 64 dp bar and touched the status bar. */
+    @Test
+    fun theSeriesNameStaysBelowTheStatusBarAt2() {
+        var safeTop = 0
+        var gap = 0f
+        compose.setContent {
+            safeTop = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+            gap = with(LocalDensity.current) { 8.dp.toPx() }
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                TankoReaderTheme { ReaderErrorContent(ReaderError.CORRUPTED, DOCUMENT, onOpenNext = {}, onBack = {}) }
+            }
+        }
+        val name = compose.onNodeWithText(DOCUMENT.seriesName).fetchSemanticsNode()
+        assertTrue("the device has no status bar", safeTop > 0)
+        assertTrue("name at ${name.positionInRoot.y}, bar ends at $safeTop", name.positionInRoot.y >= safeTop + gap - 1f)
+        val chapter = compose.onNodeWithText(DOCUMENT.chapterTitle).fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("Não deu para abrir este capítulo").fetchSemanticsNode().boundsInRoot
+        assertTrue("chapter over the message", chapter.bottom <= title.top)
     }
 
     private companion object {
