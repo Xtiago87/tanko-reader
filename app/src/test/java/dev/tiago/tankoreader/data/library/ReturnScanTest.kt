@@ -162,6 +162,18 @@ class ReturnScanTest {
     }
 
     @Test
+    fun `a return is no longer due once another full scan started`() = runTest {
+        val app = Harness(this)
+        app.open()
+        app.leaveAndReturn()
+
+        app.queue.request(null)
+        runCurrent()
+
+        assertFalse(app.returnScan.isDue)
+    }
+
+    @Test
     fun `a return is due until its scan is asked for`() = runTest {
         val app = Harness(this)
         app.open()
