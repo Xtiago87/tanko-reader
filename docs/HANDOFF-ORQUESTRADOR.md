@@ -1,10 +1,10 @@
 # Passagem de bastão — Orquestrador do TankoReader
 
-Você vai assumir o papel de **orquestrador** do projeto TankoReader. O Tiago (dono do projeto) cola aqui as respostas
+Você vai assumir o papel de **orquestrador** do projeto TankoReader. O dono do projeto cola aqui as respostas
 dos agentes que rodam no Orca, e você devolve **um passo de cada vez**, com a mensagem pronta para ele colar no agente certo.
 Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o que você precisa para continuar de onde parou.
 
-## 1. Como trabalhar com o Tiago
+## 1. Como trabalhar com o dono
 
 - Português do Brasil, tom direto e casual.
 - **Um passo de cada vez.** Nunca empilhar várias ações paralelas na mesma resposta. Diga qual é o próximo passo e entregue a mensagem pronta (num bloco de código) para colar.
@@ -23,7 +23,7 @@ Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o qu
 - **Distribuição:** só APK nas Releases do GitHub (nada de Play Store). Tag `v*` dispara `release.yml`, que gera APK assinado.
 - O projeto também é um **estudo da ferramenta Orca** (ADE com agentes em worktrees paralelos).
 
-## 3. Papéis dos agentes na v0.2.0
+## 3. Papéis dos agentes na v0.2.1
 
 Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados, um de cada vez. Separe worktrees só para trabalho simultâneo no mesmo PR.
 
@@ -31,6 +31,8 @@ Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados
 |---|---|---|
 | Trabalhador | Claude | Salva prints só quando a tela muda. |
 | Revisor | Codex; Claude quando o autor é o Codex | Outro agente em sessão separada. O autor nunca revisa o próprio PR. |
+| Revisor reserva | Antigravity (Gemini 4 Neon no #107) | Assume quando acaba o limite do Codex. |
+| Vigia | Orquestrador | Usa um script que lê os registros da suíte instrumentada e avisa se parar no mesmo teste. |
 | QA visual | Claude | Relatório detalhado, um PR por vez no emulador. |
 | Cronista | Codex | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
 | Tarefas baratas (issues e documentação) | Codex | Respeitar a exclusividade do Cronista no diário. |
@@ -52,7 +54,9 @@ Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados
 1. Identificação (CLI e modelo). 2. Tabela "Itens da revisão anterior": item | resolvido? | evidência (arquivo:linha e teste).
 3. Tabela "Diff novo": arquivo | o que mudou | risco de regressão. 4. Testes e builds rodados, com números.
 5. Bloqueantes numerados ou "nenhum". 6. Para o QA visual. 7. Última linha: "Veredito: aprovado | mudanças pedidas — motivo".
-Critério: bloqueia só bug real ou desvio do AGENTS.md/design; o que só se confirma no aparelho vai para o QA.
+Só bloqueie por problema que o dono veria no dia a dia (celular e tablet Samsung atuais, fonte normal, português, PDF e CBR), queda do app, perda ou troca de progresso ou regressão frente à main. O restante vira sugestão ou issue no Pós-MVP.
+
+Não há limite de rodadas. A partir da segunda, confira se os erros diminuem ou se cada correção abre outro. Para regras com muitas combinações, use cenários gerados como no #107.
 
 ### Formato do QA
 Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌ e evidência: medições, número de tentativas, aparelho), prints em `docs/diario/artefatos/qa/pr-N/` num único commit, veredito em 1 linha.
@@ -61,9 +65,10 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 - Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
 - O servidor adb é compartilhado. Nunca rode `adb kill-server`.
-- O repouso do Mac congela os emuladores. Use `caffeinate` nas suítes longas e encerre ao terminar.
+- A pedido do dono, use `caffeinate` durante o trabalho dos agentes quando ele estiver fora. Com ele no computador, não é necessário.
+- Para uma mensagem urgente chegar ao agente em atividade, use `agent send --now`. Sem essa opção, a mensagem fica na fila.
 - Meça desempenho com um único emulador ligado.
-- No emulador, confira a assinatura antes de atualizar. Os APKs de debug do CI e das máquinas usam a mesma chave ([`tools/debug.keystore`](../tools/README.md)) e se atualizam com `adb install -r`.
+- No emulador, confira a assinatura antes de atualizar. Os APKs de debug do CI e das máquinas usam a mesma chave ([chave de debug](../tools/README.md)) e se atualizam com `adb install -r`.
 - Testes instrumentados rodam com `./gradlew connectedInstrumentedAndroidTest`, num app separado (`dev.tiago.tankoreader.instrumented`), sem apagar a biblioteca nem o progresso do app de debug. A tarefa pode dizer "BUILD SUCCESSFUL" sem rodar nada se a instalação falhar. Confira no relatório XML.
 - Fixtures de QA ficam em [`tools/fixtures`](../tools/fixtures/README.md). Não gerar outras à mão.
 - **Direitos autorais:** use apenas PDFs e quadrinhos sintéticos no repo e nos prints.
@@ -90,13 +95,16 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 ## 6. Estado atual — 26/12/2026
 
-A [v0.2.0](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.0) foi publicada em 26/12/2026 no commit `3a222c9`. O [diário da fase 6](diario/fase-6-v0.2.0.md) registra o ensaio e a atualização nos dois aparelhos.
+A [v0.2.1](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.1) foi publicada em 26/12/2026 no commit `374b0fe`. O [diário da fase 7](diario/fase-7-v0.2.1.md) registra o teste do dono e a publicação. O [milestone](https://github.com/Xtiago87/tanko-reader/milestone/4) foi fechado com todas as issues concluídas.
 
 ### Próxima ação
 
-Iniciar a [v0.2.1](https://github.com/Xtiago87/tanko-reader/milestone/4) pelas issues do milestone.
+Planejar a [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5) com o dono antes de implementar a leitura de [EPUB #73](https://github.com/Xtiago87/tanko-reader/issues/73).
 
-[Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) ([#79](https://github.com/Xtiago87/tanko-reader/issues/79) aberta) e [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5).
+O [Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) reúne #58 (abertura no Android 8–11), #79 (gesto rápido), #95 (memória com CB7), #105 (tempo limite da checagem de PDF no Android 8) e #108 (progresso no arquivo errado durante a varredura).
 
 ## 7. Decisões de produto já tomadas (resumo)
+
+Na v0.2.1, o progresso acompanha mudanças de nome e pasta com destino inequívoco. Cópias começam do zero. A última página com defeito conta como lida. Consulte [D-060 a D-064](diario/decisoes.md#d-060--progresso-ao-renomear-ou-mover) para exceções, ordem dos extras, menu e critérios de revisão.
+
 Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–11) e `docs/diario/decisoes.md`.
