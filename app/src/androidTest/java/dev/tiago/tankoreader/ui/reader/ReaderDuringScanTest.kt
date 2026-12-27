@@ -259,6 +259,116 @@ class ReaderDuringScanTest {
         assertEquals(mapOf("Cap 01.pdf" to PageOf(3, 6)), progress())
     }
 
+    // The provider does not answer for a moment, but the file opens.
+
+    @Test
+    fun anUnchangedChapterSavesAfterAQueryThatFailedOnce() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        val reader = openWithAFailingQuery("Cap 01.pdf")
+        turnTo(reader, 2)
+        FolderDocumentsProvider.offline = false
+
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(2, 6)) }
+        turnTo(reader, 3)
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(3, 6)) }
+    }
+
+    @Test
+    fun anUnchangedChapterClosedRightAfterAFailedQueryIsSaved() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        val reader = openWithAFailingQuery("Cap 01.pdf")
+        turnTo(reader, 2)
+        FolderDocumentsProvider.offline = false
+        close()
+
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(2, 6)) }
+    }
+
+    /** That there is a file at the path does not tell that it is this chapter's. */
+    @Test
+    fun aRenumberedChapterIsNotSavedAfterAFailedQuery() = runBlocking {
+        addTwoAndRenumber()
+        val reader = openWithAFailingQuery("Cap 02.pdf")
+        assertEquals(6, reader.ready().pageCount)
+        turnTo(reader, 5)
+        FolderDocumentsProvider.offline = false
+        waitUntil { documents().any { it.name == "Cap 03.pdf" } } // it was seen to be another file, and a scan followed
+        delay(1_500)
+        close()
+        assertEquals(emptyMap<String, PageOf>(), progress())
+    }
+
+    // The process is killed and the reader restored.
+
+    @Test
+    fun thePositionInAnotherChaptersFileIsNotRestored() = runBlocking {
+        addTwoAndRenumber()
+        val second = document("Cap 02.pdf").id
+        FolderDocumentsProvider.onList = { throw IllegalStateException("Provider failed") }
+        val state = SavedStateHandle(mapOf("documentId" to second))
+        val reader = open(second, state)
+        assertEquals(6, reader.ready().pageCount)
+        turnTo(reader, 5)
+        withContext(Dispatchers.Main) { reader.onTransformSettled(5, ZOOM) }
+        assertEquals("kept while the screen lives (rotation)", ZOOM, reader.savedTransform(5))
+        close()
+
+        FolderDocumentsProvider.onList = null
+        scan()
+        val restored = open(second, restored(state))
+
+        val ready = restored.ready()
+        assertEquals(4, ready.pageCount)
+        assertEquals(0, ready.currentPage)
+        assertNull(restored.savedTransform(5))
+        close()
+        assertEquals(emptyMap<String, PageOf>(), progress())
+    }
+
+    @Test
+    fun thePositionIsRestoredOnceTheFileIsConfirmed() = runBlocking {
+        add(SIX_PAGES, "Cap 01.pdf")
+        scan()
+        edit("Cap 01.pdf")
+        FolderDocumentsProvider.onList = { throw IllegalStateException("Provider failed") }
+        val id = document("Cap 01.pdf").id
+        val state = SavedStateHandle(mapOf("documentId" to id))
+        val reader = open(id, state)
+        reader.ready()
+        turnTo(reader, 3)
+        withContext(Dispatchers.Main) { reader.onTransformSettled(3, ZOOM) }
+        FolderDocumentsProvider.onList = null
+        scan()
+        waitUntil { progress() == mapOf("Cap 01.pdf" to PageOf(3, 6)) }
+        val saved = restored(state)
+        close()
+
+        val restored = open(id, saved)
+        assertEquals(3, restored.ready().currentPage)
+        assertEquals(ZOOM, restored.savedTransform(3))
+    }
+
+    private fun restored(state: SavedStateHandle) = SavedStateHandle(state.keys().associateWith { state.get<Any>(it) })
+
+    /** Cap 01 (6 pages) is now where Cap 02 (4 pages) was. */
+    private suspend fun addTwoAndRenumber() {
+        add(SIX_PAGES, "Cap 01.pdf")
+        add(FOUR_PAGES, "Cap 02.pdf")
+        scan()
+        rename("Cap 02.pdf", "Cap 03.pdf")
+        rename("Cap 01.pdf", "Cap 02.pdf")
+    }
+
+    private suspend fun openWithAFailingQuery(name: String): ReaderViewModel {
+        val id = document(name).id
+        // The scan of opening the app is over, so the reader waits for none.
+        scanner.requestStartupScan()
+        FolderDocumentsProvider.offline = true
+        return open(id).also { it.ready() }
+    }
+
     private suspend fun read(name: String, page: Int) = repository.saveProgress(document(name).id, page, 6)
 
     private fun edit(name: String) = File(series, name).appendText("% edited\n")
@@ -282,11 +392,11 @@ class ReaderDuringScanTest {
         delay(300)
     }
 
-    private suspend fun open(documentId: Long): ReaderViewModel = withContext(Dispatchers.Main) {
+    private suspend fun open(documentId: Long, state: SavedStateHandle = SavedStateHandle(mapOf("documentId" to documentId))): ReaderViewModel = withContext(Dispatchers.Main) {
         val factory = viewModelFactory {
             initializer {
                 ReaderViewModel(
-                    SavedStateHandle(mapOf("documentId" to documentId)),
+                    state,
                     repository,
                     ChapterLoader(repository, scanner, SafDocumentTreeSource(context)),
                     RoomReadingSettingsRepository(db.folderDao(), db.libraryRootDao(), db.seriesSettingsDao()),
@@ -347,6 +457,7 @@ class ReaderDuringScanTest {
     private fun ReadingProgress.path() = android.net.Uri.decode(documentUri).substringAfterLast("Lua de Sal/")
 
     private companion object {
+        val ZOOM = PageTransform(scale = 2f, centerX = 0.5f, centerY = 0.5f)
         const val SIX_PAGES = "Mangá/Lâmina do Vento/Cap 01.pdf"
         const val FOUR_PAGES = "HQ/Capitã Aurora/Especial.pdf"
     }
