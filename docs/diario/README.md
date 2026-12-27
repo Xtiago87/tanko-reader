@@ -32,6 +32,7 @@ docs/diario/
 | 5 | Release v0.1.0 | Publicada em 19/12/2026 ([fase-5-release.md](fase-5-release.md)) |
 | 6 | [v0.2.0 · Quadrinhos](fase-6-v0.2.0.md) | publicada em 26/12/2026 |
 | 7 | [v0.2.1 · Progresso e biblioteca](fase-7-v0.2.1.md) | publicada em 26/12/2026 |
+| 8 | [v0.2.2 · Correções no leitor](fase-8-v0.2.2.md) | publicada em 27/12/2026 |
 
 ### Fase 0 — Base
 
@@ -91,5 +92,6 @@ docs/diario/
 - [Fase 5 — Release v0.1.0](fase-5-release.md)
 - [Fase 6 — v0.2.0 · Quadrinhos](fase-6-v0.2.0.md)
 - [Fase 7 — v0.2.1 · Progresso e biblioteca](fase-7-v0.2.1.md)
+- [Fase 8 — v0.2.2 · Correções no leitor](fase-8-v0.2.2.md)
 - [Decisões](decisoes.md): D-001 a D-005 (Fase 0), D-006 a D-014 (Fase 1), D-015 a D-025 (Fase 2), D-026 a D-032 (Fase 3), D-033 a D-045 (Fase 4), D-046 a D-051 (Fase 5), D-052 a D-059 (Fase 6), D-060 a D-064 (Fase 7)
 - [Estudo do Orca](estudo-orca.md)

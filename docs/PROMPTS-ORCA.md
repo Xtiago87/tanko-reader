@@ -16,6 +16,7 @@ Prompts prontos para colar, sem placeholders nas tarefas (só no Revisor, Cronis
 | Release v0.1.0           | #22                      | Concluída: v0.1.0 publicada (PRs #67 a #69), diário #70                  |
 | Fase 6 / v0.2.0         | —                        | Publicada em 26/12/2026 |
 | Fase 7 / v0.2.1         | —                        | Publicada em 26/12/2026 |
+| Fase 8 / v0.2.2         | —                        | Publicada em 27/12/2026 |
 
 
 ## Fluxo de cada tarefa

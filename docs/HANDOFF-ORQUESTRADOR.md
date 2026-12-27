@@ -2,7 +2,7 @@
 
 Você vai assumir o papel de **orquestrador** do projeto TankoReader. O dono do projeto cola aqui as respostas
 dos agentes que rodam no Orca, e você devolve **um passo de cada vez**, com a mensagem pronta para ele colar no agente certo.
-Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o que você precisa para continuar de onde parou.
+Na v0.2.2, Claude Code (Opus 5.6) fez a orquestração. Este documento tem tudo o que você precisa para continuar de onde parou.
 
 ## 1. Como trabalhar com o dono
 
@@ -19,22 +19,22 @@ Até agora esse papel foi feito pelo Claude (chat). Este documento tem tudo o qu
 - **Repo (público):** https://github.com/Xtiago87/tanko-reader
 - **Stack:** Kotlin + Jetpack Compose + Material 3 (tema AMOLED próprio), Hilt, Room, DataStore, PdfRenderer do sistema, Commons Compress, XZ for Java e junrar. minSdk 26, targetSdk 37. Pacote `dev.tiago.tankoreader`.
 - **Fonte da verdade:** `AGENTS.md` na raiz (escopo, stack, regras de pastas §4, leitor §5, design §6, qualidade §7, diário §9).
-- **Outros docs:** `docs/PROMPTS-ORCA.md` (prompts por fase), `docs/fase-4-contratos.md` (mapa de donos e decisões de produto 1–11), `docs/design/` (mockups HTML e `design-tokens.md` aprovados), `docs/diario/` (diário do projeto).
+- **Outros docs:** `docs/PROMPTS-ORCA.md` (prompts por fase), `docs/fase-4-contratos.md` (mapa de donos e decisões de produto 1–13), `docs/design/` (mockups HTML e `design-tokens.md` aprovados), `docs/diario/` (diário do projeto).
 - **Distribuição:** só APK nas Releases do GitHub (nada de Play Store). Tag `v*` dispara `release.yml`, que gera APK assinado.
 - O projeto também é um **estudo da ferramenta Orca** (ADE com agentes em worktrees paralelos).
 
-## 3. Papéis dos agentes na v0.2.1
+## 3. Papéis dos agentes na v0.2.2
 
 Trabalhador, Revisor e QA usam a mesma worktree por issue/PR, em chats separados, um de cada vez. Separe worktrees só para trabalho simultâneo no mesmo PR.
 
 | Papel | Plataforma | Como trabalhar |
 |---|---|---|
-| Trabalhador | Claude | Salva prints só quando a tela muda. |
-| Revisor | Codex; Claude quando o autor é o Codex | Outro agente em sessão separada. O autor nunca revisa o próprio PR. |
+| Trabalhador | Claude Code (Opus 5.6) | Salva prints só quando a tela muda. |
+| Revisor | Codex CLI (GPT-6) nos PRs #115 a #118, Claude para PRs do Codex | Outro agente em sessão separada. O autor nunca revisa o próprio PR. |
 | Revisor reserva | Antigravity (Gemini 4 Neon no #107) | Assume quando acaba o limite do Codex. |
 | Vigia | Orquestrador | Usa um script que lê os registros da suíte instrumentada e avisa se parar no mesmo teste. |
-| QA visual | Claude | Relatório detalhado, um PR por vez no emulador. |
-| Cronista | Codex | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
+| QA visual | Claude Code (Opus 5.6) | Relatório detalhado, um PR por vez no emulador. |
+| Cronista | Codex CLI (GPT-6) | Só ele edita o diário. Outros agentes podem adicionar prints em `artefatos/`. |
 | Tarefas baratas (issues e documentação) | Codex | Respeitar a exclusividade do Cronista no diário. |
 
 ## 4. Fluxo de cada PR
@@ -63,6 +63,7 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 
 ## 5. Regras aprendidas (não quebrar)
 
+- O dono testa só no ensaio da release, sem instalar APK a cada PR.
 - Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
 - O servidor adb é compartilhado. Nunca rode `adb kill-server`.
 - A pedido do dono, use `caffeinate` durante o trabalho dos agentes quando ele estiver fora. Com ele no computador, não é necessário.
@@ -93,18 +94,16 @@ Comentário começando pela CLI e modelo, **tabela por item** (resultado ✅/❌
 5. Com o aval do dono, confira versão, notas e commit ensaiado antes de enviar a tag `vX.Y.Z` desse commit.
 6. Acompanhe o Actions e confira as notas e o APK assinado em Releases.
 
-## 6. Estado atual — 26/12/2026
+## 6. Estado atual — 27/12/2026
 
-A [v0.2.1](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.1) foi publicada em 26/12/2026 no commit `374b0fe`. O [diário da fase 7](diario/fase-7-v0.2.1.md) registra o teste do dono e a publicação. O [milestone](https://github.com/Xtiago87/tanko-reader/milestone/4) foi fechado com todas as issues concluídas.
+A [v0.2.2](https://github.com/Xtiago87/tanko-reader/releases/tag/v0.2.2) saiu em 27/12/2026 no commit `02b48bd`. O [milestone 6](https://github.com/Xtiago87/tanko-reader/milestone/6) fechou com cinco issues concluídas. O [diário da fase 8](diario/fase-8-v0.2.2.md) registra o ensaio no tablet e as duas falhas conhecidas de toque duplo em `NextChapterTest`.
 
 ### Próxima ação
 
-Planejar a [v0.3.0](https://github.com/Xtiago87/tanko-reader/milestone/5) com o dono antes de implementar a leitura de [EPUB #73](https://github.com/Xtiago87/tanko-reader/issues/73).
-
-O [Pós-MVP](https://github.com/Xtiago87/tanko-reader/milestone/2) reúne #58 (abertura no Android 8–11), #79 (gesto rápido), #95 (memória com CB7), #105 (tempo limite da checagem de PDF no Android 8) e #108 (progresso no arquivo errado durante a varredura).
+Não há versão em andamento. A [#73](https://github.com/Xtiago87/tanko-reader/issues/73) está congelada e a [épica #71](https://github.com/Xtiago87/tanko-reader/issues/71) acompanha a pausa. Retome o EPUB só quando o dono tiver um arquivo real para usar.
 
 ## 7. Decisões de produto já tomadas (resumo)
 
 Na v0.2.1, o progresso acompanha mudanças de nome e pasta com destino inequívoco. Cópias começam do zero. A última página com defeito conta como lida. Consulte [D-060 a D-064](diario/decisoes.md#d-060--progresso-ao-renomear-ou-mover) para exceções, ordem dos extras, menu e critérios de revisão.
 
-Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–11) e `docs/diario/decisoes.md`.
+Direção RTL/LTR escolhida pelo usuário por seção (padrão esquerda → direita) e por série, nunca pelo nome da pasta · PDFs e quadrinhos soltos ao lado de subpastas viram a série "Avulsos" (por último) · pasta só com PDFs ou quadrinhos (inclusive a raiz) vira série com o nome dela · encaixes: Página inteira (padrão), Largura (rola na vertical), Altura (corta laterais, arrastar) · arrastar que move a imagem nunca vira página · toques rápidos na borda acumulam; duplo toque de zoom só no centro · trava de orientação global, sempre em pé, oculta em telas grandes · capítulo concluído reabre na página 1 e continua lido · progresso guardado ao remover pasta · backup e transferência de dados desligados (nada sai do aparelho) · ordenação das séries: A–Z (padrão), Lidos recentemente, Adicionados recentemente, salva por seção · detalhes completos em `docs/fase-4-contratos.md` (decisões 1–13) e `docs/diario/decisoes.md`.

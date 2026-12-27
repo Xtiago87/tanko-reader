@@ -507,7 +507,7 @@ A [#83](https://github.com/Xtiago87/tanko-reader/issues/83) amplia a D-056 e mud
 
 ## D-061 — Última página com defeito
 
-Chegar à última página conta como leitura concluída mesmo se ela falhar. O [#106](https://github.com/Xtiago87/tanko-reader/pull/106) manteve a regra e cobriu os modos paginado e vertical ([#97](https://github.com/Xtiago87/tanko-reader/issues/97)). Motivo não registrado.
+Chegar à última página conta como leitura concluída mesmo se ela falhar. O [#106](https://github.com/Xtiago87/tanko-reader/pull/106) manteve a regra e cobriu os modos paginado e vertical ([#97](https://github.com/Xtiago87/tanko-reader/issues/97)). Segundo o dono, sem essa regra o capítulo nunca terminaria e a série não chegaria a 100%.
 
 ## D-062 — Ordem dos extras
 
@@ -522,3 +522,11 @@ Até duas linhas, depois “…” ([#90](https://github.com/Xtiago87/tanko-read
 O dono usa celular e tablet Samsung atuais, fonte normal, português, PDF e CBR. Só bloqueiam o PR problemas visíveis nesse uso, quedas do app, perda ou troca de progresso e regressões frente à main. O restante vira sugestão ou issue no Pós-MVP.
 
 As issues [#58](https://github.com/Xtiago87/tanko-reader/issues/58), [#95](https://github.com/Xtiago87/tanko-reader/issues/95) e [#110](https://github.com/Xtiago87/tanko-reader/issues/110) foram para o Pós-MVP. A #110 voltou para a v0.2.1 após nova falha no CI da main e foi corrigida no [#112](https://github.com/Xtiago87/tanko-reader/pull/112).
+
+## D-065 — Capítulo aberto durante a varredura
+
+Para evitar salvar a página no capítulo errado, um arquivo que a biblioteca não reconhece espera a varredura. Se continuar sem confirmação, o leitor permite ler e só salva a página quando confirmar o arquivo. Se o arquivo sumiu e não há varredura prevista, o erro aparece na hora ([#108](https://github.com/Xtiago87/tanko-reader/issues/108)).
+
+## D-066 — EPUB congelado
+
+O dono ainda não tem um EPUB para usar. A [#73](https://github.com/Xtiago87/tanko-reader/issues/73) fica congelada até ele ter um arquivo real para ler e testar.
