@@ -30,11 +30,16 @@ class ComicPagesTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val cache get() = File(folder.root, "cache")
+    private var opened = 0
+
+    /** One for each file, as in the app: the thread of a closed one may still be about to delete its folder. */
+    private fun newCache() = File(cache, "${++opened}")
+
     private val limits = ComicLimits(maxEntries = 50, maxPageBytes = 1_000, maxTotalBytes = 5_000, maxDecoderBytes = 32L shl 20)
 
     private val anyDisk = DiskReserve(0) { Long.MAX_VALUE }
 
-    private fun open(bytes: ByteArray, limits: ComicLimits = this.limits, disk: DiskReserve = anyDisk, cache: File = this.cache): ComicPages = runBlocking {
+    private fun open(bytes: ByteArray, limits: ComicLimits = this.limits, disk: DiskReserve = anyDisk, cache: File = newCache()): ComicPages = runBlocking {
         withTimeout(10_000) {
             ComicPages.open(SeekableInMemoryByteChannel(bytes), ArchiveFormat.detect(bytes.copyOf(ArchiveFormat.HEAD_BYTES))!!, cache, disk, limits)
         }
