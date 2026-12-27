@@ -58,6 +58,7 @@ class FakeLibraryScanner : LibraryScanner {
     override fun requestScan(rootId: Long?) {
         requests += rootId
     }
+    override suspend fun awaitPendingScan() = false
     override fun onAppBackground() = Unit
     override fun onAppForeground() = Unit
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,8 +35,16 @@ class ScanQueue(
     /** Targets waiting for their turn (not running), and whether each one is automatic. */
     private val waiting = mutableMapOf<Long?, Boolean>()
 
-    /** Requests accepted and not finished yet (waiting + running). */
-    private var pending = 0
+    /** Requests accepted and not finished yet (waiting + running). Changed under [lock]. */
+    private val pending = MutableStateFlow(0)
+
+    /** Also true for a request just accepted, when [state] is still idle. */
+    val isBusy: Boolean get() = pending.value > 0
+
+    /** Returns once every request accepted so far has finished, well or not. */
+    suspend fun awaitIdle() {
+        pending.first { it == 0 }
+    }
 
     /** [stillDue] is asked when the turn of an [automatic] scan comes, with no other scan running. */
     fun request(rootId: Long?, automatic: Boolean = false, stillDue: () -> Boolean = { true }) {
@@ -48,7 +57,7 @@ class ScanQueue(
                 return
             }
             waiting[rootId] = automatic
-            pending++
+            pending.value++
         }
         scope.launch {
             var started = false
@@ -71,8 +80,9 @@ class ScanQueue(
                 synchronized(lock) {
                     // A job cancelled before its turn must not block later requests for its target.
                     if (!started) waiting -= rootId
-                    pending--
-                    if (pending == 0) _state.value = ScanState.Idle
+                    val left = pending.value - 1
+                    if (left == 0) _state.value = ScanState.Idle
+                    pending.value = left
                 }
             }
         }

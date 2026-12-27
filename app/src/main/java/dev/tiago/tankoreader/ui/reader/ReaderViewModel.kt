@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.tiago.tankoreader.data.prefs.UserPreferencesRepository
+import dev.tiago.tankoreader.data.reader.ChapterLoader
+import dev.tiago.tankoreader.data.reader.LoadedChapter
 import dev.tiago.tankoreader.di.ApplicationScope
 import dev.tiago.tankoreader.domain.model.ChapterNeighbours
 import dev.tiago.tankoreader.domain.model.FitMode
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -44,6 +47,7 @@ import javax.inject.Inject
 class ReaderViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val readerRepository: ReaderRepository,
+    private val chapterLoader: ChapterLoader,
     private val settingsRepository: ReadingSettingsRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val renderer: PageRenderer,
@@ -71,6 +75,17 @@ class ReaderViewModel @Inject constructor(
 
     private var progress: ProgressSaver? = null
     private var tracker: PageTracker? = null
+
+    /**
+     * The open file is this chapter's (#108). Until then the position stays in memory only, because it
+     * could be in another chapter's file: neither the database nor [savedStateHandle] gets it. Once
+     * confirmed, both get the current one.
+     */
+    private val fileConfirmed = MutableStateFlow(false)
+    private var opened: LoadedChapter? = null
+
+    /** The page zoomed and how, to restore after rotation or process death. */
+    private var zoom: Pair<Int, PageTransform>? = restoredZoom()
 
     /** "Travar orientação" (global): applied in every state of the reader, also while loading or on error. */
     val lockOrientation: StateFlow<Boolean> = preferencesRepository.preferences
@@ -108,11 +123,13 @@ class ReaderViewModel @Inject constructor(
     }
 
     private suspend fun open() {
-        val document = readerRepository.loadDocument(documentId)
-        if (document == null) {
-            load.value = Load.Failed(ReaderError.NOT_FOUND, null)
+        val chapter = chapterLoader.load(documentId)
+        if (chapter == null || chapter.isGone) {
+            load.value = Load.Failed(ReaderError.NOT_FOUND, chapter?.document)
             return
         }
+        val document = chapter.document
+        fileConfirmed.value = chapter.isConfirmed
         viewModelScope.launch {
             readerRepository.observeNeighbours(documentId)
                 // Only a new order waits: a card whose chapter left the series would open an error.
@@ -136,6 +153,8 @@ class ReaderViewModel @Inject constructor(
         loader.attach(rendered, start)
         page.value = start
         val saver = ProgressSaver(viewModelScope, lastPage = pageCount - 1) { saved ->
+            // The pages turned meanwhile wait in the saver.
+            fileConfirmed.first { it }
             readerRepository.saveProgress(documentId, saved, pageCount)
         }
         val pages = PageTracker(pageCount, start, saver)
@@ -146,12 +165,45 @@ class ReaderViewModel @Inject constructor(
             loader.pages.collect { shown -> if (pages.page in shown) pages.onShown(pages.page) }
         }
         load.value = Load.Opened(document, pageCount)
+        opened = chapter
+        if (!chapter.isConfirmed) {
+            viewModelScope.launch {
+                confirmFile(chapter)
+                rememberPosition()
+            }
+        }
         // Deleted while open (seen by the scan of coming back to the app, #56): the file is gone, so
         // the pages not rendered yet may be too.
         viewModelScope.launch {
             readerRepository.observeInLibrary(documentId).first { inLibrary -> !inLibrary }
             load.value = Load.Failed(ReaderError.NOT_FOUND, document)
         }
+    }
+
+    private suspend fun confirmFile(chapter: LoadedChapter) {
+        val identified = chapterLoader.identify(chapter)
+        opened = identified
+        chapterLoader.awaitConfirmed(identified)
+        fileConfirmed.value = true
+    }
+
+    private fun rememberPosition() {
+        if (!fileConfirmed.value) return
+        savedStateHandle[KEY_PAGE] = page.value
+        val (zoomedPage, transform) = zoom ?: return savedStateHandle.run { remove<Int>(KEY_ZOOM_PAGE) }
+        savedStateHandle[KEY_ZOOM_PAGE] = zoomedPage
+        savedStateHandle[KEY_ZOOM_SCALE] = transform.scale
+        savedStateHandle[KEY_ZOOM_X] = transform.centerX
+        savedStateHandle[KEY_ZOOM_Y] = transform.centerY
+    }
+
+    private fun restoredZoom(): Pair<Int, PageTransform>? {
+        val transform = PageTransform(
+            scale = savedStateHandle.get<Float>(KEY_ZOOM_SCALE) ?: return null,
+            centerX = savedStateHandle.get<Float>(KEY_ZOOM_X) ?: return null,
+            centerY = savedStateHandle.get<Float>(KEY_ZOOM_Y) ?: return null,
+        )
+        return savedStateHandle.get<Int>(KEY_ZOOM_PAGE)?.let { it to transform }
     }
 
     private fun ReaderDocument.with(neighbours: ChapterNeighbours?): ReaderDocument =
@@ -177,27 +229,18 @@ class ReaderViewModel @Inject constructor(
         loader.setCurrentPage(newPage)
         if (!changed) return
         page.value = newPage
-        savedStateHandle[KEY_PAGE] = newPage
         // A page left behind opens at its initial position when the user comes back to it.
-        if (savedStateHandle.get<Int>(KEY_ZOOM_PAGE) != newPage) savedStateHandle.remove<Int>(KEY_ZOOM_PAGE)
+        if (zoom?.first != newPage) zoom = null
+        rememberPosition()
     }
 
     /** Zoom/pan to restore on [pageIndex] after rotation or process death; null = the page's initial position. */
-    fun savedTransform(pageIndex: Int): PageTransform? {
-        if (savedStateHandle.get<Int>(KEY_ZOOM_PAGE) != pageIndex) return null
-        return PageTransform(
-            scale = savedStateHandle.get<Float>(KEY_ZOOM_SCALE) ?: return null,
-            centerX = savedStateHandle.get<Float>(KEY_ZOOM_X) ?: return null,
-            centerY = savedStateHandle.get<Float>(KEY_ZOOM_Y) ?: return null,
-        )
-    }
+    fun savedTransform(pageIndex: Int): PageTransform? = zoom?.takeIf { it.first == pageIndex }?.second
 
     /** A gesture on [pageIndex] ended at [transform]: remember it and re-render the visible region if zoomed. */
     fun onTransformSettled(pageIndex: Int, transform: PageTransform) {
-        savedStateHandle[KEY_ZOOM_PAGE] = pageIndex
-        savedStateHandle[KEY_ZOOM_SCALE] = transform.scale
-        savedStateHandle[KEY_ZOOM_X] = transform.centerX
-        savedStateHandle[KEY_ZOOM_Y] = transform.centerY
+        zoom = pageIndex to transform
+        rememberPosition()
         loader.onZoomSettled(pageIndex, transform)
     }
 
@@ -242,12 +285,25 @@ class ReaderViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        progress?.flush(applicationScope)
+        val saver = progress
+        val chapter = opened
+        if (fileConfirmed.value) {
+            saver?.flush(applicationScope)
+        } else if (saver != null && chapter != null) {
+            // Closed before the provider answered: the pages read are not given up at once.
+            applicationScope.launch {
+                withTimeoutOrNull(CONFIRM_AFTER_CLOSE_MS) { confirmFile(chapter) }
+                if (fileConfirmed.value) saver.flush(applicationScope)
+            }
+        }
         loader.close()
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /** Short, so that it does not write over what is read when the chapter is opened again. */
+        const val CONFIRM_AFTER_CLOSE_MS = 3_000L
         const val KEY_PAGE = "reader_page"
         const val KEY_ZOOM_PAGE = "reader_zoom_page"
         const val KEY_ZOOM_SCALE = "reader_zoom_scale"

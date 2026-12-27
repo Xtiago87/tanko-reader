@@ -77,6 +77,7 @@ class LibraryRecompositionTest {
         override fun requestScan(rootId: Long?) {
             scans += rootId
         }
+        override suspend fun awaitPendingScan() = false
         override fun onAppBackground() = Unit
         override fun onAppForeground() = Unit
     }

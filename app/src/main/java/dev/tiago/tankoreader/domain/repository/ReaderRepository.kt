@@ -1,6 +1,7 @@
 package dev.tiago.tankoreader.domain.repository
 
 import dev.tiago.tankoreader.domain.model.ChapterNeighbours
+import dev.tiago.tankoreader.domain.model.FileVersion
 import dev.tiago.tankoreader.domain.model.ReaderDocument
 import kotlinx.coroutines.flow.Flow
 
@@ -17,6 +18,9 @@ interface ReaderRepository {
      * removed or renamed). Nothing is emitted once the document itself is gone.
      */
     fun observeNeighbours(documentId: Long): Flow<ChapterNeighbours>
+
+    /** The file of [documentId], again each time a scan changes it. Nothing is emitted once the document is gone. */
+    fun observeFile(documentId: Long): Flow<FileVersion>
 
     /** False once a scan finds that the file is gone from its folder. A renamed file is still there (#66). */
     fun observeInLibrary(documentId: Long): Flow<Boolean>

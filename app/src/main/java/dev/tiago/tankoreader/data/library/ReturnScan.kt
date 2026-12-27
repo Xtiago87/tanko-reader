@@ -26,7 +26,13 @@ class ReturnScan(
 ) {
     /** False until the app is left once: opening it is not a return. */
     private var inBackground = false
-    private var waiting: Job? = null
+    @Volatile private var waiting: Job? = null
+
+    /** [fullScansStarted] when the app came back. */
+    @Volatile private var startedBefore = 0
+
+    /** The app came back, and neither the scan for it nor another full one has started since. */
+    val isDue: Boolean get() = waiting?.isActive == true && fullScansStarted.get() == startedBefore
 
     private val fullScansStarted = AtomicInteger()
     @Volatile private var lastFullScanEnd: Long? = null
@@ -41,6 +47,7 @@ class ReturnScan(
         inBackground = false
         // A scan already running does not count: it may have listed the folder before the file was there.
         val startedBefore = fullScansStarted.get()
+        this.startedBefore = startedBefore
         waiting = scope.launch {
             while (true) {
                 state.first { it is ScanState.Idle }

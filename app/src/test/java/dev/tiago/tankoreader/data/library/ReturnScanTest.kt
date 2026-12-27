@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -158,6 +159,33 @@ class ReturnScanTest {
         h.returnScan.onBackground()
         advanceTimeBy(60_000)
         assertEquals(listOf(0L), h.times)
+    }
+
+    @Test
+    fun `a return is no longer due once another full scan started`() = runTest {
+        val app = Harness(this)
+        app.open()
+        app.leaveAndReturn()
+
+        app.queue.request(null)
+        runCurrent()
+
+        assertFalse(app.returnScan.isDue)
+    }
+
+    @Test
+    fun `a return is due until its scan is asked for`() = runTest {
+        val app = Harness(this)
+        app.open()
+        assertFalse(app.returnScan.isDue)
+
+        app.leaveAndReturn()
+        assertTrue(app.returnScan.isDue)
+        advanceTimeBy(ReturnScan.MIN_INTERVAL_MS + 1)
+        runCurrent()
+
+        assertFalse(app.returnScan.isDue)
+        assertEquals(2, app.scans.size)
     }
 
     private companion object {

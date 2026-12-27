@@ -31,6 +31,9 @@ class SafDocumentTreeSource @Inject constructor(
             ?: throw TreeUnreadableException("Tree root not found: $treeUri")
     }
 
+    override fun document(documentUri: String): ScanEntry =
+        query(documentUri.toUri()).firstOrNull() ?: throw TreeUnreadableException("Document not found: $documentUri")
+
     override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> =
         query(DocumentsContract.buildChildDocumentsUriUsingTree(treeUri.toUri(), parentDocumentId)) { cursor ->
             val entries = read(cursor)

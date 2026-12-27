@@ -8,6 +8,9 @@ interface DocumentTreeSource {
     /** The folder the tree points at (its document id, name and last modified). */
     fun treeRoot(treeUri: String): ScanEntry
 
+    /** One file, by its document URI. Also throws when it is not there any more. */
+    fun document(documentUri: String): ScanEntry
+
     /** Throws [ListingIncompleteException] when the provider says that this is not everything. */
     fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry>
 }
