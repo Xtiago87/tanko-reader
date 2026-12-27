@@ -40,6 +40,10 @@ interface FolderDao {
 
     @Query("DELETE FROM folder WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
+
+    /** Frees the unique URIs of rows about to get another one or to be deleted (#83), so folders can swap names. */
+    @Query("UPDATE folder SET document_uri = 'moving:' || id WHERE id IN (:ids)")
+    suspend fun releaseUris(ids: List<Long>)
 }
 
 /** Series per root ("Mangá 10" tab badge, "Pastas da biblioteca"). */

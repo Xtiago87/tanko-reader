@@ -151,6 +151,16 @@ class RenamePlanTest {
         assertEquals(mapOf("1.pdf" to "2.pdf", "2.pdf" to "1.pdf"), plan.moves)
     }
 
+    /** The content of the one that had the name is not needed to know that this is another file. */
+    @Test
+    fun `renamed file goes on in the name of one that was never read`() {
+        val folder = folders("S")
+        val documents = listOf(indexed(1, folder[0], Pdf("1.pdf", "first", 10), fingerprint = null), indexed(2, folder[0], Pdf("2.pdf", "second", 20)))
+        val disk = arrayOf(Pdf("1.pdf", "second", 20), Pdf("3.pdf", "first", 10))
+
+        assertEquals(mapOf("2.pdf" to "1.pdf"), plan(folder, documents, listOf(series("S", *disk)), *disk).moves)
+    }
+
     @Test
     fun `file renamed over another one replaces it`() {
         val plan = rescan(listOf(Pdf("1.pdf", "first", 10), Pdf("2.pdf", "second", 20)), Pdf("2.pdf", "first", 10))
@@ -159,16 +169,25 @@ class RenamePlanTest {
         assertEquals(listOf(2L), plan.documentIdsToDelete)
     }
 
+    /** On disk, the same as a new file in the name of one that was renamed (issue #83). */
     @Test
-    fun `edited file keeps its progress even next to a copy of its old content`() {
+    fun `progress goes with the old content when another file has its name`() {
         val plan = rescan(listOf(Pdf("a.pdf", "one", 10)), Pdf("a.pdf", "one, edited", 20), Pdf("backup.pdf", "one", 10))
 
-        assertTrue(plan.renames.isEmpty() && plan.removedDocumentUris.isEmpty())
-        assertEquals(mapOf("a.pdf" to 1L, "backup.pdf" to 0L), plan.documentWrites.associate { it.row.name to it.row.id })
+        assertEquals(mapOf("a.pdf" to "backup.pdf"), plan.moves)
+        assertEquals(mapOf("a.pdf" to 0L, "backup.pdf" to 1L), plan.documentWrites.associate { it.row.name to it.row.id })
     }
 
     @Test
-    fun `file moved to another folder is removed there and new here`() {
+    fun `edited file keeps its progress next to a copy that was already there`() {
+        val plan = rescan(listOf(Pdf("a.pdf", "one", 10), Pdf("backup.pdf", "one", 10)), Pdf("a.pdf", "one, edited", 20), Pdf("backup.pdf", "one", 10))
+
+        assertTrue(plan.renames.isEmpty() && plan.removedDocumentUris.isEmpty())
+        assertEquals(1L, plan.documentWrites.single().row.id)
+    }
+
+    @Test
+    fun `file moved to another folder keeps its row there`() {
         val folders = folders("S", "T")
         val moved = Pdf("a.pdf", "one")
         val other = Pdf("b.pdf", "other")
@@ -176,9 +195,9 @@ class RenamePlanTest {
 
         val plan = plan(folders, documents, listOf(series("S", other), series("T", moved, other)), moved, other)
 
-        assertTrue(plan.renames.isEmpty())
-        assertEquals(0L, plan.documentWrites.single().row.id)
-        assertEquals(listOf("uri/S/a.pdf"), plan.removedDocumentUris)
+        assertEquals(listOf(DocumentRename(1, "uri/S/a.pdf", "uri/T/a.pdf", "uri/T")), plan.renames)
+        assertEquals(1L, plan.documentWrites.single().row.id)
+        assertTrue(plan.removedDocumentUris.isEmpty())
     }
 
     @Test

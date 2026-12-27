@@ -9,13 +9,10 @@ import dev.tiago.tankoreader.domain.model.ReadingMode
 import dev.tiago.tankoreader.domain.model.ReadingSettings
 import dev.tiago.tankoreader.domain.model.SeriesReadingSettings
 import dev.tiago.tankoreader.domain.repository.ReadingSettingsRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,30 +31,18 @@ class RoomReadingSettingsRepository @Inject constructor(
     private val seriesSettingsDao: SeriesSettingsDao,
 ) : ReadingSettingsRepository {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeSeriesSettings(seriesFolderId: Long): Flow<SeriesReadingSettings?> =
-        folderDao.observeById(seriesFolderId)
-            // Rescans upsert the folder row (lastModified...); only the URI and root matter here.
-            .distinctUntilChanged { old, new -> old?.documentUri == new?.documentUri && old?.rootId == new?.rootId }
-            .flatMapLatest { folder ->
-                if (folder == null) {
-                    flowOf(null)
-                } else {
-                    combine(
-                        rootDao.observeById(folder.rootId),
-                        seriesSettingsDao.observe(folder.documentUri),
-                    ) { root, overrides ->
-                        root?.let {
-                            SeriesReadingSettings(
-                                seriesFolderId = seriesFolderId,
-                                sectionName = it.displayName,
-                                sectionDefault = ReadingSettings(direction = it.defaultDirection),
-                                directionOverride = overrides?.direction,
-                                modeOverride = overrides?.readingMode,
-                                fitOverride = overrides?.fitMode,
-                            )
-                        }
-                    }
+        seriesSettingsDao.observeByFolder(seriesFolderId)
+            .map { row ->
+                row?.let {
+                    SeriesReadingSettings(
+                        seriesFolderId = seriesFolderId,
+                        sectionName = it.sectionName,
+                        sectionDefault = ReadingSettings(direction = it.defaultDirection),
+                        directionOverride = it.direction,
+                        modeOverride = it.readingMode,
+                        fitOverride = it.fitMode,
+                    )
                 }
             }
             .distinctUntilChanged()

@@ -41,9 +41,9 @@ import javax.inject.Singleton
  * kind, size or last modified changed are written. A root whose tree cannot be read is marked
  * inaccessible and nothing of it is deleted, so an unmounted SD card does not wipe the library.
  *
- * Renamed files (issue #66) are recognized by a fingerprint of their content. Each file is read
+ * Renamed and moved files and series (issues #66 and #83) are recognized by a fingerprint of their content. Each file is read
  * once, in small parts, by a background pass that starts after the scan has shown the library; a
- * scan itself only reads the files that may be a renamed one ([IndexPlanner.filesToRead]). The same
+ * scan itself only reads the files that may be a renamed or moved one ([RenameMatcher.filesToRead]). The same
  * pass first deletes the covers left without a series (issue #57).
  */
 @Singleton
@@ -92,16 +92,16 @@ class RoomLibraryScanner @Inject constructor(
         backgroundPass?.cancelAndJoin()
         val finished = withContext(Dispatchers.IO) {
             try {
-                if (rootId == null) {
-                    returnScan.trackFullScan { rootDao.getAll().forEach { scanRoot(it) } }
-                } else {
-                    rootDao.getById(rootId)?.let { scanRoot(it) }
+                // Always every root: a series that left another root is only recognized in rootId if both
+                // are read together. rootId is the one the screens show as being read.
+                if (rootId == null || rootDao.getById(rootId) != null) {
+                    returnScan.trackFullScan { scanRoots(rootDao.getAll()) }
                 }
                 true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // scanRoot handles its own failures: here the database did not even say which roots to scan.
+                // scanRoots handles its own failures: here the database did not even say which roots to scan.
                 Log.e(TAG, "Scan failed before reading any root", e)
                 false
             }
@@ -126,55 +126,119 @@ class RoomLibraryScanner @Inject constructor(
         }
     }
 
-    private suspend fun scanRoot(root: LibraryRoot) {
+    /** A root whose tree was listed. */
+    private class ListedRoot(
+        val root: LibraryRoot,
+        val name: String,
+        /** See [TreeWalker.isComplete]. */
+        val isComplete: Boolean,
+        val found: List<ClassifiedFolder>,
+        val planner: IndexPlanner,
+    ) {
+        val series = planner.series(root.id, found)
+    }
+
+    /**
+     * Lists every root before writing any of them, and writes them together: a series moved from one
+     * root to another is missing in the first and new in the second. A root that cannot be listed is
+     * left out, as it is, so nothing in it counts as gone. While any root is not listed whole, nothing
+     * goes from one folder to another ([RenameMatcher.match]).
+     */
+    private suspend fun scanRoots(roots: List<LibraryRoot>) {
         try {
-            val tree = TreeWalker(source).walk(root.treeUri)
-            access.markReadable(root.id)
-            val found = FolderClassifier(context.getString(R.string.scanner_loose_series)).classifyRoot(tree)
-            val treeUri = root.treeUri.toUri()
-            val planner = IndexPlanner(
+            val all = roots.associateWith { list(it) }
+            // One that cannot be opened at all (card removed) does not stop the others for as long as it is out.
+            val sameFolderOnly = all.any { (root, listed) -> if (listed == null) isTreeReadable(root) else !listed.isComplete }
+            val listed = all.values.filterNotNull().filter { it.isComplete || hasEveryIndexedFile(it) }
+            // Read before the transaction, which must stay short. Nobody else changes these rows
+            // meanwhile: scans run one at a time and the fingerprint pass is stopped.
+            val fingerprints = matcher(listed).filesToRead().associate { file ->
+                currentCoroutineContext().ensureActive()
+                file.documentUri to fingerprinter.fingerprint(file.documentUri, file.sizeBytes)
+            }
+            // When a whole tree is gone meanwhile (card removed), nothing changes in this scan: what
+            // left another root may have gone there.
+            val gone = listed.filter { root ->
+                root.series.any { series -> series.files.any { it.uri in fingerprints && fingerprints[it.uri] == null } } && !isTreeReadable(root.root)
+            }
+            gone.forEach { access.markUnreadable(it.root.id) }
+            if (gone.isNotEmpty()) return
+            val now = System.currentTimeMillis()
+            db.withTransaction {
+                // A root may have been removed while the trees were being listed.
+                val current = listed.filter { rootDao.getById(it.root.id) != null }
+                val kept = matcher(current).match(fingerprints, sameFolderOnly)
+                val plans = current.map {
+                    it.planner.plan(
+                        rootId = it.root.id,
+                        found = it.found,
+                        existingFolders = folderDao.getByRoot(it.root.id),
+                        existingDocuments = documentDao.getByRoot(it.root.id),
+                        firstScan = it.root.lastScanAt == null,
+                        now = now,
+                        fingerprints = fingerprints,
+                        kept = kept,
+                    )
+                }
+                apply(IndexPlan.merge(plans))
+                for (it in current) {
+                    // What a new root is still loading belongs to its first scan: it will not be "NOVO".
+                    if (it.isComplete || it.root.lastScanAt != null) rootDao.markScanned(it.root.id, displayName = it.name, scannedAt = now)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A provider or database failure must never crash the app; the next scan retries.
+            Log.e(TAG, "Scan of roots ${roots.map { it.id }} failed", e)
+        }
+    }
+
+    /**
+     * An incomplete listing can only add files. When something of the library is missing in it, nobody
+     * can tell if it is gone, and the root waits for another scan, as it is.
+     */
+    private suspend fun hasEveryIndexedFile(listed: ListedRoot): Boolean {
+        val found = listed.series.flatMapTo(HashSet()) { series -> series.files.map { it.uri } }
+        return documentDao.getByRoot(listed.root.id).all { it.documentUri in found }
+            .also { if (!it) Log.w(TAG, "Root ${listed.root.id} was not listed whole, keeping its library as is") }
+    }
+
+    /** Null when the root could not be read. */
+    private suspend fun list(root: LibraryRoot): ListedRoot? = try {
+        val walker = TreeWalker(source)
+        val tree = walker.walk(root.treeUri)
+        access.markReadable(root.id)
+        val treeUri = root.treeUri.toUri()
+        ListedRoot(
+            root = root,
+            name = tree.name,
+            isComplete = walker.isComplete,
+            found = FolderClassifier(context.getString(R.string.scanner_loose_series)).classifyRoot(tree),
+            planner = IndexPlanner(
                 folderUri = { key ->
                     val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, key.documentId).toString()
                     if (key.loose) LooseSeries.uri(uri) else uri
                 },
                 documentUri = { id -> DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString() },
-            )
-            // Read before the transaction, which must stay short. Nobody else changes these rows
-            // meanwhile: scans run one at a time and the fingerprint pass is stopped.
-            val fingerprints = planner
-                .filesToRead(found, folderDao.getByRoot(root.id), documentDao.getByRoot(root.id))
-                .associate { file ->
-                    currentCoroutineContext().ensureActive()
-                    file.documentUri to fingerprinter.fingerprint(file.documentUri, file.sizeBytes)
-                }
-            // Throws when the whole tree is gone (card removed): then nothing of it may be deleted.
-            if (null in fingerprints.values) source.treeRoot(root.treeUri)
-            val now = System.currentTimeMillis()
-            db.withTransaction {
-                // The root may have been removed while its tree was being listed.
-                if (rootDao.getById(root.id) == null) return@withTransaction
-                val plan = planner.plan(
-                    rootId = root.id,
-                    found = found,
-                    existingFolders = folderDao.getByRoot(root.id),
-                    existingDocuments = documentDao.getByRoot(root.id),
-                    firstScan = root.lastScanAt == null,
-                    now = now,
-                    fingerprints = fingerprints,
-                )
-                apply(plan)
-                rootDao.markScanned(root.id, displayName = tree.name, scannedAt = now)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: TreeUnreadableException) {
-            Log.w(TAG, "Root ${root.id} is not readable, keeping its library as is", e)
-            access.markUnreadable(root.id)
-        } catch (e: Exception) {
-            // A provider or database failure must never crash the app; the next scan retries.
-            Log.e(TAG, "Scan of root ${root.id} failed", e)
-        }
+            ),
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: TreeUnreadableException) {
+        Log.w(TAG, "Root ${root.id} is not readable, keeping its library as is", e)
+        access.markUnreadable(root.id)
+        null
+    } catch (e: Exception) {
+        Log.e(TAG, "Root ${root.id} could not be listed", e)
+        null
     }
+
+    private suspend fun matcher(roots: List<ListedRoot>) = RenameMatcher(
+        found = roots.flatMap { it.series },
+        existingFolders = roots.flatMap { folderDao.getByRoot(it.root.id) },
+        existing = roots.flatMap { documentDao.getByRoot(it.root.id) },
+    )
 
     /**
      * Reads the files that have no fingerprint yet: all of them on a root's first scan (and on the
@@ -220,9 +284,10 @@ class RoomLibraryScanner @Inject constructor(
 
     /**
      * Parents before children; folder deletions last so moved files are never cascaded away. Removed
-     * and renamed files leave their URIs first, because another file may be taking them.
+     * and moved files and folders leave their URIs first, because another one may be taking them.
      */
     private suspend fun apply(plan: IndexPlan) {
+        (plan.seriesMoves.map { it.folderId } + plan.folderIdsToDelete).chunked(SQL_CHUNK).forEach { folderDao.releaseUris(it) }
         val ids = HashMap<String, Long>()
         for (write in plan.folderWrites) {
             // A parent written in this pass has a new id; otherwise the planner already set it.
@@ -246,7 +311,16 @@ class RoomLibraryScanner @Inject constructor(
             val rename = renames.getValue(progress.documentUri)
             progressDao.upsert(progress.copy(documentUri = rename.toUri, seriesUri = rename.seriesUri))
         }
+        moveSettings(plan.seriesMoves.associate { it.fromUri to it.toUri }, plan.replacedSeriesUris)
         plan.folderIdsToDelete.chunked(SQL_CHUNK).forEach { folderDao.deleteByIds(it) }
+    }
+
+    /** What an older series may have left under a new URI goes away: the one that arrived keeps its own settings, or none. */
+    private suspend fun moveSettings(uris: Map<String, String>, replaced: List<String>) {
+        val settingsDao = db.seriesSettingsDao()
+        val moved = uris.keys.chunked(SQL_CHUNK).flatMap { settingsDao.getBySeriesUris(it) }
+        (uris.keys + uris.values + replaced).chunked(SQL_CHUNK).forEach { settingsDao.deleteBySeriesUris(it) }
+        for (settings in moved) settingsDao.upsert(settings.copy(seriesUri = uris.getValue(settings.seriesUri)))
     }
 
     private companion object {

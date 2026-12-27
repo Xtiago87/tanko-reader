@@ -167,7 +167,7 @@ sealed interface AddRootResult {
 sealed interface ScanState {
     data object Idle : ScanState
     /**
-     * [rootId] null = all roots. [automatic]: started by coming back to the app (#56), not by the
+     * [rootId]: the root shown as being read, null = all of them. [automatic]: started by coming back to the app (#56), not by the
      * user; screens do not show it, so returning never makes the interface blink.
      */
     data class Scanning(val rootId: Long?, val automatic: Boolean = false) : ScanState

@@ -71,7 +71,8 @@ interface LibraryScanner {
 
     /**
      * Starts an incremental rescan in an application-wide scope and returns immediately. Called on
-     * app start, by the sync icon and by "Procurar arquivos novos". [rootId] null = every root.
+     * app start, by the sync icon and by "Procurar arquivos novos". Always reads every root, so a
+     * series moved between them is recognized; [rootId] is the one shown as being read, null = all.
      * Scans run one at a time. A request equal to one still waiting (or covered by a waiting
      * full scan) is ignored; a request made while the same scan is already running is queued, so a
      * folder added during a full scan is still scanned.

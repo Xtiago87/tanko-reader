@@ -2,6 +2,7 @@ package dev.tiago.tankoreader.data.library
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,11 +34,31 @@ class TreeWalkerTest {
     fun `walks every level with one listing per folder and skips hidden folders`() = runTest {
         val source = FakeSource(tree)
 
-        val root = TreeWalker(source).walk("tree")
+        val walker = TreeWalker(source)
+        val root = walker.walk("tree")
 
+        assertTrue(walker.isComplete)
         assertEquals(listOf("HQ", "HQ/Capitã Aurora", "HQ/Capitã Aurora/Arco 1"), source.listed)
         assertEquals(listOf("oneshot.pdf"), root.files.map { it.name })
         assertEquals("vol 1.pdf", root.folders.single().folders.single().files.single().name)
+    }
+
+    @Test
+    fun `an incomplete folder gives what it has and says so`() = runTest {
+        val source = FakeSource(tree)
+        val walker = TreeWalker(object : DocumentTreeSource by source {
+            override fun listChildren(treeUri: String, parentDocumentId: String): List<ScanEntry> {
+                val all = source.listChildren(treeUri, parentDocumentId)
+                if (parentDocumentId == "HQ") throw ListingIncompleteException(all.take(1))
+                return all
+            }
+        })
+
+        val root = walker.walk("tree")
+
+        assertEquals(emptyList<ScanEntry>(), root.files)
+        assertEquals("vol 1.pdf", root.folders.single().folders.single().files.single().name)
+        assertFalse(walker.isComplete)
     }
 
     @Test

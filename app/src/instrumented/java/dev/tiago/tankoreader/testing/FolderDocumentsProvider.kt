@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -13,6 +14,7 @@ import android.webkit.MimeTypeMap
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Documents provider for the instrumented tests, over a private folder of the test app. Like
@@ -32,7 +34,9 @@ class FolderDocumentsProvider : DocumentsProvider() {
 
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
         MatrixCursor(projection ?: COLUMNS).also { cursor ->
-            existing(parentDocumentId).listFiles().orEmpty().forEach { add(cursor, it) }
+            val partial = partial[parentDocumentId]
+            existing(parentDocumentId).listFiles().orEmpty().filter { partial == null || it.name !in partial.missing }.forEach { add(cursor, it) }
+            partial?.let { cursor.extras = it.extras }
         }
 
     /** Asked before any document of a tree is opened. Like Android's own provider, it fails when the file is gone (#104). */
@@ -87,7 +91,14 @@ class FolderDocumentsProvider : DocumentsProvider() {
         /** Folders cannot be found, as when the SD card is removed. */
         @Volatile var offline = false
 
+        /** A folder answered without the children in [missing], and with [extras] saying so. */
+        class Partial(val missing: Set<String>, val extras: Bundle)
+
+        /** By folder id. */
+        val partial = ConcurrentHashMap<String, Partial>()
+
         fun reset() {
+            partial.clear()
             opened.clear()
             onOpen = null
             offline = false
