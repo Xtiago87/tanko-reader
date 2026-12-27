@@ -103,6 +103,9 @@ internal fun Modifier.edgeTaps(
                     // Cancelled (system back gesture) or taken by someone else: neither a tap nor a swipe.
                     if (change.isConsumed) return@awaitEachGesture
                     when {
+                        // The system's drag, seen only now (no move came before the lift): not a swipe,
+                        // nor a tap for the content below.
+                        moved && systemEdge -> change.consume()
                         moved -> if (!usedBelow && abs(travel.x) > abs(travel.y)) {
                             change.consume()
                             latestSwipe(travel.x)
