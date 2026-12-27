@@ -493,3 +493,32 @@ Em 25/12/2026, o dono confirmou ao orquestrador, fora do PR, que aceitou o fundo
 ## D-059 — Fixtures de CBR
 
 O dono manteve os CBR sintéticos do RAR de avaliação no repo, fora do APK. Gerá-los em Python exigiria escrever um compactador RAR ([#96](https://github.com/Xtiago87/tanko-reader/pull/96)).
+
+## D-060 — Progresso ao renomear ou mover
+
+Decisões D-060 a D-064 do dono em 26/12/2026.
+
+A [#83](https://github.com/Xtiago87/tanko-reader/issues/83) amplia a D-056 e muda a [#66](https://github.com/Xtiago87/tanko-reader/issues/66). O progresso acompanha arquivos e pastas renomeados ou movidos quando a varredura identifica origem e destino sem ambiguidade ([#107](https://github.com/Xtiago87/tanko-reader/pull/107)).
+
+- Copiar uma série mantém a original e inicia a cópia do zero. Renomear a série enquanto uma cópia idêntica fica parada zera a renomeada.
+- Renomear e também copiar para outra pasta na mesma varredura deixa dois destinos possíveis. Nenhum herda.
+- Editar e criar uma cópia do original com outro nome na mesma varredura leva o progresso para a cópia, que preserva o conteúdo. Se a cópia já existia, o progresso fica no editado.
+- Limites aceitos pelo dono incluem perda de progresso se o destino estiver sem acesso e uso das preferências antigas até reabrir o arquivo movido durante a leitura.
+
+## D-061 — Última página com defeito
+
+Chegar à última página conta como leitura concluída mesmo se ela falhar. O [#106](https://github.com/Xtiago87/tanko-reader/pull/106) manteve a regra e cobriu os modos paginado e vertical ([#97](https://github.com/Xtiago87/tanko-reader/issues/97)). Motivo não registrado.
+
+## D-062 — Ordem dos extras
+
+Lista e próximo capítulo seguem Cap 10, Cap 10_extra, Cap 10a, Cap 10.5, Cap 11. A ordem das imagens dentro dos quadrinhos foi preservada para que a página salva continue apontando para a mesma imagem ([#59](https://github.com/Xtiago87/tanko-reader/issues/59), [#100](https://github.com/Xtiago87/tanko-reader/pull/100)).
+
+## D-063 — Nomes no menu lateral
+
+Até duas linhas, depois “…” ([#90](https://github.com/Xtiago87/tanko-reader/issues/90), [#111](https://github.com/Xtiago87/tanko-reader/pull/111)). Para evitar partir palavras, a fonte ampliada pode diminuir até o tamanho de 1,0. Se a palavra ainda não couber, o nome fica em uma linha com “…”.
+
+## D-064 — Prioridade do uso diário
+
+O dono usa celular e tablet Samsung atuais, fonte normal, português, PDF e CBR. Só bloqueiam o PR problemas visíveis nesse uso, quedas do app, perda ou troca de progresso e regressões frente à main. O restante vira sugestão ou issue no Pós-MVP.
+
+As issues [#58](https://github.com/Xtiago87/tanko-reader/issues/58), [#95](https://github.com/Xtiago87/tanko-reader/issues/95) e [#110](https://github.com/Xtiago87/tanko-reader/issues/110) foram para o Pós-MVP. A #110 voltou para a v0.2.1 após nova falha no CI da main e foi corrigida no [#112](https://github.com/Xtiago87/tanko-reader/pull/112).

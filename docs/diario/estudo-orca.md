@@ -368,3 +368,11 @@ Fora da fase: os PRs #1 e #2 do Dependabot, que o diário da Fase 0 dava como ab
 - Até dois agentes podem usar emuladores ao mesmo tempo. Cada um cria seu AVD com prefixo `w` (Trabalhador), `r` (Revisor) ou `q` (QA) seguido do número do PR e o apaga ao terminar. QA de um PR por vez. Agentes nunca usam aparelho físico.
 - O servidor adb é compartilhado. Nunca rode `adb kill-server`.
 - O repouso do Mac congela os emuladores. Use `caffeinate` nas suítes longas e encerre ao terminar.
+
+## Fase 7 — v0.2.1
+
+- Uma suíte instrumentada travou em um teste enquanto o agente relatava andamento normal. O vigia passou a ler os registros para conferir se os testes avançam.
+- O Mac dormiu das 18:02 às 19:30 e congelou o Revisor. Mantenha `caffeinate` durante todo o trabalho, inclusive a revisão.
+- Para chegar a um agente em atividade, mensagem urgente exige `agent send --now`. Sem `--now`, fica na fila.
+- No [#107](https://github.com/Xtiago87/tanko-reader/pull/107), quatro rodadas de revisão expuseram combinações difíceis de prever à mão. Cenários gerados ajudaram a fechar a regra. Não há limite de rodadas. A partir da segunda, confira se os erros diminuem ou se cada correção abre outro.
+- Quando o Codex atingiu o limite, o Antigravity assumiu a revisão final do #107. É o revisor reserva.
