@@ -8,6 +8,8 @@ Se algo aqui conflitar com o prompt da tarefa, pergunte antes de seguir.
 **TankoReader** é um app Android de leitura de mangás e HQs em PDF e em quadrinhos compactados (CBZ, CBR, CB7 e CBT): bonito, fluido e **sem anúncios, sem paywall, sem conta e 100% offline**.
 O usuário principal é o próprio dev, que lê num celular e num tablet Samsung (Android).
 
+Para retomar o trabalho, consulte [ESTADO.md](ESTADO.md).
+
 Motivação: os leitores atuais ou são feios, ou têm anúncio/barreira paga. O diferencial é **bonito + confortável + sem barreira**:
 poucas opções, todas boas, em vez de 200 toggles.
 
@@ -26,7 +28,7 @@ poucas opções, todas boas, em vez de 200 toggles.
 
 ### Fora (não implementar sem pedir)
 - Página dupla / spread.
-- EPUB (planejado para a **v0.3.0**, #73; arquitetar para permitir, não implementar antes).
+- EPUB (#73) — arquitetar para permitir, não implementar antes do descongelamento. Fica congelado até haver um arquivo real para uso e teste ([D-066](docs/diario/decisoes.md#d-066--epub-congelado)).
 - DjVu, DOC/DOCX e CHM.
 - Sync em nuvem, contas, backend, analytics, anúncios, compras.
 - **Play Store:** o app não vai para loja nenhuma. Distribuição só por APK nas Releases do GitHub.
@@ -41,13 +43,13 @@ poucas opções, todas boas, em vez de 200 toggles.
 - **DataStore** para preferências globais.
 - **Coroutines/Flow**; arquitetura **MVVM + UDF** (ViewModel expõe `StateFlow<UiState>`).
 - Injeção de dependência: **Hilt**.
-- Motor de renderização: definido na Fase 3 (PdfRenderer do sistema vs PDFium). Manter atrás de uma interface `PageRenderer` para poder trocar.
+- Motor de renderização: PdfRenderer do sistema. Manter atrás de uma interface `PageRenderer` para poder trocar.
 - Quadrinhos compactados: **Apache Commons Compress + XZ for Java** (CBZ, CB7 e CBT) e **junrar** (CBR), atrás da mesma `PageRenderer`.
 - Licença do repositório: **Apache-2.0** (`LICENSE`). **Nenhuma dependência com licença GPL ou incompatível com Apache-2.0.**
   A licença UnRAR, do junrar, foi aceita pelo dono: o app só lê RAR, e o código do junrar **nunca** pode ser usado para compactar RAR.
 - Nome do app: **TankoReader**. Repo: `tanko-reader`. Pacote/applicationId: `dev.tiago.tankoreader`.
 - minSdk 26, targetSdk/compileSdk = último estável.
-- Código, nomes e commits em **inglês**; textos da UI em **português (pt-BR)** via `strings.xml`.
+- Use inglês só nos identificadores do código. Use português (pt-BR) em comentários, commits, documentação, respostas e textos da UI (`strings.xml`). Atualize comentários antigos em inglês apenas ao editar o trecho correspondente.
 
 ## 4. Biblioteca a partir das pastas (regra central)
 
@@ -76,6 +78,7 @@ Regras:
 
 Performance (obrigatório):
 - **Não usar `DocumentFile.listFiles()`/`getName()` para varrer a árvore.** Usar `DocumentsContract.buildChildDocumentsUriUsingTree` + `ContentResolver.query` pedindo só as colunas necessárias.
+- No Room, preserve toda versão de schema já integrada à `main`. Para mudanças, crie uma nova versão com migração automática.
 - O índice fica no **Room**; a biblioteca abre instantaneamente a partir do cache.
 - **Rescan incremental em background** ao abrir o app (compara `lastModified`/tamanho), sem travar a UI.
 - Arquivo removido some da biblioteca sem crash; progresso de arquivo removido (apagado do disco) é descartado.
@@ -84,9 +87,9 @@ Performance (obrigatório):
 
 - **Uma página por tela** como padrão em todos os aparelhos. Tablet é usado **em pé**.
 - Modos de encaixe: **"Página inteira"** (padrão, a página cabe toda na tela); **"Largura"** (preenche a largura e rola na vertical, sem cortar as laterais); **"Altura"** (preenche a altura, corta as laterais e permite arrastar na horizontal). Lembrado por série.
-- Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página.
+- Gestos em "Largura" e "Altura": o arraste move a página primeiro; ao chegar na borda da página, o próximo swipe vira a página. Tocar nas bordas da tela sempre vira a página. Um arraste que move a imagem nunca vira a página. Toques rápidos nas bordas acumulam viradas.
 - Em "Largura", o arraste vertical só rola a página (também na borda de baixo); virar a página é swipe horizontal ou toque nas bordas. Só no modo vertical (webtoon) o arraste vertical passa de página.
-- **Pinch-zoom** e **double-tap zoom**; pan quando estiver com zoom; swipe de página só quando sem zoom.
+- Zoom por pinça. O duplo toque só ativa o zoom no centro; pan quando estiver com zoom; swipe de página só quando sem zoom.
 - No modo vertical com zoom (> 1×), a área visível fica limitada ao conteúdo das páginas: nunca mostra além do fim da última página. O cartão "Próximo" só aparece e só avança a 1×; para seguir ao próximo capítulo, o usuário tira o zoom e rola. Limite aceito: uma página mais baixa que a área ampliada ainda pode mostrar parte preta, porque não cobre a tela.
 - Navegação por **toque nas bordas** (laterais viram página, centro mostra/esconde controles) + swipe.
 - Em RTL, a lógica de bordas e swipe inverte junto.
@@ -116,40 +119,17 @@ Performance (obrigatório):
 - Testes unitários para: ordenação natural, classificação de pastas (agrupador/série/arquivo), lógica de próximo capítulo, cálculo de progresso.
 - `@Preview` para os principais composables (celular e tablet).
 - **Nenhum dado sai do aparelho:** backup automático desligado (`android:allowBackup="false"`) e `res/xml/data_extraction_rules.xml` excluindo todos os domínios do backup na nuvem e da transferência entre aparelhos (no Android 12+, `allowBackup="false"` sozinho não bloqueia a transferência). O app é 100% offline e as permissões de pasta (SAF) não sobrevivem a um restore.
-- Antes de concluir uma tarefa: o projeto compila, testes passam, lint sem erro novo.
+- Para mudanças no app, confira compilação, testes e lint sem erro novo. Em documentação e scripts, valide os links e a sintaxe afetados.
 
 ## 8. Como trabalhar neste repo
 
-- Uma tarefa = um worktree/branch. Commits pequenos e descritivos.
-- Não adicionar dependência nova sem justificar no PR.
-- Se precisar tomar uma decisão de produto que não está aqui, **pare e pergunte**.
-- Ao terminar, descreva no PR: o que foi feito, como testar, e o que ficou pendente.
-- Todo PR passa primeiro pelo **agente Revisor** (ver docs/PROMPTS-ORCA.md) e só depois pela revisão humana.
-- PRs que mexem em tela (a partir da Fase 2) também passam pelo **agente QA visual**.
-- Use o template de PR (`.github/pull_request_template.md`). O CI falha se faltar a seção `## Registro`.
-- A main é protegida: só entra via PR com CI verde. Nunca dê push direto na main.
+- Siga o [fluxo de PR](docs/FLUXO-DE-PR.md). Antes do commit, outra IA revisa as mudanças locais. Só prints dispensam nova revisão. Se a segunda revisão ainda encontrar bloqueios, pare e chame o mantenedor.
+- Após a aprovação da revisão e do QA visual quando aplicável, pare e apresente a entrega. Pergunte “Posso commitar, subir e abrir o PR?”. Um ok explícito cobre as três ações só para aquela entrega. Correções exigem novo ok. Merge e tag cabem ao mantenedor.
+- Uma tarefa por branch e worktree. A `main` protegida só recebe PR com CI verde. Nunca faça push direto nela.
+- Limite a mudança ao pedido. Se faltar uma decisão de produto, explique as opções, recomende uma com o motivo e aguarde o mantenedor. Justifique dependências novas no PR.
+- Repositório público. Mantenha dados pessoais, caminhos locais e segredos fora dos arquivos e das publicações. Use apenas PDFs e quadrinhos sintéticos em testes e prints.
+- Consulte as [decisões de produto 1–13](docs/fase-4-contratos.md) e o [diário de decisões](docs/diario/decisoes.md).
 
-## 9. Documentação do processo (o projeto também é um estudo do Orca)
+## 9. Registro e diário
 
-O **Cronista** escreve uma página curta por versão, com links para os PRs, mudanças, agentes, revisão, QA, resultado e limites conhecidos. Registra cada decisão nova em `decisoes.md` e só aprendizados novos em `estudo-orca.md`.
-
-Regras para **todos** os agentes (dão ao Cronista a matéria-prima):
-- Todo PR termina com uma seção `## Registro` contendo:
-  - Fase e issue
-  - Agente/CLI e modelo usados (ex.: Claude Code / Opus, Codex)
-  - Resumo do prompt recebido (1–3 linhas)
-  - Artefatos gerados (arquivos, prints, números de benchmark)
-  - Alternativas consideradas e por que foram descartadas
-  - Problemas encontrados e como resolveu
-- O QA visual salva prints em `docs/diario/artefatos/qa/pr-N/`. O Trabalhador salva prints em `docs/diario/artefatos/<fase>/` só quando a tela muda.
-- **Só o Cronista edita `docs/diario/`.** Os outros agentes apenas adicionam prints em `artefatos/`.
-
-Estrutura do diário:
-```
-docs/diario/
-  README.md          -> linha do tempo do projeto + índice
-  fase-N-<nome>.md   -> página curta por versão
-  decisoes.md        -> decisões no formato curto: contexto, opções, escolha, motivo
-  estudo-orca.md     -> só aprendizados novos sobre o Orca
-  artefatos/         -> prints e anexos por fase
-```
+Todo PR termina com `## Registro` completo, incluindo ferramenta e modelo, conforme o [template](.github/pull_request_template.md). Siga o [fluxo](docs/FLUXO-DE-PR.md#registro-e-memória) para registrar a revisão e as evidências.

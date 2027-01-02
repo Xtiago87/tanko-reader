@@ -55,6 +55,8 @@ Sem a variável, o workflow para antes de assinar e mostra o comando `keytool`. 
 
 ## 4. Testar a assinatura sem publicar
 
+Ao alterar a verificação do APK, teste também no Ubuntu do CI, que roda `scripts/verify-apk.sh` no APK de debug. A extração do certificado pode se comportar de modo diferente no macOS.
+
 Após o merge, execute na pasta do repositório.
 
 ```sh
@@ -65,12 +67,15 @@ Em **Actions → Release**, abra a execução manual. Com `publicar` desmarcado 
 
 O commit selecionado precisa pertencer ao histórico da main. Com `publicar=true`, selecione uma tag `v*` já existente. O envio de uma tag `v*` continua publicando automaticamente. Ambos os caminhos de publicação exigem notas e versão correspondente.
 
+Aguarde o sucesso do ensaio e anote o SHA do commit. Antes da tag, o mantenedor instala o APK assinado do ensaio sobre a versão anterior no celular e no tablet, sem desinstalar. Confira biblioteca, progresso e leitura nos dois. Esse teste físico fica para o ensaio da versão, sem exigir instalação a cada PR.
+
 ## 5. Enviar a tag após o merge
 
-O PR da versão precisa trazer:
+Só o mantenedor cria e envia a tag. O ensaio não valida a versão. O PR da versão precisa incluir os dois primeiros itens. Confira os três antes da tag.
 
 - em `app/build.gradle.kts`, o novo `versionName` e um `versionCode` maior que o da versão anterior (sem isso, o Android não atualiza o app);
 - em [CHANGELOG.md](../CHANGELOG.md), a seção com o título exato `## v` seguido do `versionName`, acima das anteriores. Ela vira o texto da Release.
+- o SHA de `origin/main` deve ser o mesmo do ensaio aprovado. Se a `main` mudou depois do ensaio, pare e repita o ensaio da seção 4 no novo commit, inclusive nos dois aparelhos, antes de criar a tag.
 
 Confira o CI e o merge do PR na `main`. No diretório de trabalho da `main`, atualize a branch e confira o commit que vai receber a tag.
 
@@ -86,7 +91,7 @@ VERSAO=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionName = "
 git show origin/main:CHANGELOG.md | grep -Fx "## v$VERSAO"
 ```
 
-Se o título apareceu e está certo, envie somente a tag dessa versão, no mesmo Terminal.
+Após aprovar o teste nos dois aparelhos e confirmar os três itens, envie somente a tag dessa versão, no mesmo Terminal.
 
 ```sh
 git tag "v${VERSAO:?}" origin/main && git push origin "v${VERSAO:?}"

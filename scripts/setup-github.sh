@@ -33,7 +33,7 @@ issue() { # titulo, labels, corpo
   echo "  $1"
 }
 
-PROMPTS="Prompt em docs/PROMPTS-ORCA.md. Leia o AGENTS.md antes de começar."
+PROMPTS="Leia AGENTS.md e docs/FLUXO-DE-PR.md antes de começar. Prompts históricos em docs/historico/PROMPTS-ORCA.md."
 
 # Fase 0
 issue "Fase 0 — Estrutura inicial do repositório" "fase-0-base" \
